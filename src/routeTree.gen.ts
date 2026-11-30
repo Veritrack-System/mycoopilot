@@ -10,33 +10,155 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ConnectRouteImport } from './routes/connect'
+import { Route as ApiBookingRouteImport } from './routes/api/booking'
+import { Route as BookIndexRouteImport } from './routes/book/index'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiBookingSlotsRouteImport } from './routes/api/booking.slots'
+import { Route as BookManageTokenRouteImport } from './routes/book/manage.$token'
+import { Route as ApiIntegrationsGoogleCallbackRouteImport } from './routes/api/integrations/google.callback'
+import { Route as ApiIntegrationsGoogleStartRouteImport } from './routes/api/integrations/google.start'
+import { Route as ApiInternalJobsTickRouteImport } from './routes/api/internal/jobs/tick'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConnectRoute = ConnectRouteImport.update({
+  id: '/connect',
+  path: '/connect',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBookingRoute = ApiBookingRouteImport.update({
+  id: '/api/booking',
+  path: '/api/booking',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BookIndexRoute = BookIndexRouteImport.update({
+  id: '/book/',
+  path: '/book/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBookingSlotsRoute = ApiBookingSlotsRouteImport.update({
+  id: '/slots',
+  path: '/slots',
+  getParentRoute: () => ApiBookingRoute,
+} as any)
+const BookManageTokenRoute = BookManageTokenRouteImport.update({
+  id: '/book/manage/$token',
+  path: '/book/manage/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiIntegrationsGoogleCallbackRoute =
+  ApiIntegrationsGoogleCallbackRouteImport.update({
+    id: '/api/integrations/google/callback',
+    path: '/api/integrations/google/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiIntegrationsGoogleStartRoute =
+  ApiIntegrationsGoogleStartRouteImport.update({
+    id: '/api/integrations/google/start',
+    path: '/api/integrations/google/start',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiInternalJobsTickRoute = ApiInternalJobsTickRouteImport.update({
+  id: '/api/internal/jobs/tick',
+  path: '/api/internal/jobs/tick',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/connect': typeof ConnectRoute
+  '/api/booking': typeof ApiBookingRouteWithChildren
+  '/book/': typeof BookIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/booking/slots': typeof ApiBookingSlotsRoute
+  '/book/manage/$token': typeof BookManageTokenRoute
+  '/api/integrations/google/callback': typeof ApiIntegrationsGoogleCallbackRoute
+  '/api/integrations/google/start': typeof ApiIntegrationsGoogleStartRoute
+  '/api/internal/jobs/tick': typeof ApiInternalJobsTickRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/connect': typeof ConnectRoute
+  '/api/booking': typeof ApiBookingRouteWithChildren
+  '/book': typeof BookIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/booking/slots': typeof ApiBookingSlotsRoute
+  '/book/manage/$token': typeof BookManageTokenRoute
+  '/api/integrations/google/callback': typeof ApiIntegrationsGoogleCallbackRoute
+  '/api/integrations/google/start': typeof ApiIntegrationsGoogleStartRoute
+  '/api/internal/jobs/tick': typeof ApiInternalJobsTickRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/connect': typeof ConnectRoute
+  '/api/booking': typeof ApiBookingRouteWithChildren
+  '/book/': typeof BookIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/booking/slots': typeof ApiBookingSlotsRoute
+  '/book/manage/$token': typeof BookManageTokenRoute
+  '/api/integrations/google/callback': typeof ApiIntegrationsGoogleCallbackRoute
+  '/api/integrations/google/start': typeof ApiIntegrationsGoogleStartRoute
+  '/api/internal/jobs/tick': typeof ApiInternalJobsTickRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/connect'
+    | '/api/booking'
+    | '/book/'
+    | '/api/auth/$'
+    | '/api/booking/slots'
+    | '/book/manage/$token'
+    | '/api/integrations/google/callback'
+    | '/api/integrations/google/start'
+    | '/api/internal/jobs/tick'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/connect'
+    | '/api/booking'
+    | '/book'
+    | '/api/auth/$'
+    | '/api/booking/slots'
+    | '/book/manage/$token'
+    | '/api/integrations/google/callback'
+    | '/api/integrations/google/start'
+    | '/api/internal/jobs/tick'
+  id:
+    | '__root__'
+    | '/'
+    | '/connect'
+    | '/api/booking'
+    | '/book/'
+    | '/api/auth/$'
+    | '/api/booking/slots'
+    | '/book/manage/$token'
+    | '/api/integrations/google/callback'
+    | '/api/integrations/google/start'
+    | '/api/internal/jobs/tick'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ConnectRoute: typeof ConnectRoute
+  ApiBookingRoute: typeof ApiBookingRouteWithChildren
+  BookIndexRoute: typeof BookIndexRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  BookManageTokenRoute: typeof BookManageTokenRoute
+  ApiIntegrationsGoogleCallbackRoute: typeof ApiIntegrationsGoogleCallbackRoute
+  ApiIntegrationsGoogleStartRoute: typeof ApiIntegrationsGoogleStartRoute
+  ApiInternalJobsTickRoute: typeof ApiInternalJobsTickRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +170,94 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/connect': {
+      id: '/connect'
+      path: '/connect'
+      fullPath: '/connect'
+      preLoaderRoute: typeof ConnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/booking': {
+      id: '/api/booking'
+      path: '/api/booking'
+      fullPath: '/api/booking'
+      preLoaderRoute: typeof ApiBookingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/book/': {
+      id: '/book/'
+      path: '/book'
+      fullPath: '/book/'
+      preLoaderRoute: typeof BookIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/booking/slots': {
+      id: '/api/booking/slots'
+      path: '/slots'
+      fullPath: '/api/booking/slots'
+      preLoaderRoute: typeof ApiBookingSlotsRouteImport
+      parentRoute: typeof ApiBookingRoute
+    }
+    '/book/manage/$token': {
+      id: '/book/manage/$token'
+      path: '/book/manage/$token'
+      fullPath: '/book/manage/$token'
+      preLoaderRoute: typeof BookManageTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/integrations/google/callback': {
+      id: '/api/integrations/google/callback'
+      path: '/api/integrations/google/callback'
+      fullPath: '/api/integrations/google/callback'
+      preLoaderRoute: typeof ApiIntegrationsGoogleCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/integrations/google/start': {
+      id: '/api/integrations/google/start'
+      path: '/api/integrations/google/start'
+      fullPath: '/api/integrations/google/start'
+      preLoaderRoute: typeof ApiIntegrationsGoogleStartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/internal/jobs/tick': {
+      id: '/api/internal/jobs/tick'
+      path: '/api/internal/jobs/tick'
+      fullPath: '/api/internal/jobs/tick'
+      preLoaderRoute: typeof ApiInternalJobsTickRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
+interface ApiBookingRouteChildren {
+  ApiBookingSlotsRoute: typeof ApiBookingSlotsRoute
+}
+
+const ApiBookingRouteChildren: ApiBookingRouteChildren = {
+  ApiBookingSlotsRoute: ApiBookingSlotsRoute,
+}
+
+const ApiBookingRouteWithChildren = ApiBookingRoute._addFileChildren(
+  ApiBookingRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ConnectRoute: ConnectRoute,
+  ApiBookingRoute: ApiBookingRouteWithChildren,
+  BookIndexRoute: BookIndexRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
+  BookManageTokenRoute: BookManageTokenRoute,
+  ApiIntegrationsGoogleCallbackRoute: ApiIntegrationsGoogleCallbackRoute,
+  ApiIntegrationsGoogleStartRoute: ApiIntegrationsGoogleStartRoute,
+  ApiInternalJobsTickRoute: ApiInternalJobsTickRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
