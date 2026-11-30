@@ -13,29 +13,39 @@ const DESKTOP_QUERY = "(min-width: 861px)";
  */
 export function SiteHeader() {
   const home = useRouterState({ select: (state) => state.location.pathname === "/" });
-  const [solid, setSolid] = useState(false);
+  const onBooking = useRouterState({
+    select: (state) => {
+      const path = state.location.pathname;
+      return path === "/book" || path.startsWith("/book/");
+    },
+  });
+  const [overHero, setOverHero] = useState(true);
+  const solid = home ? !overHero : true;
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
 
-  // Switch to the solid bar once the hero no longer sits under the header.
+  // On the homepage the bar stays clear over the hero, then turns solid once the hero
+  // scrolls away. Every other page is solid on the first paint, so the logo does not
+  // flash from the white hero version.
   useEffect(() => {
+    if (!home) return;
     const hero = document.getElementById("hero");
     if (!hero) {
-      setSolid(true);
+      setOverHero(false);
       return;
     }
     const headerHeight = headerRef.current?.offsetHeight ?? 72;
     const observer = new IntersectionObserver(
-      ([entry]) => entry && setSolid(!entry.isIntersecting),
+      ([entry]) => entry && setOverHero(entry.isIntersecting),
       {
         rootMargin: `-${headerHeight}px 0px 0px 0px`,
       },
     );
     observer.observe(hero);
     return () => observer.disconnect();
-  }, []);
+  }, [home]);
 
   // While still over the hero, add a navy veil once the page moves so hero text
   // never shows through behind the logo and nav.
@@ -123,9 +133,11 @@ export function SiteHeader() {
             </ul>
           </nav>
 
-          <a className="cp-btn cp-btn--on-dark cp-header__cta" href={BOOKING_HREF}>
-            {BOOKING_LABEL}
-          </a>
+          {onBooking ? null : (
+            <a className="cp-btn cp-btn--on-dark cp-header__cta" href={BOOKING_HREF}>
+              {BOOKING_LABEL}
+            </a>
+          )}
 
           <button
             ref={toggleRef}
@@ -155,15 +167,17 @@ export function SiteHeader() {
                 ))}
               </ul>
             </nav>
-            <div className="cp-menu__cta">
-              <a
-                className="cp-btn cp-btn--on-dark cp-btn--lg cp-btn--block"
-                href={BOOKING_HREF}
-                onClick={close}
-              >
-                {BOOKING_LABEL}
-              </a>
-            </div>
+            {onBooking ? null : (
+              <div className="cp-menu__cta">
+                <a
+                  className="cp-btn cp-btn--on-dark cp-btn--lg cp-btn--block"
+                  href={BOOKING_HREF}
+                  onClick={close}
+                >
+                  {BOOKING_LABEL}
+                </a>
+              </div>
+            )}
           </div>
         </div>
       </header>
