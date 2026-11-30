@@ -27,7 +27,7 @@ export default defineConfig(({ command }) => ({
     }),
     // Nitro produces the deployable server output; only needed for builds.
     // Set NITRO_PRESET (e.g. "vercel", "netlify", "node-server") to pick a target.
-    ...(command === "build" ? [nitro({ defaultPreset: "cloudflare-module" })] : []),
+    ...(command === "build" ? [nitro({ defaultPreset: "vercel" })] : []),
     viteReact(),
   ],
   css: { transformer: "lightningcss" },
