@@ -5,16 +5,15 @@ export const SITE_URL = "https://mycoopilot.vercel.app";
 
 export const BOOKING_LABEL = "Book a discovery call";
 
-// Placeholder until the client supplies the Cal.com / Calendly event URL.
-// Every booking control must read from here so the swap is a one-line change.
-export const BOOKING_HREF = "#book";
+// Every booking control reads from here.
+export const BOOKING_HREF = "/book";
 
 export const NAV_ITEMS = [
-  { label: "The problem", href: "#problem" },
-  { label: "What we fix", href: "#what-we-fix" },
-  { label: "Ways to work", href: "#ways-to-work" },
-  { label: "Proof", href: "#proof" },
-  { label: "About", href: "#founder" },
+  { label: "The problem", href: "/#problem" },
+  { label: "What we fix", href: "/#what-we-fix" },
+  { label: "Ways to work", href: "/#ways-to-work" },
+  { label: "Proof", href: "/#proof" },
+  { label: "About", href: "/#founder" },
 ] as const;
 
 // Vector logos rebuilt from the designer's source file (COO Pilot Logo Opt .pdf) with the

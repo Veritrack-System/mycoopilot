@@ -1,3 +1,4 @@
+import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { BOOKING_HREF, BOOKING_LABEL, LOGO, NAV_ITEMS } from "@/lib/site";
@@ -11,6 +12,7 @@ const DESKTOP_QUERY = "(min-width: 861px)";
  * booking control and a menu button that opens a full-height panel.
  */
 export function SiteHeader() {
+  const home = useRouterState({ select: (state) => state.location.pathname === "/" });
   const [solid, setSolid] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -103,8 +105,8 @@ export function SiteHeader() {
         <div className="cp-container cp-header__bar">
           <a
             className="cp-header__logo"
-            href="#hero"
-            aria-label={`${LOGO.alt}, back to top`}
+            href={home ? "#hero" : "/"}
+            aria-label={home ? `${LOGO.alt}, back to top` : LOGO.alt}
             onClick={close}
           >
             <img className="cp-logo--dark" src={LOGO.onDark} alt="" width={433} height={119} />
