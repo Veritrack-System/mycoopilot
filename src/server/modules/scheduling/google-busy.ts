@@ -13,8 +13,31 @@ export class CalendarNotConnected extends Error {
   }
 }
 
+const BUSY_TTL_MS = 60_000;
+const busyCache = new Map<string, { at: number; value: { verified: boolean; busy: BusyInterval[] } }>();
+
 /** Busy time from the host's conflict calendars. Dev may continue unverified. */
 export async function googleBusy(input: {
+  membershipId: string;
+  from: Date;
+  to: Date;
+}): Promise<{ verified: boolean; busy: BusyInterval[] }> {
+  const key = `${input.membershipId}:${input.from.toISOString()}:${input.to.toISOString()}`;
+  const cached = busyCache.get(key);
+  if (cached && Date.now() - cached.at < BUSY_TTL_MS) return cached.value;
+
+  const value = await loadGoogleBusy(input);
+  if (value.verified) {
+    busyCache.set(key, { at: Date.now(), value });
+    if (busyCache.size > 20) {
+      const oldest = busyCache.keys().next().value;
+      if (oldest) busyCache.delete(oldest);
+    }
+  }
+  return value;
+}
+
+async function loadGoogleBusy(input: {
   membershipId: string;
   from: Date;
   to: Date;

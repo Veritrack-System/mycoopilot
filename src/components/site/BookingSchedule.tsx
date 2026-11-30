@@ -5,6 +5,7 @@ import {
   TEAM_SIZES,
   formatLongDate,
   formatMonth,
+  formatSlotLabel,
   isTimeZone,
   monthGrid,
   shiftDate,
@@ -63,6 +64,13 @@ export function BookingSchedule({
   const day = open.get(selected);
   const slots = day ?? [];
   const chosen = slots.find((slot) => slot.start === start);
+  const endLabel = chosen
+    ? formatSlotLabel(
+        new Date(new Date(chosen.start).getTime() + event.durationMin * 60_000).toISOString(),
+        timezone,
+      )
+    : "";
+  const whenLabel = chosen ? `${chosen.label}–${endLabel}` : "Select a time";
   const tabDate = cells.some((cell) => cell.date === selected)
     ? selected
     : (cells.find((cell) => cell.inMonth && open.has(cell.date))?.date ??
@@ -151,27 +159,29 @@ export function BookingSchedule({
             onKeyDown={onCalendarKey}
           >
             <div className="cp-book__cal-head">
-              <button
-                type="button"
-                className="cp-book__cal-nav"
-                aria-label="Previous month"
-                disabled={month <= firstMonth}
-                onClick={() => setMonth(shiftMonth(month, -1))}
-              >
-                <span className="cp-book__chevron cp-book__chevron--prev" aria-hidden="true" />
-              </button>
               <h2 id={monthLabelId} className="cp-book__cal-title">
                 {formatMonth(month)}
               </h2>
-              <button
-                type="button"
-                className="cp-book__cal-nav"
-                aria-label="Next month"
-                disabled={month >= lastMonth}
-                onClick={() => setMonth(shiftMonth(month, 1))}
-              >
-                <span className="cp-book__chevron cp-book__chevron--next" aria-hidden="true" />
-              </button>
+              <div className="cp-book__cal-navs">
+                <button
+                  type="button"
+                  className="cp-book__cal-nav"
+                  aria-label="Previous month"
+                  disabled={month <= firstMonth}
+                  onClick={() => setMonth(shiftMonth(month, -1))}
+                >
+                  <span className="cp-book__chevron cp-book__chevron--prev" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="cp-book__cal-nav"
+                  aria-label="Next month"
+                  disabled={month >= lastMonth}
+                  onClick={() => setMonth(shiftMonth(month, 1))}
+                >
+                  <span className="cp-book__chevron cp-book__chevron--next" aria-hidden="true" />
+                </button>
+              </div>
             </div>
             <div ref={gridRef} role="grid" aria-labelledby={monthLabelId}>
               <div role="row" className="cp-book__week">
@@ -233,16 +243,19 @@ export function BookingSchedule({
           </div>
 
           <div className="cp-book__times" aria-busy={pending}>
-            <label className="cp-book__zone">
-              Time zone
-              <select value={zoneChoice} onChange={(event) => onZone(event.target.value)}>
-                {zones.map((zone) => (
-                  <option key={zone} value={zone}>
-                    {zoneLabel(zone)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="cp-book__times-bar">
+              <p className="cp-book__times-label">Available times</p>
+              <label className="cp-book__zone">
+                Time zone
+                <select value={zoneChoice} onChange={(event) => onZone(event.target.value)}>
+                  {zones.map((zone) => (
+                    <option key={zone} value={zone}>
+                      {zoneLabel(zone)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
             <p className="cp-book__note">
               {pending
                 ? "Checking the calendar."
@@ -254,7 +267,7 @@ export function BookingSchedule({
               <p className="cp-book__note">No open times on this day.</p>
             ) : (
               <fieldset className="cp-book__slots" key={selected}>
-                <legend>Available times</legend>
+                <legend className="cp-book__sr">Available times</legend>
                 {slots.map((slot) => (
                   <label key={slot.start} className="cp-book__slot">
                     <input
@@ -274,7 +287,7 @@ export function BookingSchedule({
               <p>
                 <strong>{selected ? formatLongDate(selected) : "Choose a date"}</strong>
                 <span>
-                  {chosen ? chosen.label : "Select a time"}
+                  {whenLabel}
                   {" · "}
                   {event.durationMin} minutes
                   {" · "}
@@ -294,31 +307,39 @@ export function BookingSchedule({
         </div>
 
         <div className="cp-book__details" id="booking-details" hidden={step !== 2}>
-          <p className="cp-book__recap">
-            {chosen
-              ? `${formatLongDate(selected)} at ${chosen.label}. ${event.durationMin} minutes. ${zoneLabel(timezone)}.`
-              : `${formatLongDate(selected)}. ${event.durationMin} minutes. ${zoneLabel(timezone)}.`}
-          </p>
-          <button type="button" className="cp-book__back" onClick={() => onStep(1)}>
-            Change time
-          </button>
+          <aside className="cp-book__appointment">
+            <p className="cp-book__appointment-date">{selected ? formatLongDate(selected) : "Choose a date"}</p>
+            <p>{whenLabel}</p>
+            <p>
+              {event.durationMin} minutes
+              <span aria-hidden="true"> · </span>
+              {zoneLabel(timezone)}
+            </p>
+            <button type="button" className="cp-book__back" onClick={() => onStep(1)}>
+              Change time
+            </button>
+          </aside>
           <div className="cp-book__fields">
-            <label>
-              Name
-              <input id="booking-name" name="name" type="text" autoComplete="name" required maxLength={120} />
-            </label>
-            <label>
-              Work email
-              <input name="email" type="email" autoComplete="email" required maxLength={200} />
-            </label>
-            <label>
-              Company
-              <input name="company" type="text" autoComplete="organization" required maxLength={160} />
-            </label>
-            <label>
-              Role
-              <input name="role" type="text" maxLength={120} />
-            </label>
+            <div className="cp-book__row">
+              <label>
+                Full name
+                <input id="booking-name" name="name" type="text" autoComplete="name" required maxLength={120} />
+              </label>
+              <label>
+                Work email
+                <input name="email" type="email" autoComplete="email" required maxLength={200} />
+              </label>
+            </div>
+            <div className="cp-book__row">
+              <label>
+                Company
+                <input name="company" type="text" autoComplete="organization" required maxLength={160} />
+              </label>
+              <label>
+                Role
+                <input name="role" type="text" maxLength={120} />
+              </label>
+            </div>
             <label>
               Team size
               <select name="teamSize" defaultValue="">

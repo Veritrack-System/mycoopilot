@@ -72,20 +72,30 @@ function BookPage() {
       <SiteHeader />
       <main id="main-content" className="cp-book">
         <div className="cp-container">
+          <div className="cp-book__frame">
           <div className="cp-book__intro">
             <p className="cp-book__eyebrow">Discovery call</p>
-            <ol className="cp-book__steps">
-              <li aria-current={step === 1 ? "step" : undefined}>Time</li>
-              <li aria-current={step === 2 ? "step" : undefined}>Details</li>
-            </ol>
-            <h1>{data.ok ? data.event.title : "Book a discovery call"}</h1>
+            <h1>{step === 2 ? "Your details." : "Choose a time."}</h1>
             <p className="cp-book__lead">
               {data.ok
                 ? step === 1
-                  ? `${data.event.durationMin} minutes. Choose a time that suits you.`
+                  ? `${data.event.durationMin} minutes. Times are shown in your time zone.`
                   : "Tell us a little about the business."
                 : data.message}
             </p>
+            <ol className="cp-book__steps" aria-label="Booking progress">
+              <li aria-current={step === 1 ? "step" : undefined} data-state={step === 2 ? "complete" : undefined}>
+                <span className="cp-book__step-index">01</span>
+                Time
+              </li>
+              <li className="cp-book__step-rule" aria-hidden="true" data-state={step === 2 ? "complete" : undefined}>
+                —
+              </li>
+              <li aria-current={step === 2 ? "step" : undefined}>
+                <span className="cp-book__step-index">02</span>
+                Details
+              </li>
+            </ol>
           </div>
           {error ? <p className="cp-book__error">{error}</p> : null}
           {data.ok ? (
@@ -101,6 +111,7 @@ function BookPage() {
               onStep={setStep}
             />
           ) : null}
+          </div>
         </div>
       </main>
     </>
