@@ -6,8 +6,8 @@
  *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
  */
 @import "tailwindcss" source(none);
-/* Scan only what the public site renders, so unused shadcn/ui utilities do not ship in the
-   page CSS. Add "../src/components/ui" (or the Control Centre folders) when those UIs go live. */
+/* Scan only what the public site renders. Admin and ReUI styles live in admin.css
+   when the Control Centre is added, so they do not ship with the landing page. */
 @source "../src/routes";
 @source "../src/components/site";
 @import "tw-animate-css";
