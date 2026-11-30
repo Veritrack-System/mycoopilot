@@ -88,8 +88,6 @@
 
 .cp-book__error {
   color: var(--cp-ink);
-  padding: 0.85rem 1rem;
-  background: var(--cp-mist);
 }
 
 .cp-book__form {
@@ -98,8 +96,24 @@
 
 .cp-book__schedule {
   display: grid;
+  grid-template-areas:
+    "cal"
+    "times"
+    "zone";
   gap: 1.5rem;
   align-items: start;
+}
+
+.cp-book__cal {
+  grid-area: cal;
+}
+
+.cp-book__times {
+  grid-area: times;
+}
+
+.cp-book__zone {
+  grid-area: zone;
 }
 
 .cp-book__schedule[hidden],
@@ -110,7 +124,15 @@
 @media (min-width: 900px) {
   .cp-book__schedule {
     grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-    gap: 2.5rem 3rem;
+    grid-template-areas:
+      "cal times"
+      "zone times";
+    gap: 1.25rem 3rem;
+  }
+
+  .cp-book__zone {
+    align-self: start;
+    max-width: 16rem;
   }
 }
 
@@ -235,14 +257,8 @@
   display: grid;
   gap: 1rem;
   min-width: 0;
-}
-
-.cp-book__times-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: 0.75rem 1.25rem;
+  container-name: book-times;
+  container-type: inline-size;
 }
 
 .cp-book__times-label {
@@ -277,6 +293,7 @@
 .cp-book input[type="email"],
 .cp-book select,
 .cp-book textarea {
+  box-sizing: border-box;
   width: 100%;
   min-height: 2.75rem;
   padding: 0.75rem 0.85rem;
@@ -293,9 +310,16 @@
   resize: vertical;
 }
 
-.cp-book input:focus-visible,
+.cp-book input[type="text"]:focus-visible,
+.cp-book input[type="email"]:focus-visible,
 .cp-book select:focus-visible,
 .cp-book textarea:focus-visible {
+  border-color: var(--cp-blue);
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(49 94 235 / 0.18);
+}
+
+.cp-book__check input:focus-visible {
   outline: 2px solid var(--cp-blue);
   outline-offset: 2px;
 }
@@ -322,7 +346,7 @@
   border: 0;
 }
 
-@media (min-width: 420px) {
+@container book-times (min-width: 16.5rem) {
   .cp-book__slots {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -359,18 +383,18 @@
   border-color: var(--cp-navy);
 }
 
-.cp-book__slot input:checked + span {
+.cp-book__slot input:checked+span {
   border-color: var(--cp-blue);
   background: var(--cp-blue);
   color: var(--cp-on-dark);
 }
 
-.cp-book__slot input:checked:hover + span {
+.cp-book__slot input:checked:hover+span {
   border-color: var(--cp-blue-hover);
   background: var(--cp-blue-hover);
 }
 
-.cp-book__slot input:focus-visible + span {
+.cp-book__slot input:focus-visible+span {
   outline: 2px solid var(--cp-blue);
   outline-offset: 2px;
 }
@@ -483,28 +507,23 @@
   margin-top: 0.5rem;
 }
 
-.cp-book__card {
-  max-width: 40rem;
-  padding: 1.5rem 0 0;
-}
-
-.cp-book__card h1 {
-  font-size: clamp(1.75rem, 1.4rem + 1vw, 2.25rem);
-}
-
-.cp-book__meta {
-  margin-top: 1.5rem;
+.cp-book__confirm {
   display: grid;
-  gap: 0.85rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+  max-width: 36rem;
+  margin-top: 2rem;
 }
 
-.cp-book__meta dt {
+.cp-book__appointment p.cp-book__reference {
+  margin-top: 0.85rem;
   font-size: var(--cp-small);
-  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
 }
 
-.cp-book__meta dd {
-  margin: 0.15rem 0 0;
+.cp-book__confirm-action {
+  justify-self: start;
 }
 
 @media (min-width: 720px) {
@@ -528,6 +547,7 @@
 @media (max-width: 899.98px) {
   .cp-book__summary {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: stretch;
   }
 
@@ -537,7 +557,9 @@
   }
 
   .cp-book__continue,
-  .cp-book__submit {
+  .cp-book__submit,
+  .cp-book__confirm-action {
     width: 100%;
+    justify-self: stretch;
   }
 }

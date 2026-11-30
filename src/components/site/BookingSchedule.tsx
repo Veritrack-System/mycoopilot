@@ -242,20 +242,19 @@ export function BookingSchedule({
             </div>
           </div>
 
+          <label className="cp-book__zone">
+            Time zone
+            <select value={zoneChoice} onChange={(event) => onZone(event.target.value)}>
+              {zones.map((zone) => (
+                <option key={zone} value={zone}>
+                  {zoneLabel(zone)}
+                </option>
+              ))}
+            </select>
+          </label>
+
           <div className="cp-book__times" aria-busy={pending}>
-            <div className="cp-book__times-bar">
-              <p className="cp-book__times-label">Available times</p>
-              <label className="cp-book__zone">
-                Time zone
-                <select value={zoneChoice} onChange={(event) => onZone(event.target.value)}>
-                  {zones.map((zone) => (
-                    <option key={zone} value={zone}>
-                      {zoneLabel(zone)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
+            <p className="cp-book__times-label">Available times</p>
             <p className="cp-book__note">
               {pending
                 ? "Checking the calendar."

@@ -96,8 +96,8 @@ function BookPage() {
                 Details
               </li>
             </ol>
+            {error ? <p className="cp-book__error">{error}</p> : null}
           </div>
-          {error ? <p className="cp-book__error">{error}</p> : null}
           {data.ok ? (
             <BookingSchedule
               event={{ slug: data.event.slug, durationMin: data.event.durationMin }}
