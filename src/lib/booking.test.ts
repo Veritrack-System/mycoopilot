@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { googleEventId, isTimeZone, rangeLiteral } from "@/lib/booking";
+import { googleEventId, isTimeZone, monthGrid, rangeLiteral, shiftDate, shiftMonth } from "@/lib/booking";
 
 describe("booking ids", () => {
   it("turns a booking uuid into a Google event id", () => {
@@ -17,5 +17,17 @@ describe("booking ids", () => {
     expect(rangeLiteral(start, end)).toBe("[2026-06-01T08:30:00.000Z,2026-06-01T09:15:00.000Z)");
     expect(isTimeZone("Europe/London")).toBe(true);
     expect(isTimeZone("Not/AZone")).toBe(false);
+  });
+});
+
+describe("booking calendar", () => {
+  it("builds a Monday-first month and steps across months", () => {
+    const cells = monthGrid("2026-12");
+    expect(cells).toHaveLength(35);
+    expect(cells[0]).toEqual({ date: "", inMonth: false });
+    expect(cells[1]).toEqual({ date: "2026-12-01", inMonth: true });
+    expect(cells[31]).toEqual({ date: "2026-12-31", inMonth: true });
+    expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+    expect(shiftDate("2026-12-31", 1)).toBe("2027-01-01");
   });
 });
