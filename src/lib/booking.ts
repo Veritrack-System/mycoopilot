@@ -113,6 +113,30 @@ export function formatLongDate(date: string): string {
   }).format(new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1)));
 }
 
+/** Time range and full date for one appointment, in the visitor's time zone. */
+export function formatAppointmentParts(
+  startIso: string,
+  endIso: string,
+  timeZone: string,
+): { time: string; date: string } {
+  return {
+    time: `${formatSlotLabel(startIso, timeZone)} – ${formatSlotLabel(endIso, timeZone)}`,
+    date: new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(new Date(startIso)),
+  };
+}
+
+/** "15:30 – 16:00, Thursday, 17 December 2026" in the visitor's time zone. */
+export function formatAppointmentWhen(startIso: string, endIso: string, timeZone: string): string {
+  const { time, date } = formatAppointmentParts(startIso, endIso, timeZone);
+  return `${time}, ${date}`;
+}
+
 export function formatMonth(month: string): string {
   const [year, monthNum] = month.split("-").map(Number);
   return new Intl.DateTimeFormat("en-GB", {

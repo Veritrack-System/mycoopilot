@@ -2,7 +2,15 @@
 
 import { describe, expect, it } from "vitest";
 
-import { googleEventId, isTimeZone, monthGrid, rangeLiteral, shiftDate, shiftMonth } from "@/lib/booking";
+import {
+  formatAppointmentWhen,
+  googleEventId,
+  isTimeZone,
+  monthGrid,
+  rangeLiteral,
+  shiftDate,
+  shiftMonth,
+} from "@/lib/booking";
 
 describe("booking ids", () => {
   it("turns a booking uuid into a Google event id", () => {
@@ -29,5 +37,11 @@ describe("booking calendar", () => {
     expect(cells[31]).toEqual({ date: "2026-12-31", inMonth: true });
     expect(shiftMonth("2026-12", 1)).toBe("2027-01");
     expect(shiftDate("2026-12-31", 1)).toBe("2027-01-01");
+  });
+
+  it("writes a time range with the full date", () => {
+    expect(
+      formatAppointmentWhen("2026-12-17T15:30:00.000Z", "2026-12-17T16:00:00.000Z", "Europe/London"),
+    ).toBe("15:30 – 16:00, Thursday, 17 December 2026");
   });
 });

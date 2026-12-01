@@ -5,13 +5,14 @@ import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } 
 import {
   TEAM_SIZES,
   browserTimeZone,
+  formatAppointmentWhen,
   formatLongDate,
-  formatSlotLabel,
   groupStarts,
   todayKey,
   zoneLabel,
   type SlotsResult,
 } from "@/lib/booking";
+import { AppointmentFacts } from "./AppointmentFacts";
 import { SlotPicker } from "./SlotPicker";
 import { SLOTS_QUERY_ROOT, slotsQuery } from "./queries";
 import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from "./Turnstile";
@@ -82,9 +83,8 @@ export function BookingFlow({
   const selectedDate =
     date && days.some((day) => day.date === date) ? date : (days[0]?.date ?? (date || todayKey(timezone)));
   const durationMin = slots?.event.durationMin ?? 30;
-  const chosenLabel = start
-    ? `${formatSlotLabel(start, timezone)}–${formatSlotLabel(new Date(Date.parse(start) + durationMin * 60_000).toISOString(), timezone)}`
-    : "Select a time";
+  const chosenEnd = start ? new Date(Date.parse(start) + durationMin * 60_000).toISOString() : "";
+  const chosenWhen = start && chosenEnd ? formatAppointmentWhen(start, chosenEnd, timezone) : "";
 
   function changeZone(next: string) {
     setTimezone(next);
@@ -201,7 +201,7 @@ export function BookingFlow({
         <h1>{step === 2 ? "Your details." : "Choose a time."}</h1>
         <p className="cp-book__lead">
           {step === 1
-            ? `${durationMin} minutes on Google Meet. Times are shown in ${zoneLabel(timezone)} time.`
+            ? "Times are shown in your time zone."
             : "A few details so the call is useful from the first minute."}
         </p>
         <ol className="cp-book__steps" aria-label="Booking progress">
@@ -255,9 +255,9 @@ export function BookingFlow({
           footer={
             <div className="cp-book__summary">
               <p>
-                <strong>{formatLongDate(selectedDate)}</strong>
+                <strong>{chosenWhen || formatLongDate(selectedDate)}</strong>
                 <span>
-                  {chosenLabel} · {durationMin} minutes · {zoneLabel(timezone)}
+                  {chosenWhen ? `${durationMin} min · ${zoneLabel(timezone)} time` : `Select a time · ${durationMin} min`}
                 </span>
               </p>
               <button
@@ -273,20 +273,13 @@ export function BookingFlow({
         />
 
         <div className="cp-book__details" id="booking-details" hidden={step !== 2}>
-          <aside className="cp-book__appointment">
-            <p className="cp-book__appointment-date">
-              {start ? formatLongDate(todayKey(timezone, new Date(start))) : formatLongDate(selectedDate)}
-            </p>
-            <p>{chosenLabel}</p>
-            <p>
-              {durationMin} minutes<span aria-hidden="true"> · </span>Google Meet
-              <span aria-hidden="true"> · </span>
-              {zoneLabel(timezone)}
-            </p>
-            <button type="button" className="cp-book__back" onClick={() => backToTimes()}>
-              Change time
-            </button>
-          </aside>
+          {start && chosenEnd ? (
+            <AppointmentFacts start={start} end={chosenEnd} durationMin={durationMin} timezone={timezone}>
+              <button type="button" className="cp-book__back" onClick={() => backToTimes()}>
+                Change time
+              </button>
+            </AppointmentFacts>
+          ) : null}
           <div className="cp-book__fields">
             <div className="cp-book__row">
               <Field id="booking-name" label="Full name" error={errors.name}>
