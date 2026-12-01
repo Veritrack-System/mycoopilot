@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { loadConnectPage } from "@/functions/connect-calendar";
-import bookingCss from "@/styles/booking.css?url";
 
 const ERRORS: Record<string, string> = {
   setup: "Google is not configured in the environment yet.",
@@ -32,7 +31,6 @@ export const Route = createFileRoute("/connect")({
       { title: "Connect the host calendar | COOPilot" },
       { name: "robots", content: "noindex" },
     ],
-    links: [{ rel: "stylesheet", href: bookingCss }],
   }),
   component: ConnectPage,
 });
