@@ -26,6 +26,8 @@ export class AppError extends Error {
     readonly code: AppErrorCode,
     message: string,
     readonly fieldErrors?: Record<string, string>,
+    /** Finer machine-readable cause for clients, e.g. "slot_taken" or "already_booked". */
+    readonly reason?: string,
   ) {
     super(message);
     this.name = "AppError";
@@ -36,6 +38,7 @@ export class AppError extends Error {
     return {
       code: this.code,
       message: this.message,
+      ...(this.reason ? { reason: this.reason } : {}),
       ...(this.fieldErrors ? { fieldErrors: this.fieldErrors } : {}),
     };
   }
