@@ -1,4 +1,5 @@
 import { ArrowRight } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 
 import { finalCta } from "@/content/home";
 import { BOOKING_HREF, BOOKING_LABEL, CONTACT, LOGO, NAV_ITEMS } from "@/lib/site";
@@ -17,10 +18,10 @@ export function FinalCtaSection() {
             {finalCta.body}
           </p>
           <div data-reveal="">
-            <a className="cp-btn cp-btn--on-dark cp-btn--lg" href={BOOKING_HREF}>
+            <Link className="cp-btn cp-btn--on-dark cp-btn--lg" to={BOOKING_HREF} preload="intent">
               {BOOKING_LABEL}
               <ArrowRight aria-hidden="true" size={18} strokeWidth={2} />
-            </a>
+            </Link>
           </div>
         </div>
       </section>
