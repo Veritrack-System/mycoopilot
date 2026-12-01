@@ -2,14 +2,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 
+import { AppointmentFacts } from "@/components/site/booking/AppointmentFacts";
 import { SlotPicker } from "@/components/site/booking/SlotPicker";
 import { SLOTS_QUERY_ROOT, slotsQuery } from "@/components/site/booking/queries";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { loadManagePage } from "@/functions/book-page";
 import {
-  formatLongDate,
+  formatAppointmentWhen,
   formatNotice,
-  formatSlotLabel,
   groupStarts,
   todayKey,
   zoneLabel,
@@ -137,6 +137,9 @@ function ManageBooking({ booking }: { booking: Booking }) {
   const { title, lead } = heading(booking, search.new === "1");
   const minutes = Math.round((Date.parse(booking.end) - Date.parse(booking.start)) / 60_000);
   const meet = booking.status === "confirmed" || booking.status === "reschedule_sync" ? meetHref(booking.meetUrl) : null;
+  const where = meet
+    ? "Join details are in your calendar invitation."
+    : "Web conferencing details provided upon confirmation.";
   const live = ["pending_sync", "confirmed", "reschedule_sync", "needs_review"].includes(booking.status);
   const upcoming = Date.parse(booking.start) > Date.now();
   const lockedOut = live && upcoming && !booking.canCancel;
@@ -186,24 +189,21 @@ function ManageBooking({ booking }: { booking: Booking }) {
       </header>
 
       <div className="cp-book__confirm">
-        <div className="cp-book__appointment">
-          <p className="cp-book__appointment-date">{formatLongDate(todayKey(booking.timezone, new Date(booking.start)))}</p>
-          <p>
-            {formatSlotLabel(booking.start, booking.timezone)}–{formatSlotLabel(booking.end, booking.timezone)}
-          </p>
-          <p>
-            {minutes > 0 ? `${minutes} minutes` : "Discovery call"}
-            <span aria-hidden="true"> · </span>Google Meet<span aria-hidden="true"> · </span>
-            {zoneLabel(booking.timezone)}
-          </p>
+        <AppointmentFacts
+          start={booking.start}
+          end={booking.end}
+          durationMin={minutes > 0 ? minutes : 30}
+          timezone={booking.timezone}
+          where={where}
+        >
           <p className="cp-book__reference">Reference {booking.reference}</p>
-        </div>
+        </AppointmentFacts>
 
         {panel === "none" ? (
           <div className="cp-book__actions">
             {meet ? (
               <a className="cp-btn cp-btn--on-light cp-book__confirm-action" href={meet} target="_blank" rel="noreferrer">
-                Join with Google Meet
+                Join the call
               </a>
             ) : null}
             {booking.status === "failed" || booking.status === "cancelled" ? (
@@ -335,6 +335,9 @@ function ReschedulePanel({
     [result, timezone, booking.start],
   );
   const selectedDate = date && days.some((day) => day.date === date) ? date : (days[0]?.date ?? todayKey(timezone));
+  const durationMin = result?.ok
+    ? result.slots.event.durationMin
+    : Math.max(1, Math.round((Date.parse(booking.end) - Date.parse(booking.start)) / 60_000));
   const status = !result ? (query.isError ? "error" : "loading") : result.ok ? "ready" : "error";
 
   return (
@@ -363,9 +366,17 @@ function ReschedulePanel({
         footer={
           <div className="cp-book__summary">
             <p>
-              <strong>{start ? formatLongDate(todayKey(timezone, new Date(start))) : "Pick a new time"}</strong>
+              <strong>
+                {start
+                  ? formatAppointmentWhen(
+                      start,
+                      new Date(Date.parse(start) + durationMin * 60_000).toISOString(),
+                      timezone,
+                    )
+                  : "Pick a new time"}
+              </strong>
               <span>
-                {start ? `${formatSlotLabel(start, timezone)} · ${zoneLabel(timezone)}` : "Your current time stays booked until you confirm."}
+                {start ? `${zoneLabel(timezone)} time` : "Your current time stays booked until you confirm."}
               </span>
             </p>
             <div className="cp-book__panel-actions">

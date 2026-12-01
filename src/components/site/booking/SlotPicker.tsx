@@ -1,5 +1,6 @@
 import { type KeyboardEvent, type ReactNode, useId, useMemo, useRef, useState } from "react";
 
+import { BookMenu } from "./BookMenu";
 import {
   BOOKING_TIMEZONES,
   formatLongDate,
@@ -56,6 +57,7 @@ export function SlotPicker({
   inputName?: string;
 }) {
   const monthLabelId = useId();
+  const zoneId = useId();
   const gridRef = useRef<HTMLDivElement>(null);
   const open = useMemo(() => new Map(days.map((day) => [day.date, day.slots])), [days]);
   const today = todayKey(timezone);
@@ -196,16 +198,15 @@ export function SlotPicker({
         </div>
       </div>
 
-      <label className="cp-book__zone">
-        Time zone
-        <select value={timezone} onChange={(event) => onTimezone(event.target.value)}>
-          {zones.map((zone) => (
-            <option key={zone} value={zone}>
-              {zoneLabel(zone)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="cp-book__zone">
+        <label htmlFor={zoneId}>Time zone</label>
+        <BookMenu
+          id={zoneId}
+          value={timezone}
+          onValueChange={onTimezone}
+          options={zones.map((zone) => ({ value: zone, label: zoneLabel(zone) }))}
+        />
+      </div>
 
       <div className="cp-book__times" aria-live="polite">
         <p className="cp-book__times-label">{date ? formatLongDate(date) : "Available times"}</p>
