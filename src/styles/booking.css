@@ -563,3 +563,187 @@
     justify-self: stretch;
   }
 }
+/* ── Fields: label, optional hint and inline error ───────────────────────── */
+
+.cp-book__field {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.cp-book__optional {
+  color: var(--cp-ink-soft);
+  font-weight: 400;
+}
+
+.cp-book__hint {
+  margin: -0.1rem 0 0.1rem;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-small);
+  line-height: 1.45;
+}
+
+.cp-book__field-error {
+  margin: 0;
+  color: #b42318;
+  font-size: var(--cp-small);
+  font-weight: 500;
+}
+
+.cp-book [aria-invalid="true"] {
+  border-color: #b42318;
+}
+
+.cp-book__form-error {
+  margin: 0;
+  font-size: var(--cp-body);
+}
+
+.cp-book__fineprint {
+  margin: 0;
+  font-size: var(--cp-small);
+}
+
+.cp-book__submit[aria-busy="true"],
+.cp-book__continue[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.cp-book__turnstile:empty {
+  display: none;
+}
+
+.cp-book__dev-note {
+  margin-top: 0.75rem;
+  font-size: var(--cp-small);
+}
+
+/* ── Loading state for the calendar and times ───────────────────────────── */
+
+.cp-book__cell.is-loading {
+  color: rgb(17 19 24 / 0.32);
+}
+
+.cp-book__slot-skeleton {
+  display: block;
+  min-height: 2.75rem;
+  border-radius: 6px;
+  background: var(--cp-mist);
+  opacity: 0.55;
+  animation: cp-book-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes cp-book-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-book__slot-skeleton {
+    animation: none;
+  }
+}
+
+/* ── Notices ─────────────────────────────────────────────────────────────── */
+
+.cp-book__notice {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+.cp-book__notice p {
+  margin: 0;
+  color: var(--cp-ink);
+}
+
+.cp-book__success {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--cp-blue);
+  background: var(--cp-white);
+  color: var(--cp-ink);
+  font-size: var(--cp-body);
+  line-height: 1.5;
+}
+
+.cp-book__back.cp-book__inline {
+  margin: 0;
+}
+
+/* ── Manage page: actions, cancel and reschedule panels ──────────────────── */
+
+.cp-book__actions {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.cp-book__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+
+.cp-book__links .cp-book__back {
+  margin-top: 0;
+}
+
+.cp-book__panel {
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 1px solid var(--cp-mist);
+  border-radius: 12px;
+  background: var(--cp-white);
+}
+
+.cp-book__panel-title {
+  margin: 0;
+  color: var(--cp-navy);
+  font-size: var(--cp-body-lg);
+  font-weight: 600;
+  letter-spacing: var(--cp-track-heading);
+}
+
+.cp-book__panel label {
+  font-size: var(--cp-small);
+  font-weight: 600;
+}
+
+.cp-book__panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: center;
+}
+
+.cp-book__panel-actions .cp-book__back {
+  margin-top: 0;
+}
+
+.cp-book__danger {
+  background: var(--cp-ink);
+  color: var(--cp-white);
+}
+
+.cp-book__danger:hover:not(:disabled) {
+  background: #000;
+}
+
+.cp-book__reschedule {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 2.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--cp-mist);
+}
+
+@media (max-width: 899.98px) {
+  .cp-book__panel-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
