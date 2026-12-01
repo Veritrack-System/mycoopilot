@@ -181,6 +181,10 @@
     box-shadow var(--cp-dur-fast) var(--cp-ease),
     color var(--cp-dur-fast) var(--cp-ease);
 }
+/* The open menu removes the scrollbar and offsets the body. Keep the fixed bar on that same edge. */
+body[data-scroll-locked] .cp-header {
+  right: var(--removed-body-scroll-bar-size, 0px);
+}
 /* Solid navy once the page moves: same colour as the hero, so it reads as one surface
    and nothing scrolling underneath can show through behind the logo. */
 .cp-header[data-state="veil"] {
