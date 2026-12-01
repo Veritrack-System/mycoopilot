@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { fileURLToPath, URL } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
@@ -5,6 +6,13 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
+
+const require = createRequire(import.meta.url);
+// react-remove-scroll's es2015 build imports tslib. Rolldown resolves that file
+// from its real path inside pnpm's store and then cannot see the sibling tslib
+// link. Pin the bare import to the ESM build so the client bundle does not
+// depend on that walk.
+const tslib = require.resolve("tslib/tslib.es6.mjs");
 
 // Notes:
 // - Never set ssr.external or resolve.external: edge workers have no runtime module
@@ -33,7 +41,10 @@ export default defineConfig(({ command }) => ({
   css: { transformer: "lightningcss" },
   resolve: {
     tsconfigPaths: true,
-    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    alias: [
+      { find: "@", replacement: fileURLToPath(new URL("./src", import.meta.url)) },
+      { find: /^tslib$/, replacement: tslib },
+    ],
     dedupe: [
       "react",
       "react-dom",
