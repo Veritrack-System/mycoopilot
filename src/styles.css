@@ -192,6 +192,7 @@
   --muted: oklch(0.97015 0 0);
   --site-import-muted: oklch(0.97015 0 0);
 }
+
 /* Design tokens captured from the imported site, registered as Tailwind
    utilities (bg-<name>, text-<name>, font-<name>). var() values live in
    the imported stylesheet's :root. */
@@ -214,6 +215,7 @@
   --color-cp-mist: var(--cp-mist);
   --color-cp-paper: var(--cp-paper);
 }
+
 /* site-import tokens: end */
 
 /* Imported-site scroll reveal: content stays visible by default; motion plays only where scroll timelines exist. */
@@ -226,6 +228,7 @@
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
+
     [style*="--site-reveal"],
     .site-reveal {
       animation: site-reveal linear both;
