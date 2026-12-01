@@ -47,6 +47,8 @@ describe("email templates", () => {
     expect(email.html).toContain("https://meet.google.com/abc-defg-hij");
     expect(email.html).toContain("token123?action=reschedule");
     expect(email.text).toContain("Join with Google Meet: https://meet.google.com/abc-defg-hij");
+    expect(email.html).toContain('bgcolor="#315eeb"');
+    expect(email.html).toContain("color:#ffffff");
     // The attendee email never repeats their private answers.
     expect(email.html).not.toContain("Month-end");
   });

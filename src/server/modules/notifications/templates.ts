@@ -69,9 +69,13 @@ function layout(input: LayoutInput): { html: string; text: string } {
     : "";
 
   const button = input.button
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:4px 0 20px;"><tr><td style="border-radius:999px;background:${COLOR.blue};">
-  <a href="${escapeHtml(input.button.href)}" style="display:inline-block;padding:13px 24px;font:600 15px/1 ${FONT};color:${COLOR.white};text-decoration:none;border-radius:999px;">${escapeHtml(input.button.label)}</a>
-</td></tr></table>`
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 22px;"><tr>
+  <td align="center" bgcolor="${COLOR.blue}" style="border-radius:999px;background-color:${COLOR.blue};">
+    <a href="${escapeHtml(input.button.href)}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:${FONT};font-size:15px;font-weight:600;line-height:20px;color:${COLOR.white};text-decoration:none;border-radius:999px;background-color:${COLOR.blue};border:1px solid ${COLOR.blue};">
+      <span style="color:${COLOR.white};text-decoration:none;">${escapeHtml(input.button.label)}</span>
+    </a>
+  </td>
+</tr></table>`
     : "";
 
   const links = input.links?.length
