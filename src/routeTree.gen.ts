@@ -14,6 +14,7 @@ import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as ApiBookingRouteImport } from './routes/api/booking'
 import { Route as BookIndexRouteImport } from './routes/book/index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiBookingManageRouteImport } from './routes/api/booking.manage'
 import { Route as ApiBookingSlotsRouteImport } from './routes/api/booking.slots'
 import { Route as BookManageTokenRouteImport } from './routes/book/manage.$token'
 import { Route as ApiIntegrationsGoogleCallbackRouteImport } from './routes/api/integrations/google.callback'
@@ -44,6 +45,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBookingManageRoute = ApiBookingManageRouteImport.update({
+  id: '/manage',
+  path: '/manage',
+  getParentRoute: () => ApiBookingRoute,
 } as any)
 const ApiBookingSlotsRoute = ApiBookingSlotsRouteImport.update({
   id: '/slots',
@@ -79,6 +85,7 @@ export interface FileRoutesByFullPath {
   '/api/booking': typeof ApiBookingRouteWithChildren
   '/book/': typeof BookIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/booking/manage': typeof ApiBookingManageRoute
   '/api/booking/slots': typeof ApiBookingSlotsRoute
   '/book/manage/$token': typeof BookManageTokenRoute
   '/api/integrations/google/callback': typeof ApiIntegrationsGoogleCallbackRoute
@@ -91,6 +98,7 @@ export interface FileRoutesByTo {
   '/api/booking': typeof ApiBookingRouteWithChildren
   '/book': typeof BookIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/booking/manage': typeof ApiBookingManageRoute
   '/api/booking/slots': typeof ApiBookingSlotsRoute
   '/book/manage/$token': typeof BookManageTokenRoute
   '/api/integrations/google/callback': typeof ApiIntegrationsGoogleCallbackRoute
@@ -104,6 +112,7 @@ export interface FileRoutesById {
   '/api/booking': typeof ApiBookingRouteWithChildren
   '/book/': typeof BookIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/booking/manage': typeof ApiBookingManageRoute
   '/api/booking/slots': typeof ApiBookingSlotsRoute
   '/book/manage/$token': typeof BookManageTokenRoute
   '/api/integrations/google/callback': typeof ApiIntegrationsGoogleCallbackRoute
@@ -118,6 +127,7 @@ export interface FileRouteTypes {
     | '/api/booking'
     | '/book/'
     | '/api/auth/$'
+    | '/api/booking/manage'
     | '/api/booking/slots'
     | '/book/manage/$token'
     | '/api/integrations/google/callback'
@@ -130,6 +140,7 @@ export interface FileRouteTypes {
     | '/api/booking'
     | '/book'
     | '/api/auth/$'
+    | '/api/booking/manage'
     | '/api/booking/slots'
     | '/book/manage/$token'
     | '/api/integrations/google/callback'
@@ -142,6 +153,7 @@ export interface FileRouteTypes {
     | '/api/booking'
     | '/book/'
     | '/api/auth/$'
+    | '/api/booking/manage'
     | '/api/booking/slots'
     | '/book/manage/$token'
     | '/api/integrations/google/callback'
@@ -198,6 +210,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/booking/manage': {
+      id: '/api/booking/manage'
+      path: '/manage'
+      fullPath: '/api/booking/manage'
+      preLoaderRoute: typeof ApiBookingManageRouteImport
+      parentRoute: typeof ApiBookingRoute
+    }
     '/api/booking/slots': {
       id: '/api/booking/slots'
       path: '/slots'
@@ -237,10 +256,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface ApiBookingRouteChildren {
+  ApiBookingManageRoute: typeof ApiBookingManageRoute
   ApiBookingSlotsRoute: typeof ApiBookingSlotsRoute
 }
 
 const ApiBookingRouteChildren: ApiBookingRouteChildren = {
+  ApiBookingManageRoute: ApiBookingManageRoute,
   ApiBookingSlotsRoute: ApiBookingSlotsRoute,
 }
 
