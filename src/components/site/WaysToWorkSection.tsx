@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { ArrowRight } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 
 import { waysToWork } from "@/content/home";
 import { BOOKING_HREF, BOOKING_LABEL } from "@/lib/site";
@@ -46,18 +47,19 @@ export function WaysToWorkSection() {
                   <strong>Best for</strong>
                   {offer.bestFor.charAt(0).toUpperCase() + offer.bestFor.slice(1)}
                 </p>
-                <a
+                <Link
                   className={
                     offer.recommended
                       ? "cp-btn cp-btn--on-light cp-btn--block cp-offer__cta"
                       : "cp-btn cp-btn--outline cp-btn--block cp-offer__cta"
                   }
-                  href={BOOKING_HREF}
+                  to={BOOKING_HREF}
+                  preload="intent"
                   aria-describedby={`offer-${index}`}
                 >
                   {BOOKING_LABEL}
                   <ArrowRight aria-hidden="true" size={16} strokeWidth={2} />
-                </a>
+                </Link>
               </article>
             </li>
           ))}
