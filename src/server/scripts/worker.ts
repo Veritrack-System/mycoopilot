@@ -2,7 +2,7 @@ import { loadLocalEnv } from "./load-env";
 
 loadLocalEnv();
 
-const { runDueJobs } = await import("../jobs/runner");
+const { runDueJobs, scheduleRecurringJobs } = await import("../jobs/runner");
 
 console.info("COOPilot job worker started. Ctrl-C to stop.");
 
@@ -13,6 +13,7 @@ process.on("SIGINT", () => {
 
 while (!stopped) {
   try {
+    await scheduleRecurringJobs();
     const result = await runDueJobs();
     if (result.processed > 0) {
       console.info(`Processed ${result.processed} job(s), ${result.remaining} still due.`);
