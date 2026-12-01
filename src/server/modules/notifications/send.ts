@@ -1,11 +1,17 @@
 import { Resend } from "resend";
 
 import { getServerEnv } from "../../env";
+import { signInCodeEmail } from "./templates";
+
+let client: Resend | undefined;
 
 export async function sendEmail(input: {
   to: string;
   subject: string;
   text: string;
+  html?: string;
+  replyTo?: string;
+  idempotencyKey?: string;
 }): Promise<{ id: string }> {
   const env = getServerEnv();
   const to =
@@ -15,23 +21,25 @@ export async function sendEmail(input: {
     return { id: "console" };
   }
 
-  const resend = new Resend(env.RESEND_API_KEY);
-  const replyTo = env.EMAIL_REPLY_TO;
-  const result = await resend.emails.send({
-    from: env.EMAIL_FROM,
-    to,
-    subject: input.subject,
-    text: input.text,
-    ...(replyTo ? { replyTo } : {}),
-  });
+  client ??= new Resend(env.RESEND_API_KEY);
+  const replyTo = input.replyTo ?? env.EMAIL_REPLY_TO;
+  const result = await client.emails.send(
+    {
+      from: env.EMAIL_FROM,
+      to,
+      subject: input.subject,
+      text: input.text,
+      ...(input.html ? { html: input.html } : {}),
+      ...(replyTo ? { replyTo } : {}),
+    },
+    // Resend drops a repeat send with the same key, so a retried job cannot double-send.
+    input.idempotencyKey ? { idempotencyKey: input.idempotencyKey.slice(0, 256) } : undefined,
+  );
   if (result.error) throw new Error(result.error.message);
   return { id: result.data?.id ?? "sent" };
 }
 
 export async function sendSignInCode(email: string, otp: string): Promise<void> {
-  await sendEmail({
-    to: email,
-    subject: "Your COOPilot sign-in code",
-    text: `Your COOPilot sign-in code is ${otp}. It expires in 10 minutes.`,
-  });
+  const rendered = signInCodeEmail(otp);
+  await sendEmail({ to: email, ...rendered });
 }
