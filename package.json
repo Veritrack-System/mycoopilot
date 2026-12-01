@@ -17,7 +17,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/server/scripts/migrate.ts",
     "db:seed": "tsx src/server/scripts/seed.ts",
-    "worker": "tsx src/server/scripts/worker.ts"
+    "worker": "tsx src/server/scripts/worker.ts",
+    "booking:policy": "tsx src/server/scripts/booking-policy.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"
