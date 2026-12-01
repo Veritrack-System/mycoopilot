@@ -3,7 +3,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import {
-  TEAM_SIZES,
   browserTimeZone,
   formatAppointmentWhen,
   formatLongDate,
@@ -13,6 +12,7 @@ import {
   type SlotsResult,
 } from "@/lib/booking";
 import { AppointmentFacts } from "./AppointmentFacts";
+import { TeamSizeSelect } from "./TeamSizeSelect";
 import { SlotPicker } from "./SlotPicker";
 import { SLOTS_QUERY_ROOT, slotsQuery } from "./queries";
 import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from "./Turnstile";
@@ -297,20 +297,15 @@ export function BookingFlow({
                 <input id="booking-role" name="role" type="text" autoComplete="organization-title" maxLength={120} />
               </Field>
             </div>
-            <Field id="booking-team" label="Team size" optional>
-              <select id="booking-team" name="teamSize" defaultValue="">
-                <option value="">Prefer not to say</option>
-                {TEAM_SIZES.map((size) => (
-                  <option key={size} value={size}>
-                    {size} people
-                  </option>
-                ))}
-              </select>
-            </Field>
+            <div className="cp-book__row">
+              <Field id="booking-team" label="Team size" optional>
+                <TeamSizeSelect />
+              </Field>
+            </div>
             <Field
               id="booking-prompt"
               label="What's prompting the call?"
-              hint="What is breaking, or what is about to change. A few lines is plenty."
+              hint="A short note is great."
               error={errors.prompt}
             >
               <textarea
@@ -331,7 +326,7 @@ export function BookingFlow({
                 required
                 {...invalid(errors.privacyAccepted, "booking-privacy")}
               />
-              <span>COOPilot can use these details to arrange and prepare for this call.</span>
+              <span>We'll use this to prepare for the call.</span>
             </label>
             {errors.privacyAccepted ? (
               <p id="booking-privacy-error" className="cp-book__field-error">
@@ -345,7 +340,7 @@ export function BookingFlow({
               </p>
             ) : null}
             <button
-              className="cp-btn cp-btn--on-light cp-btn--lg cp-book__submit"
+              className="cp-btn cp-btn--on-light cp-book__submit"
               type="submit"
               disabled={pending}
               aria-busy={pending}
@@ -353,7 +348,7 @@ export function BookingFlow({
               {pending ? "Booking your call…" : "Book this time"}
             </button>
             <p className="cp-book__note cp-book__fineprint">
-              You'll get a confirmation email and a Google Calendar invitation straight away.
+              You’ll receive a confirmation email and calendar invite immediately.
             </p>
           </div>
         </div>
