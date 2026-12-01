@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { ArrowRight } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 
 import { BOOKING_HREF, BOOKING_LABEL } from "@/lib/site";
 import { HeroDiagram } from "./HeroDiagram";
@@ -27,10 +28,10 @@ export function HeroSection() {
             an operating model that no longer routes every decision through its founders.
           </p>
           <div className="cp-hero__action cp-reveal" style={step(3)}>
-            <a className="cp-btn cp-btn--on-dark cp-btn--lg" href={BOOKING_HREF}>
+            <Link className="cp-btn cp-btn--on-dark cp-btn--lg" to={BOOKING_HREF} preload="intent">
               {BOOKING_LABEL}
               <ArrowRight aria-hidden="true" size={18} strokeWidth={2} />
-            </a>
+            </Link>
             <p className="cp-hero__note">
               30 minutes. You describe what is breaking, we tell you what we would look at first.
             </p>
