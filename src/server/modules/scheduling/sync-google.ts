@@ -1,26 +1,64 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, gt, lt, sql } from "drizzle-orm";
 
 import { allowUnverifiedSlots } from "../../env";
 import { getDb } from "../../db/client";
-import { bookingEvents, bookings, contacts, jobs, memberships, user } from "../../db/schema";
-import { enqueueEmail } from "../../jobs/runner";
-import { formatWhen } from "@/lib/booking";
-import { CalendarNotConnected, calendarAccess, googleFetch } from "./google-busy";
+import { bookings } from "../../db/schema";
+import {
+  CalendarNotConnected,
+  GoogleApiError,
+  calendarAccess,
+  clearBusyCache,
+  googleFetch,
+  type CalendarAccess,
+} from "./google-busy";
+import {
+  adoptHostMove,
+  bookingFacts,
+  cancelBooking,
+  completeReschedule,
+  confirmBooking,
+  failBooking,
+  flagForReview,
+  loadBookingContext,
+  type BookingContext,
+} from "./lifecycle";
 
+type GoogleEvent = {
+  status?: string;
+  hangoutLink?: string;
+  start?: { dateTime?: string };
+  end?: { dateTime?: string };
+  conferenceData?: {
+    entryPoints?: { entryPointType?: string; uri?: string }[];
+    createRequest?: { status?: { statusCode?: string } };
+  };
+};
+
+export type SyncResult = {
+  status: "confirmed" | "pending" | "failed";
+  meetUrl: string | null;
+  jobIds: string[];
+};
+
+const API = "https://www.googleapis.com/calendar/v3/calendars";
+
+/**
+ * Creates (or finds) the Google event for a pending booking and confirms it once the Meet
+ * link exists. Safe to call repeatedly and concurrently: the event id is fixed per booking
+ * and the confirm transition only applies once.
+ */
 export async function syncGoogleBooking(
   bookingId: string,
-): Promise<{ meetUrl: string | null; status: "confirmed" | "pending" | "failed" }> {
-  const db = getDb();
-  const [booking] = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1);
-  if (!booking) return { meetUrl: null, status: "failed" };
-  if (booking.status === "confirmed" && booking.meetUrl) {
-    return { meetUrl: booking.meetUrl, status: "confirmed" };
-  }
+  options: { timeoutMs?: number } = {},
+): Promise<SyncResult> {
+  const context = await loadBookingContext(getDb(), bookingId);
+  if (!context) return { status: "failed", meetUrl: null, jobIds: [] };
+  const { booking } = context;
   if (booking.status === "failed" || booking.status === "cancelled") {
-    return { meetUrl: booking.meetUrl, status: "failed" };
+    return { status: "failed", meetUrl: null, jobIds: [] };
   }
-  if (booking.status !== "pending_sync" && booking.status !== "reschedule_sync") {
-    return { meetUrl: booking.meetUrl, status: booking.meetUrl ? "confirmed" : "pending" };
+  if (booking.status !== "pending_sync") {
+    return { status: booking.meetUrl ? "confirmed" : "pending", meetUrl: booking.meetUrl, jobIds: [] };
   }
 
   const access = await calendarAccess(booking.hostMembershipId).catch((error: unknown) => {
@@ -28,136 +66,226 @@ export async function syncGoogleBooking(
     throw error;
   });
   if (!access) {
-    if (!allowUnverifiedSlots()) {
-      await markFailed(booking.id);
-      return { meetUrl: null, status: "failed" };
-    }
-    throw new CalendarNotConnected();
+    if (allowUnverifiedSlots()) throw new CalendarNotConnected(); // dev: wait for a connection
+    const jobIds = await failBooking(bookingId, "Google Calendar is not connected.");
+    return { status: "failed", meetUrl: null, jobIds };
   }
 
-  const [contact] = await db
-    .select()
-    .from(contacts)
-    .where(eq(contacts.id, booking.contactId))
-    .limit(1);
-  if (!contact) throw new Error("Booking is missing its contact.");
+  let event: GoogleEvent;
+  try {
+    event = await insertOrReadEvent(access, context, options.timeoutMs);
+  } catch (error) {
+    if (isDefinitiveFailure(error)) {
+      const jobIds = await failBooking(bookingId, describe(error));
+      return { status: "failed", meetUrl: null, jobIds };
+    }
+    throw error; // transient: the caller or the job retries
+  }
 
-  const event = await insertOrReadEvent(access, booking, contact.name, contact.emailNormalized);
   const meetUrl = meetLink(event);
-  if (!meetUrl) return { meetUrl: null, status: "pending" };
+  if (!meetUrl) return { status: "pending", meetUrl: null, jobIds: [] };
+  clearBusyCache();
+  const jobIds = await confirmBooking(bookingId, { meetUrl, calendarId: access.writeCalendarId });
+  return { status: "confirmed", meetUrl, jobIds };
+}
 
-  await notify(booking, contact.emailNormalized, contact.name, meetUrl);
+/** Moves the Google event to the booking's new time (reschedule by the visitor or team). */
+export async function patchGoogleEvent(bookingId: string, version: number): Promise<string[]> {
+  const context = await loadBookingContext(getDb(), bookingId);
+  if (!context) return [];
+  if (context.booking.status !== "reschedule_sync" || context.booking.version !== version) return [];
+  const access = await requireAccess(context);
+  const calendar = encodeURIComponent(context.booking.googleCalendarId ?? access.writeCalendarId);
+  try {
+    await googleFetch(
+      access.token,
+      `${API}/${calendar}/events/${context.booking.googleEventId}?sendUpdates=all`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          start: { dateTime: context.booking.startAt.toISOString(), timeZone: context.hostTimezone },
+          end: { dateTime: context.booking.endAt.toISOString(), timeZone: context.hostTimezone },
+          description: eventDescription(context),
+        }),
+      },
+    );
+  } catch (error) {
+    if (error instanceof GoogleApiError && (error.status === 404 || error.status === 410)) {
+      return flagForReview(bookingId, "The calendar event was missing when the new time was saved.");
+    }
+    throw error;
+  }
+  clearBusyCache();
+  await completeReschedule(bookingId, version);
+  return [];
+}
+
+/** Removes the Google event after a cancellation. A missing event counts as done. */
+export async function deleteGoogleEvent(bookingId: string): Promise<void> {
+  const context = await loadBookingContext(getDb(), bookingId);
+  if (!context || context.booking.status !== "cancelled") return;
+  const access = await requireAccess(context);
+  const calendar = encodeURIComponent(context.booking.googleCalendarId ?? access.writeCalendarId);
+  try {
+    await googleFetch(
+      access.token,
+      `${API}/${calendar}/events/${context.booking.googleEventId}?sendUpdates=all`,
+      { method: "DELETE" },
+    );
+  } catch (error) {
+    if (error instanceof GoogleApiError && (error.status === 404 || error.status === 410)) return;
+    throw error;
+  }
+  clearBusyCache();
+}
+
+/**
+ * Brings bookings in line with the host calendar:
+ *  - finished confirmed calls become `completed`,
+ *  - an event the host deleted cancels the booking (both sides are told),
+ *  - an event the host moved moves the booking (or flags it when the new time clashes).
+ */
+export async function reconcileUpcoming(now = new Date()): Promise<string[]> {
+  const db = getDb();
   await db
     .update(bookings)
-    .set({
-      status: "confirmed",
-      meetUrl,
-      googleCalendarId: access.writeCalendarId,
-      confirmedAt: new Date(),
-    })
-    .where(eq(bookings.id, booking.id));
-  await db.insert(bookingEvents).values({
-    bookingId: booking.id,
-    type: "confirmed",
-    fromStatus: booking.status,
-    toStatus: "confirmed",
-    actorType: "system",
-  });
-  await db
-    .update(jobs)
-    .set({ status: "cancelled", completedAt: new Date(), lockedUntil: null })
-    .where(and(eq(jobs.dedupeKey, `gsync:${booking.id}:1`), eq(jobs.status, "queued")));
-  return { meetUrl, status: "confirmed" };
+    .set({ status: "completed", version: sql`${bookings.version} + 1` })
+    .where(and(eq(bookings.status, "confirmed"), lt(bookings.endAt, new Date(now.getTime() - 15 * 60_000))));
+
+  const upcoming = await db
+    .select({ id: bookings.id })
+    .from(bookings)
+    .where(and(eq(bookings.status, "confirmed"), gt(bookings.startAt, now)))
+    .orderBy(bookings.startAt)
+    .limit(100);
+
+  const jobIds: string[] = [];
+  for (const { id } of upcoming) {
+    const context = await loadBookingContext(db, id);
+    if (!context) continue;
+    const access = await calendarAccess(context.booking.hostMembershipId).catch(() => null);
+    if (!access) continue; // disconnected: nothing reliable to compare against
+    const calendar = encodeURIComponent(context.booking.googleCalendarId ?? access.writeCalendarId);
+    let event: GoogleEvent | null;
+    try {
+      event = await googleFetch<GoogleEvent>(
+        access.token,
+        `${API}/${calendar}/events/${context.booking.googleEventId}`,
+        { method: "GET" },
+      );
+    } catch (error) {
+      if (error instanceof GoogleApiError && (error.status === 404 || error.status === 410)) {
+        event = null;
+      } else {
+        continue; // transient; try again next tick
+      }
+    }
+
+    if (!event || event.status === "cancelled") {
+      jobIds.push(
+        ...(await cancelBooking({ bookingId: id, by: "host", enforceCutoff: false, now })),
+      );
+      continue;
+    }
+    const start = event.start?.dateTime ? new Date(event.start.dateTime) : null;
+    const end = event.end?.dateTime ? new Date(event.end.dateTime) : null;
+    if (
+      start &&
+      end &&
+      (start.getTime() !== context.booking.startAt.getTime() ||
+        end.getTime() !== context.booking.endAt.getTime())
+    ) {
+      jobIds.push(...(await adoptHostMove(id, start, end)));
+    }
+  }
+  if (jobIds.length > 0) clearBusyCache();
+  return jobIds;
+}
+
+/* ── Internals ──────────────────────────────────────────────────────────── */
+
+async function requireAccess(context: BookingContext): Promise<CalendarAccess> {
+  const access = await calendarAccess(context.booking.hostMembershipId);
+  if (!access) throw new CalendarNotConnected();
+  return access;
 }
 
 async function insertOrReadEvent(
-  access: { token: string; writeCalendarId: string },
-  booking: { id: string; googleEventId: string; startAt: Date; endAt: Date; reference: string },
-  name: string,
-  email: string,
-) {
+  access: CalendarAccess,
+  context: BookingContext,
+  timeoutMs?: number,
+): Promise<GoogleEvent> {
+  const { booking, contact } = context;
   const calendar = encodeURIComponent(access.writeCalendarId);
-  const url = `https://www.googleapis.com/calendar/v3/calendars/${calendar}/events?conferenceDataVersion=1&sendUpdates=all`;
+  const eventUrl = `${API}/${calendar}/events/${booking.googleEventId}?conferenceDataVersion=1`;
   try {
-    return await googleFetch<GoogleEvent>(access.token, url, {
-      method: "POST",
-      body: JSON.stringify({
-        id: booking.googleEventId,
-        summary: `Discovery call — ${name} × COOPilot`,
-        description: `Reference ${booking.reference}`,
-        start: { dateTime: booking.startAt.toISOString(), timeZone: "UTC" },
-        end: { dateTime: booking.endAt.toISOString(), timeZone: "UTC" },
-        attendees: [{ email }],
-        conferenceData: {
-          createRequest: {
-            requestId: booking.id,
-            conferenceSolutionKey: { type: "hangoutsMeet" },
-          },
-        },
-        extendedProperties: { private: { coopilotBookingId: booking.id } },
-      }),
-    });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (!message.includes(" 409")) throw error;
-    return googleFetch<GoogleEvent>(
+    return await googleFetch<GoogleEvent>(
       access.token,
-      `https://www.googleapis.com/calendar/v3/calendars/${calendar}/events/${booking.googleEventId}`,
-      { method: "GET" },
+      `${API}/${calendar}/events?conferenceDataVersion=1&sendUpdates=all`,
+      {
+        method: "POST",
+        ...(timeoutMs ? { timeoutMs } : {}),
+        body: JSON.stringify({
+          id: booking.googleEventId,
+          summary: `COOPilot discovery call with ${contact.name}`,
+          description: eventDescription(context),
+          start: { dateTime: booking.startAt.toISOString(), timeZone: context.hostTimezone },
+          end: { dateTime: booking.endAt.toISOString(), timeZone: context.hostTimezone },
+          attendees: [{ email: contact.emailNormalized, displayName: contact.name }],
+          guestsCanInviteOthers: false,
+          reminders: { useDefault: true },
+          conferenceData: {
+            createRequest: {
+              requestId: booking.id,
+              conferenceSolutionKey: { type: "hangoutsMeet" },
+            },
+          },
+          extendedProperties: { private: { coopilotBookingId: booking.id } },
+        }),
+      },
     );
+  } catch (error) {
+    // 409: an earlier attempt already created it (e.g. the response was lost). Read it back.
+    if (error instanceof GoogleApiError && error.status === 409) {
+      return googleFetch<GoogleEvent>(access.token, eventUrl, { method: "GET" });
+    }
+    throw error;
   }
 }
 
-async function notify(
-  booking: { id: string; reference: string; startAt: Date; hostMembershipId: string; attendeeTimezone: string },
-  email: string,
-  name: string,
-  meetUrl: string,
-) {
-  const when = formatWhen(booking.startAt.toISOString(), booking.attendeeTimezone);
-  await enqueueEmail({
-    to: email,
-    subject: `Discovery call confirmed — ${booking.reference}`,
-    text: `Hello ${name},\n\nYour COOPilot discovery call is confirmed for ${when}.\n\nJoin: ${meetUrl}\n\nA calendar invitation is also on its way.`,
-    template: "booking-confirmed",
-    entityId: booking.id,
-  });
-  const [host] = await getDb()
-    .select({ email: user.email })
-    .from(memberships)
-    .innerJoin(user, eq(user.id, memberships.userId))
-    .where(eq(memberships.id, booking.hostMembershipId))
-    .limit(1);
-  if (!host) return;
-  await enqueueEmail({
-    to: host.email,
-    subject: `New discovery call — ${booking.reference}`,
-    text: `${name} booked a discovery call for ${when}.\n\nJoin: ${meetUrl}`,
-    template: "booking-new",
-    entityId: booking.id,
-  });
+/** What the host (and the visitor) see in the calendar event. */
+function eventDescription(context: BookingContext): string {
+  const facts = bookingFacts(context, null);
+  const lines = [
+    `Discovery call with COOPilot (${facts.durationMin} minutes).`,
+    `Reference: ${facts.reference}`,
+    "",
+    `Name: ${facts.attendeeName}`,
+    `Email: ${facts.attendeeEmail}`,
+    ...(facts.company ? [`Company: ${facts.company}`] : []),
+    ...(facts.role ? [`Role: ${facts.role}`] : []),
+    ...(facts.teamSize ? [`Team size: ${facts.teamSize}`] : []),
+    ...(facts.prompt ? ["", "What should we look at?", facts.prompt] : []),
+    "",
+    "Booked at mycoopilot.com. To reschedule or cancel, use the link in the confirmation email.",
+  ];
+  return lines.join("\n");
 }
-
-async function markFailed(bookingId: string) {
-  await getDb()
-    .update(bookings)
-    .set({ status: "failed", active: false })
-    .where(eq(bookings.id, bookingId));
-  await getDb().insert(bookingEvents).values({
-    bookingId,
-    type: "failed",
-    toStatus: "failed",
-    actorType: "system",
-  });
-}
-
-type GoogleEvent = {
-  hangoutLink?: string;
-  conferenceData?: { entryPoints?: { entryPointType?: string; uri?: string }[] };
-};
 
 function meetLink(event: GoogleEvent): string | null {
   if (event.hangoutLink) return event.hangoutLink;
   const video = event.conferenceData?.entryPoints?.find((point) => point.entryPointType === "video");
   return video?.uri ?? null;
+}
+
+/** 4xx answers that a retry cannot fix. 401/403-rate/408/429 and 5xx are worth retrying. */
+function isDefinitiveFailure(error: unknown): boolean {
+  if (!(error instanceof GoogleApiError)) return false;
+  if (error.status === 401 || error.status === 408 || error.status === 429) return false;
+  if (error.status === 403 && /rate|quota/i.test(error.message)) return false;
+  return error.status >= 400 && error.status < 500;
+}
+
+function describe(error: unknown): string {
+  return error instanceof Error ? error.message.slice(0, 300) : "Unknown calendar error";
 }
