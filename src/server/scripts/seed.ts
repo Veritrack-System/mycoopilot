@@ -101,7 +101,8 @@ await db.transaction(async (tx) => {
     slotStepMin: 30,
     bufferBeforeMin: 0,
     bufferAfterMin: 15,
-    minNoticeMin: 12 * 60,
+    // Same-day booking stays open until 2 hours before a slot (configurable: pnpm booking:policy).
+    minNoticeMin: 2 * 60,
     horizonDays: 30,
     dailyCap: 4,
     cancelCutoffMin: 4 * 60,
