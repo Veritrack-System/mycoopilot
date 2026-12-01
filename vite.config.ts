@@ -1,5 +1,3 @@
-import { existsSync, readdirSync } from "node:fs";
-import { join } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
@@ -10,27 +8,10 @@ import { defineConfig } from "vite";
 
 // react-remove-scroll's es2015 build imports tslib. Rolldown resolves that file
 // from its real path inside pnpm's store and then cannot see the sibling tslib
-// link. Pin the bare import to the ESM build so the client bundle does not
-// depend on that walk.
-// Locate the file on disk. require.resolve() runs after @tailwindcss/node
-// registers a module resolve hook, and that hook cannot see the package when
-// Vite evaluates this config from node_modules/.vite-temp on Vercel.
-const tslib = tslibEsm();
-
-function tslibEsm(): string {
-  const root = import.meta.dirname;
-  const direct = join(root, "node_modules", "tslib", "tslib.es6.mjs");
-  if (existsSync(direct)) return direct;
-  const store = join(root, "node_modules", ".pnpm");
-  if (existsSync(store)) {
-    for (const name of readdirSync(store)) {
-      if (!name.startsWith("tslib@")) continue;
-      const nested = join(store, name, "node_modules", "tslib", "tslib.es6.mjs");
-      if (existsSync(nested)) return nested;
-    }
-  }
-  throw new Error("tslib ESM build was not installed (tslib.es6.mjs).");
-}
+// link. The package is also missing from Vercel's restored node_modules, and
+// require.resolve() fails once @tailwindcss/node registers its resolve hook.
+// Pin the bare import to the ESM build shipped with this repo.
+const tslib = fileURLToPath(new URL("./vendor/tslib.es6.mjs", import.meta.url));
 
 // Notes:
 // - Never set ssr.external or resolve.external: edge workers have no runtime module
