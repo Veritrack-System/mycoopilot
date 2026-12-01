@@ -13,6 +13,7 @@
 @import "tw-animate-css";
 @import "./styles/coopilot.css";
 @import "./styles/sections.css";
+@import "./styles/booking.css";
 
 @font-face {
   font-family: "Eudoxus Sans";
