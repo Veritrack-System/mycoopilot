@@ -1,4 +1,4 @@
-import { useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { BOOKING_HREF, BOOKING_LABEL, LOGO, NAV_ITEMS } from "@/lib/site";
@@ -134,9 +134,9 @@ export function SiteHeader() {
           </nav>
 
           {onBooking ? null : (
-            <a className="cp-btn cp-btn--on-dark cp-header__cta" href={BOOKING_HREF}>
+            <Link className="cp-btn cp-btn--on-dark cp-header__cta" to={BOOKING_HREF} preload="intent">
               {BOOKING_LABEL}
-            </a>
+            </Link>
           )}
 
           <button
@@ -169,13 +169,14 @@ export function SiteHeader() {
             </nav>
             {onBooking ? null : (
               <div className="cp-menu__cta">
-                <a
+                <Link
                   className="cp-btn cp-btn--on-dark cp-btn--lg cp-btn--block"
-                  href={BOOKING_HREF}
+                  to={BOOKING_HREF}
+                  preload="intent"
                   onClick={close}
                 >
                   {BOOKING_LABEL}
-                </a>
+                </Link>
               </div>
             )}
           </div>
