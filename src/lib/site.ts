@@ -6,7 +6,7 @@ export const SITE_URL = "https://mycoopilot.vercel.app";
 export const BOOKING_LABEL = "Book a discovery call";
 
 // Every booking control reads from here.
-export const BOOKING_HREF = "/book";
+export const BOOKING_HREF = "/book" as const;
 
 export const NAV_ITEMS = [
   { label: "The problem", href: "/#problem" },
