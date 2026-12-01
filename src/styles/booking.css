@@ -98,8 +98,8 @@
   display: grid;
   grid-template-areas:
     "cal"
-    "times"
-    "zone";
+    "zone"
+    "times";
   gap: 1.5rem;
   align-items: start;
 }

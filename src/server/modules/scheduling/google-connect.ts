@@ -51,7 +51,10 @@ export async function beginGoogleConnect(request: Request): Promise<Response> {
   url.searchParams.set("state", state);
   url.searchParams.set("code_challenge", challenge);
   url.searchParams.set("code_challenge_method", "S256");
-  return redirect(url.toString(), `${COOKIE}=${encodeURIComponent(`${state}.${verifier}`)}; HttpOnly; Path=/; Max-Age=600; SameSite=Lax`);
+  return redirect(
+    url.toString(),
+    `${COOKIE}=${encodeURIComponent(`${state}.${verifier}`)}; ${sessionCookie(request, 600)}`,
+  );
 }
 
 export async function finishGoogleConnect(request: Request): Promise<Response> {
@@ -59,20 +62,20 @@ export async function finishGoogleConnect(request: Request): Promise<Response> {
     return new Response("Calendar connect is only available from the admin screen.", { status: 403 });
   }
   const url = new URL(request.url);
-  if (url.searchParams.get("error")) return redirect("/connect?error=denied", clearCookie());
+  if (url.searchParams.get("error")) return redirect("/connect?error=denied", clearCookie(request));
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
   const saved = readCookie(request, COOKIE);
   const [savedState, verifier] = saved?.split(".") ?? [];
   if (!code || !state || !savedState || !verifier || !same(state, savedState)) {
-    return redirect("/connect?error=state", clearCookie());
+    return redirect("/connect?error=state", clearCookie(request));
   }
 
   try {
     const token = await exchangeCode(code, verifier);
     const granted = token.scope.split(" ");
     if (!granted.includes("https://www.googleapis.com/auth/calendar.events")) {
-      return redirect("/connect?error=scopes", clearCookie());
+      return redirect("/connect?error=scopes", clearCookie(request));
     }
     const profile = await googleJson<{ sub: string; email: string }>(
       token.access_token,
@@ -90,10 +93,10 @@ export async function finishGoogleConnect(request: Request): Promise<Response> {
       calendars,
     });
     const confirmed = await confirmPending(host.membershipId);
-    return redirect(`/connect?connected=1&confirmed=${confirmed}`, clearCookie());
+    return redirect(`/connect?connected=1&confirmed=${confirmed}`, clearCookie(request));
   } catch (error) {
     console.error(error);
-    return redirect("/connect?error=token", clearCookie());
+    return redirect("/connect?error=token", clearCookie(request));
   }
 }
 
@@ -267,8 +270,14 @@ function same(left: string, right: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-function clearCookie(): string {
-  return `${COOKIE}=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax`;
+function clearCookie(request: Request): string {
+  return `${COOKIE}=; ${sessionCookie(request, 0)}`;
+}
+
+function sessionCookie(request: Request, maxAge: number): string {
+  const forwarded = request.headers.get("x-forwarded-proto");
+  const secure = forwarded === "https" || new URL(request.url).protocol === "https:";
+  return `HttpOnly; Path=/; Max-Age=${maxAge}; SameSite=Lax${secure ? "; Secure" : ""}`;
 }
 
 function redirect(location: string, cookie?: string): Response {
