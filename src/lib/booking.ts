@@ -132,6 +132,51 @@ export function formatDay(date: string): string {
   }).format(new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1)));
 }
 
+/** What the public slots endpoint returns. Starts are UTC instants; the browser groups them. */
+export type BookingSlots = {
+  event: { slug: string; title: string; durationMin: number; description: string };
+  hostTimezone: string;
+  verified: boolean;
+  generatedAt: string;
+  starts: string[];
+};
+
+/** Slots for the booking page, or a message safe to show visitors. */
+export type SlotsResult = { ok: true; slots: BookingSlots } | { ok: false; message: string };
+
+export type SlotDay = { date: string; slots: { start: string; label: string }[] };
+
+/** Groups UTC start instants into calendar days in the visitor's time zone. */
+export function groupStarts(starts: readonly string[], timeZone: string): SlotDay[] {
+  const days = new Map<string, { start: string; label: string }[]>();
+  for (const start of [...starts].sort()) {
+    const date = todayKey(timeZone, new Date(start));
+    const list = days.get(date) ?? [];
+    list.push({ start, label: formatSlotLabel(start, timeZone) });
+    days.set(date, list);
+  }
+  return [...days.entries()].map(([date, slots]) => ({ date, slots }));
+}
+
+/** Visitor's browser zone when valid, otherwise the fallback. */
+export function browserTimeZone(fallback: string): string {
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return zone && isTimeZone(zone) ? zone : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** Human cutoff, e.g. 240 → "4 hours", 90 → "90 minutes", 1440 → "24 hours". */
+export function formatNotice(minutes: number): string {
+  if (minutes % 60 === 0) {
+    const hours = minutes / 60;
+    return `${hours} hour${hours === 1 ? "" : "s"}`;
+  }
+  return `${minutes} minutes`;
+}
+
 export function formatWhen(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat("en-GB", {
     timeZone,
