@@ -20,6 +20,9 @@
     "worker": "tsx src/server/scripts/worker.ts",
     "booking:policy": "tsx src/server/scripts/booking-policy.ts"
   },
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild"]
+  },
   "overrides": {
     "rolldown": "1.2.1"
   },
