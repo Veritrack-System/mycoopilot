@@ -9,12 +9,13 @@ export const Route = createFileRoute("/api/internal/jobs/tick")({
         const { AppError, appErrorResponse } = await import("@/server/lib/errors");
         try {
           const { getServerEnv } = await import("@/server/env");
-          const { runDueJobs } = await import("@/server/jobs/runner");
+          const { runDueJobs, scheduleRecurringJobs } = await import("@/server/jobs/runner");
           const secret = getServerEnv().CRON_SECRET;
           if (!secret || !authorized(request, secret)) {
             throw new AppError("unauthenticated", "Cron credentials were rejected.");
           }
-          return Response.json(await runDueJobs());
+          await scheduleRecurringJobs();
+          return Response.json(await runDueJobs(25));
         } catch (error) {
           if (error instanceof AppError) return appErrorResponse(error);
           console.error(error);
