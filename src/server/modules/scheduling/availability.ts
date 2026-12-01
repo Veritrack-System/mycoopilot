@@ -1,64 +1,61 @@
-import { and, eq, gte, lt } from "drizzle-orm";
+import { and, eq, gte, lt, ne } from "drizzle-orm";
 
-import { dateKey, localParts, zonedLocalToUtc } from "./time";
+import { addDays, dateKey, localParts, zonedLocalToUtc } from "./time";
 import { allowUnverifiedSlots } from "../../env";
 import { getDb } from "../../db/client";
 import { bookings, eventTypes, scheduleOverrides, scheduleRules, schedules } from "../../db/schema";
 import { AppError } from "../../lib/errors";
-import { DISCOVERY_SLUG, formatSlotLabel, isTimeZone } from "@/lib/booking";
+import { DISCOVERY_SLUG, type BookingSlots } from "@/lib/booking";
 import { generateSlots, type BusyInterval, type DateOverride, type WeeklyRule } from "./slots";
 import { CalendarNotConnected, googleBusy } from "./google-busy";
 
-export type PublicSlots = {
-  event: { slug: string; title: string; durationMin: number; description: string };
-  timezone: string;
-  verified: boolean;
-  generatedAt: string;
-  days: { date: string; slots: { start: string; label: string }[] }[];
-};
+const DAY_MS = 86_400_000;
 
+/**
+ * Every open start time from now until the booking horizon, as UTC instants.
+ * The browser groups them into days in the visitor's zone, so changing zone never
+ * needs another request. `ignoreBookingId` frees a booking's own time while it is
+ * being rescheduled; `fresh` re-reads Google instead of the 60-second cache.
+ */
 export async function loadPublicSlots(input: {
   event?: string;
-  from: string;
-  to: string;
-  tz: string;
   now?: Date;
-}): Promise<PublicSlots> {
-  if (!isTimeZone(input.tz)) throw new AppError("validation", "Choose a valid time zone.");
-  if (input.from > input.to) throw new AppError("validation", "The date range is backwards.");
-  const span = Math.round(
-    (Date.parse(`${input.to}T00:00:00Z`) - Date.parse(`${input.from}T00:00:00Z`)) / 86_400_000,
-  );
-  if (span > 35) throw new AppError("validation", "Ask for 35 days or fewer.");
-
-  const config = await loadEventConfig(input.event ?? DISCOVERY_SLUG);
+  ignoreBookingId?: string;
+  fresh?: boolean;
+}): Promise<BookingSlots> {
+  const config = await loadEventConfig(input.event ?? DISCOVERY_SLUG, {
+    ...(input.ignoreBookingId ? { ignoreBookingId: input.ignoreBookingId } : {}),
+  });
   const now = input.now ?? new Date();
+  const horizonEnd = new Date(now.getTime() + (config.policy.horizonDays + 1) * DAY_MS);
   const google = await googleBusy({
     membershipId: config.hostMembershipId,
-    from: zonedLocalToUtc(input.from, "00:00", input.tz) ?? now,
-    to: zonedLocalToUtc(input.to, "23:59", input.tz) ?? now,
+    from: now,
+    to: horizonEnd,
+    ...(input.fresh ? { fresh: true } : {}),
   });
   if (!google.verified && !allowUnverifiedSlots()) {
     throw new CalendarNotConnected();
   }
 
+  // The booking being moved is still on the host calendar; it must not block itself.
+  const own = config.ignored;
+  const googleBusyTimes = own
+    ? google.busy.filter((interval) => !(interval.start >= own.start && interval.end <= own.end))
+    : google.busy;
+
+  const today = dateKey(localParts(now, "UTC"));
   const days = generateSlots({
     policy: config.policy,
     rules: config.rules,
     overrides: config.overrides,
-    busy: [...config.busy, ...google.busy],
+    busy: [...config.busy, ...googleBusyTimes],
     existingBookingStarts: config.bookingStarts,
-    rangeFrom: input.from,
-    rangeTo: input.to,
-    visitorTimezone: input.tz,
+    rangeFrom: addDays(today, -1),
+    rangeTo: addDays(today, config.policy.horizonDays + 2),
+    visitorTimezone: "UTC",
     now,
-  }).map((day) => ({
-    date: day.date,
-    slots: day.slots.map((slot) => ({
-      start: slot.start,
-      label: formatSlotLabel(slot.start, input.tz),
-    })),
-  }));
+  });
 
   return {
     event: {
@@ -67,12 +64,26 @@ export async function loadPublicSlots(input: {
       durationMin: config.policy.durationMin,
       description: config.description,
     },
-    timezone: input.tz,
+    hostTimezone: config.policy.hostTimezone,
     verified: google.verified,
     generatedAt: now.toISOString(),
-    days,
+    starts: days.flatMap((day) => day.slots.map((slot) => slot.start)),
   };
 }
+
+export type EventPolicy = {
+  durationMin: number;
+  slotStepMin: number;
+  bufferBeforeMin: number;
+  bufferAfterMin: number;
+  minNoticeMin: number;
+  horizonDays: number;
+  dailyCap: number | null;
+  hostTimezone: string;
+  cancelCutoffMin: number;
+  rescheduleCutoffMin: number;
+  reminderOffsetsMin: number[];
+};
 
 export type EventConfig = {
   orgId: string;
@@ -81,23 +92,18 @@ export type EventConfig = {
   title: string;
   description: string;
   hostMembershipId: string;
-  policy: {
-    durationMin: number;
-    slotStepMin: number;
-    bufferBeforeMin: number;
-    bufferAfterMin: number;
-    minNoticeMin: number;
-    horizonDays: number;
-    dailyCap: number | null;
-    hostTimezone: string;
-  };
+  policy: EventPolicy;
   rules: WeeklyRule[];
   overrides: DateOverride[];
   busy: BusyInterval[];
   bookingStarts: Date[];
+  ignored: { start: Date; end: Date } | null;
 };
 
-export async function loadEventConfig(slug: string): Promise<EventConfig> {
+export async function loadEventConfig(
+  slug: string,
+  options: { ignoreBookingId?: string } = {},
+): Promise<EventConfig> {
   const db = getDb();
   const [event] = await db
     .select({
@@ -113,6 +119,9 @@ export async function loadEventConfig(slug: string): Promise<EventConfig> {
       minNoticeMin: eventTypes.minNoticeMin,
       horizonDays: eventTypes.horizonDays,
       dailyCap: eventTypes.dailyCap,
+      cancelCutoffMin: eventTypes.cancelCutoffMin,
+      rescheduleCutoffMin: eventTypes.rescheduleCutoffMin,
+      reminderOffsetsMin: eventTypes.reminderOffsetsMin,
       hostMembershipId: eventTypes.hostMembershipId,
       scheduleId: eventTypes.scheduleId,
       timezone: schedules.timezone,
@@ -123,28 +132,49 @@ export async function loadEventConfig(slug: string): Promise<EventConfig> {
     .limit(1);
   if (!event) throw new AppError("not_found", "That booking type is not available.");
 
-  const rules = await db
-    .select({
-      weekday: scheduleRules.weekday,
-      startLocal: scheduleRules.startLocal,
-      endLocal: scheduleRules.endLocal,
-    })
-    .from(scheduleRules)
-    .where(eq(scheduleRules.scheduleId, event.scheduleId));
+  const [rules, overrideRows, active] = await Promise.all([
+    db
+      .select({
+        weekday: scheduleRules.weekday,
+        startLocal: scheduleRules.startLocal,
+        endLocal: scheduleRules.endLocal,
+      })
+      .from(scheduleRules)
+      .where(eq(scheduleRules.scheduleId, event.scheduleId)),
+    db
+      .select({
+        date: scheduleOverrides.date,
+        kind: scheduleOverrides.kind,
+        windows: scheduleOverrides.windows,
+      })
+      .from(scheduleOverrides)
+      .where(eq(scheduleOverrides.scheduleId, event.scheduleId)),
+    db
+      .select({
+        startAt: bookings.startAt,
+        blockRange: bookings.blockRange,
+      })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.hostMembershipId, event.hostMembershipId),
+          eq(bookings.active, true),
+          // Older calls cannot block future slots; the last day still counts towards the cap.
+          gte(bookings.endAt, new Date(Date.now() - DAY_MS)),
+          ...(options.ignoreBookingId ? [ne(bookings.id, options.ignoreBookingId)] : []),
+        ),
+      ),
+  ]);
 
-  const overrideRows = await db
-    .select({
-      date: scheduleOverrides.date,
-      kind: scheduleOverrides.kind,
-      windows: scheduleOverrides.windows,
-    })
-    .from(scheduleOverrides)
-    .where(eq(scheduleOverrides.scheduleId, event.scheduleId));
-
-  const active = await db
-    .select({ startAt: bookings.startAt, blockRange: bookings.blockRange })
-    .from(bookings)
-    .where(and(eq(bookings.hostMembershipId, event.hostMembershipId), eq(bookings.active, true)));
+  let ignored: EventConfig["ignored"] = null;
+  if (options.ignoreBookingId) {
+    const [own] = await db
+      .select({ startAt: bookings.startAt, endAt: bookings.endAt })
+      .from(bookings)
+      .where(eq(bookings.id, options.ignoreBookingId))
+      .limit(1);
+    if (own) ignored = { start: own.startAt, end: own.endAt };
+  }
 
   return {
     orgId: event.orgId,
@@ -162,6 +192,9 @@ export async function loadEventConfig(slug: string): Promise<EventConfig> {
       horizonDays: event.horizonDays,
       dailyCap: event.dailyCap,
       hostTimezone: event.timezone,
+      cancelCutoffMin: event.cancelCutoffMin,
+      rescheduleCutoffMin: event.rescheduleCutoffMin,
+      reminderOffsetsMin: event.reminderOffsetsMin,
     },
     rules: rules.map((rule) => ({
       weekday: rule.weekday,
@@ -178,6 +211,7 @@ export async function loadEventConfig(slug: string): Promise<EventConfig> {
       return parsed ? [parsed] : [];
     }),
     bookingStarts: active.map((row) => row.startAt),
+    ignored,
   };
 }
 
@@ -185,20 +219,16 @@ export function hostDateOf(instant: Date, timeZone: string): string {
   return dateKey(localParts(instant, timeZone));
 }
 
-function addOneDay(date: string): string {
-  const [year, month, day] = date.split("-").map(Number);
-  const utc = new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, (day ?? 1) + 1));
-  return utc.toISOString().slice(0, 10);
-}
-
+/** Active bookings that start on one host-local calendar day (the daily cap counts these). */
 export async function countHostBookingsOnDate(
   db: Pick<ReturnType<typeof getDb>, "select">,
   hostMembershipId: string,
   hostDate: string,
   hostTimezone: string,
+  excludeBookingId?: string,
 ): Promise<number> {
   const start = zonedLocalToUtc(hostDate, "00:00", hostTimezone);
-  const end = zonedLocalToUtc(addOneDay(hostDate), "00:00", hostTimezone);
+  const end = zonedLocalToUtc(addDays(hostDate, 1), "00:00", hostTimezone);
   if (!start || !end) return 0;
   const rows = await db
     .select({ id: bookings.id })
@@ -209,6 +239,7 @@ export async function countHostBookingsOnDate(
         eq(bookings.active, true),
         gte(bookings.startAt, start),
         lt(bookings.startAt, end),
+        ...(excludeBookingId ? [ne(bookings.id, excludeBookingId)] : []),
       ),
     );
   return rows.length;
