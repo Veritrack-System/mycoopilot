@@ -22,7 +22,7 @@ const COLOR = {
   navy: "#14253d",
   white: "#ffffff",
 };
-const FONT = `"Eudoxus Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif`;
+const FONT = `'Eudoxus Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif`;
 // Images must load from a public origin, even when the email is sent from localhost.
 const LOGO_URL = `${SITE_URL}/brand/coopilot-logo-blue.png`;
 
@@ -69,11 +69,9 @@ function layout(input: LayoutInput): { html: string; text: string } {
     : "";
 
   const button = input.button
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 22px;"><tr>
-  <td align="center" bgcolor="${COLOR.blue}" style="border-radius:999px;background-color:${COLOR.blue};">
-    <a href="${escapeHtml(input.button.href)}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:${FONT};font-size:15px;font-weight:600;line-height:20px;color:${COLOR.white};text-decoration:none;border-radius:999px;background-color:${COLOR.blue};border:1px solid ${COLOR.blue};">
-      <span style="color:${COLOR.white};text-decoration:none;">${escapeHtml(input.button.label)}</span>
-    </a>
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;margin:4px 0 22px;"><tr>
+  <td align="center" valign="middle" bgcolor="${COLOR.blue}" style="border-radius:999px;background-color:${COLOR.blue};">
+    <a class="cp-btn" href="${escapeHtml(input.button.href)}" target="_blank" style="display:inline-block;padding:12px 22px;font-family:${FONT};font-size:14px;font-weight:600;line-height:20px;color:${COLOR.white};text-decoration:none;background-color:${COLOR.blue};border:1px solid ${COLOR.blue};border-radius:999px;">${escapeHtml(input.button.label)}</a>
   </td>
 </tr></table>`
     : "";
@@ -105,6 +103,9 @@ function layout(input: LayoutInput): { html: string; text: string } {
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
 <title>${escapeHtml(input.heading)}</title>
+<style>
+  a.cp-btn, a.cp-btn:link, a.cp-btn:visited { color:${COLOR.white} !important; text-decoration:none !important; }
+</style>
 </head>
 <body style="margin:0;padding:0;background:${COLOR.paper};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(input.preheader)}</div>
