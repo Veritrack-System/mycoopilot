@@ -62,7 +62,7 @@ export const analyticsEvents = pgTable(
     device: text("device"),
     browser: text("browser"),
     os: text("os"),
-    props: jsonb("props").$type<Record<string, string>>().notNull().default({}),
+    props: jsonb("props").$type<Record<string, string | number>>().notNull().default({}),
   },
   (table) => [
     uniqueIndex("analytics_events_id_idx").on(table.propertyId, table.eventId),
