@@ -101,6 +101,18 @@ const handlers: Record<string, JobHandler> = {
       });
     },
   },
+  "analytics.booking_confirmed": {
+    run: async (job) => {
+      const { recordBookingConfirmed } = await import("../modules/analytics/attribution");
+      await recordBookingConfirmed(job.payload);
+    },
+  },
+  "analytics.housekeeping": {
+    run: async () => {
+      const { runAnalyticsHousekeeping } = await import("../modules/analytics/housekeeping");
+      await runAnalyticsHousekeeping();
+    },
+  },
   "calendar.reconcile": {
     run: async () => {
       const { reconcileUpcoming } = await import("../modules/scheduling/sync-google");
@@ -157,7 +169,7 @@ export async function runJobsNow(ids: string[]): Promise<void> {
     WHERE id IN (
       SELECT id FROM jobs
       WHERE id = ANY(${unique}::uuid[]) AND status = 'queued'
-        AND kind IN ('email.send', 'booking.delete_google', 'booking.patch_google')
+        AND kind IN ('email.send', 'booking.delete_google', 'booking.patch_google', 'analytics.booking_confirmed')
       FOR UPDATE SKIP LOCKED
     )
     RETURNING id, kind, payload, attempts, max_attempts
@@ -165,12 +177,16 @@ export async function runJobsNow(ids: string[]): Promise<void> {
   await Promise.all(claimed.map((row) => execute(row)));
 }
 
-/** Queues the recurring calendar check, once per 5-minute window. */
+/** Queues the recurring jobs: the calendar check every 5 minutes, analytics housekeeping daily. */
 export async function scheduleRecurringJobs(now = new Date()): Promise<void> {
   const bucket = new Date(Math.floor(now.getTime() / 300_000) * 300_000).toISOString();
+  const day = now.toISOString().slice(0, 10);
   await getDb()
     .insert(jobs)
-    .values({ kind: "calendar.reconcile", payload: {}, dedupeKey: `recon:${bucket}` })
+    .values([
+      { kind: "calendar.reconcile", payload: {}, dedupeKey: `recon:${bucket}` },
+      { kind: "analytics.housekeeping", payload: {}, dedupeKey: `analytics:housekeeping:${day}` },
+    ])
     .onConflictDoNothing();
 }
 
