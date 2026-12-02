@@ -3,6 +3,7 @@ import { z } from "zod";
 import { DISCOVERY_SLUG, isTimeZone } from "@/lib/booking";
 import { AppError, appErrorResponse } from "../../lib/errors";
 import { runJobsNow } from "../../jobs/runner";
+import { conversionTag } from "../analytics/attribution";
 import { createBookingInput, createPublicBooking } from "./create-booking";
 import { loadPublicSlots } from "./availability";
 import { bookingIdForToken } from "./manage";
@@ -42,7 +43,10 @@ export async function handleCreateBooking(request: Request): Promise<Response> {
       throw new AppError("validation", "Check the highlighted fields.", fieldErrors(parsed.error));
     }
     if (!isTimeZone(parsed.data.timezone)) throw new AppError("validation", "Choose a valid time zone.");
-    const created = await createPublicBooking(parsed.data, { ip: clientIp(request) });
+    const created = await createPublicBooking(parsed.data, {
+      ip: clientIp(request),
+      conversion: await conversionTag(request),
+    });
     // Send the confirmation emails now rather than waiting for the job tick.
     await runJobsNow(created.jobIds).catch((error: unknown) => console.error("Inline email send failed", error));
     if (form.kind === "form") return redirect(`/book/manage/${created.manageToken}?new=1`);
