@@ -12,6 +12,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { pageview, startAnalytics } from "../lib/analytics/collector";
 import { reportError } from "../lib/error-reporting";
 
 function NotFoundComponent() {
@@ -130,15 +131,18 @@ declare module "@tanstack/react-router" {
       html?: import("react").HTMLAttributes<HTMLHtmlElement> & Record<`data-${string}`, string>;
       body?: import("react").HTMLAttributes<HTMLBodyElement> & Record<`data-${string}`, string>;
     };
+    /** Breadcrumb title in the admin top bar. */
+    adminTitle?: string;
   }
 }
 
 function RootShell({ children }: { children: ReactNode }) {
   const importedDocument = useImportedMatches({
-    select: (matches) => matches.at(-1)?.staticData.importedDocument,
+    select: (matches) =>
+      [...matches].reverse().find((match) => match.staticData.importedDocument)?.staticData.importedDocument,
   });
   return (
-    <html lang="en" {...importedDocument?.html}>
+    <html lang="en" suppressHydrationWarning {...importedDocument?.html}>
       <head>
         <style href="site-import-inline" precedence="imported-inline">
           {"@layer imported-inline;"}
@@ -153,8 +157,24 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Starts first-party analytics once the browser is idle, and records each client-side navigation. */
+function useAnalytics() {
+  const router = useRouter();
+  useEffect(() => {
+    const start = () => startAnalytics();
+    const idle = "requestIdleCallback" in window ? requestIdleCallback(start, { timeout: 3000 }) : setTimeout(start, 1500);
+    const unsubscribe = router.subscribe("onResolved", () => pageview());
+    return () => {
+      unsubscribe();
+      if ("cancelIdleCallback" in window) cancelIdleCallback(idle as number);
+      else clearTimeout(idle);
+    };
+  }, [router]);
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useAnalytics();
 
   return (
     <QueryClientProvider client={queryClient}>
