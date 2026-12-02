@@ -16,6 +16,7 @@ import { TeamSizeSelect } from "./TeamSizeSelect";
 import { SlotPicker } from "./SlotPicker";
 import { SLOTS_QUERY_ROOT, slotsQuery } from "./queries";
 import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from "./Turnstile";
+import { track } from "@/lib/analytics/collector";
 
 type FieldErrors = Partial<Record<"name" | "email" | "company" | "prompt" | "privacyAccepted" | "form", string>>;
 
@@ -68,6 +69,11 @@ export function BookingFlow({
   const [turnstileToken, setTurnstileToken] = useState("");
   const turnstile = useRef<TurnstileHandle>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const formStarted = useRef(false);
+
+  useEffect(() => {
+    track("booking_opened", { mode: "page" });
+  }, []);
 
   // After hydration, show times in the visitor's own zone unless the link fixed one.
   useEffect(() => {
@@ -131,6 +137,7 @@ export function BookingFlow({
 
     setPending(true);
     setNotice("");
+    track("booking_submitted");
     try {
       const response = await fetch("/api/booking", {
         method: "POST",
@@ -232,7 +239,19 @@ export function BookingFlow({
       <noscript>
         <style>{".cp-book__details[hidden]{display:grid !important}.cp-book__continue{display:none !important}"}</style>
       </noscript>
-      <form ref={formRef} className="cp-book__form" method="post" action="/api/booking" onSubmit={onSubmit} noValidate>
+      <form
+        ref={formRef}
+        className="cp-book__form"
+        method="post"
+        action="/api/booking"
+        onSubmit={onSubmit}
+        onFocusCapture={() => {
+          if (step !== 2 || formStarted.current) return;
+          formStarted.current = true;
+          track("booking_form_started");
+        }}
+        noValidate
+      >
         <input type="hidden" name="event" value={slots?.event.slug ?? "discovery-call"} />
         <input type="hidden" name="timezone" value={timezone} />
         <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
@@ -249,9 +268,13 @@ export function BookingFlow({
           onDate={(next) => {
             setDate(next);
             setStart("");
+            track("booking_date_selected");
           }}
           value={start}
-          onChange={setStart}
+          onChange={(next) => {
+            setStart(next);
+            track("booking_slot_selected");
+          }}
           footer={
             <div className="cp-book__summary">
               <p>
