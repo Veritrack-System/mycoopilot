@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { faq } from "@/content/home";
 import { SectionHeading } from "./SectionHeading";
+import { track } from "@/lib/analytics/collector";
 
 /** Section 07: accessible accordion. First item open; real buttons with aria-expanded. */
 export function FaqSection() {
@@ -27,7 +28,10 @@ export function FaqSection() {
                       type="button"
                       aria-expanded={isOpen}
                       aria-controls={panelId}
-                      onClick={() => setOpen(isOpen ? -1 : index)}
+                      onClick={() => {
+                        if (!isOpen) track("faq_expanded", { index });
+                        setOpen(isOpen ? -1 : index);
+                      }}
                     >
                       <span>{item.question}</span>
                       <span className="cp-faq__icon" aria-hidden="true" />
