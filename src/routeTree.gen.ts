@@ -10,9 +10,15 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as ConnectRouteImport } from './routes/connect'
+import { Route as AdminAppRouteRouteImport } from './routes/admin/_app/route'
+import { Route as AdminSignInRouteImport } from './routes/admin/sign-in'
 import { Route as ApiBookingRouteImport } from './routes/api/booking'
+import { Route as ApiCollectRouteImport } from './routes/api/collect'
 import { Route as BookIndexRouteImport } from './routes/book/index'
+import { Route as AdminAppIndexRouteImport } from './routes/admin/_app/index'
+import { Route as AdminAppAnalyticsRouteImport } from './routes/admin/_app/analytics'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiBookingManageRouteImport } from './routes/api/booking.manage'
 import { Route as ApiBookingSlotsRouteImport } from './routes/api/booking.slots'
@@ -26,20 +32,49 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRouteRoute = AdminRouteRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConnectRoute = ConnectRouteImport.update({
   id: '/connect',
   path: '/connect',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminAppRouteRoute = AdminAppRouteRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminSignInRoute = AdminSignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => AdminRouteRoute,
 } as any)
 const ApiBookingRoute = ApiBookingRouteImport.update({
   id: '/api/booking',
   path: '/api/booking',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCollectRoute = ApiCollectRouteImport.update({
+  id: '/api/collect',
+  path: '/api/collect',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BookIndexRoute = BookIndexRouteImport.update({
   id: '/book/',
   path: '/book/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminAppIndexRoute = AdminAppIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminAppRouteRoute,
+} as any)
+const AdminAppAnalyticsRoute = AdminAppAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => AdminAppRouteRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
@@ -81,22 +116,31 @@ const ApiInternalJobsTickRoute = ApiInternalJobsTickRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteRouteWithChildren
   '/connect': typeof ConnectRoute
+  '/admin/sign-in': typeof AdminSignInRoute
   '/api/booking': typeof ApiBookingRouteWithChildren
+  '/api/collect': typeof ApiCollectRoute
   '/book/': typeof BookIndexRoute
+  '/admin/analytics': typeof AdminAppAnalyticsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/booking/manage': typeof ApiBookingManageRoute
   '/api/booking/slots': typeof ApiBookingSlotsRoute
   '/book/manage/$token': typeof BookManageTokenRoute
+  '/admin/': typeof AdminAppIndexRoute
   '/api/integrations/google/callback': typeof ApiIntegrationsGoogleCallbackRoute
   '/api/integrations/google/start': typeof ApiIntegrationsGoogleStartRoute
   '/api/internal/jobs/tick': typeof ApiInternalJobsTickRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminAppIndexRoute
   '/connect': typeof ConnectRoute
+  '/admin/sign-in': typeof AdminSignInRoute
   '/api/booking': typeof ApiBookingRouteWithChildren
+  '/api/collect': typeof ApiCollectRoute
   '/book': typeof BookIndexRoute
+  '/admin/analytics': typeof AdminAppAnalyticsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/booking/manage': typeof ApiBookingManageRoute
   '/api/booking/slots': typeof ApiBookingSlotsRoute
@@ -108,13 +152,19 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteRouteWithChildren
   '/connect': typeof ConnectRoute
+  '/admin/_app': typeof AdminAppRouteRouteWithChildren
+  '/admin/sign-in': typeof AdminSignInRoute
   '/api/booking': typeof ApiBookingRouteWithChildren
+  '/api/collect': typeof ApiCollectRoute
   '/book/': typeof BookIndexRoute
+  '/admin/_app/analytics': typeof AdminAppAnalyticsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/booking/manage': typeof ApiBookingManageRoute
   '/api/booking/slots': typeof ApiBookingSlotsRoute
   '/book/manage/$token': typeof BookManageTokenRoute
+  '/admin/_app/': typeof AdminAppIndexRoute
   '/api/integrations/google/callback': typeof ApiIntegrationsGoogleCallbackRoute
   '/api/integrations/google/start': typeof ApiIntegrationsGoogleStartRoute
   '/api/internal/jobs/tick': typeof ApiInternalJobsTickRoute
@@ -123,22 +173,31 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/connect'
+    | '/admin/sign-in'
     | '/api/booking'
+    | '/api/collect'
     | '/book/'
+    | '/admin/analytics'
     | '/api/auth/$'
     | '/api/booking/manage'
     | '/api/booking/slots'
     | '/book/manage/$token'
+    | '/admin/'
     | '/api/integrations/google/callback'
     | '/api/integrations/google/start'
     | '/api/internal/jobs/tick'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/admin'
     | '/connect'
+    | '/admin/sign-in'
     | '/api/booking'
+    | '/api/collect'
     | '/book'
+    | '/admin/analytics'
     | '/api/auth/$'
     | '/api/booking/manage'
     | '/api/booking/slots'
@@ -149,13 +208,19 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/connect'
+    | '/admin/_app'
+    | '/admin/sign-in'
     | '/api/booking'
+    | '/api/collect'
     | '/book/'
+    | '/admin/_app/analytics'
     | '/api/auth/$'
     | '/api/booking/manage'
     | '/api/booking/slots'
     | '/book/manage/$token'
+    | '/admin/_app/'
     | '/api/integrations/google/callback'
     | '/api/integrations/google/start'
     | '/api/internal/jobs/tick'
@@ -163,8 +228,10 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRouteRoute: typeof AdminRouteRouteWithChildren
   ConnectRoute: typeof ConnectRoute
   ApiBookingRoute: typeof ApiBookingRouteWithChildren
+  ApiCollectRoute: typeof ApiCollectRoute
   BookIndexRoute: typeof BookIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   BookManageTokenRoute: typeof BookManageTokenRoute
@@ -182,12 +249,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/connect': {
       id: '/connect'
       path: '/connect'
       fullPath: '/connect'
       preLoaderRoute: typeof ConnectRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin/_app': {
+      id: '/admin/_app'
+      path: ''
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminAppRouteRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/sign-in': {
+      id: '/admin/sign-in'
+      path: '/sign-in'
+      fullPath: '/admin/sign-in'
+      preLoaderRoute: typeof AdminSignInRouteImport
+      parentRoute: typeof AdminRouteRoute
     }
     '/api/booking': {
       id: '/api/booking'
@@ -196,12 +284,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBookingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/collect': {
+      id: '/api/collect'
+      path: '/api/collect'
+      fullPath: '/api/collect'
+      preLoaderRoute: typeof ApiCollectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/book/': {
       id: '/book/'
       path: '/book'
       fullPath: '/book/'
       preLoaderRoute: typeof BookIndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin/_app/': {
+      id: '/admin/_app/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminAppIndexRouteImport
+      parentRoute: typeof AdminAppRouteRoute
+    }
+    '/admin/_app/analytics': {
+      id: '/admin/_app/analytics'
+      path: '/analytics'
+      fullPath: '/admin/analytics'
+      preLoaderRoute: typeof AdminAppAnalyticsRouteImport
+      parentRoute: typeof AdminAppRouteRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -255,6 +364,34 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AdminAppRouteRouteChildren {
+  AdminAppAnalyticsRoute: typeof AdminAppAnalyticsRoute
+  AdminAppIndexRoute: typeof AdminAppIndexRoute
+}
+
+const AdminAppRouteRouteChildren: AdminAppRouteRouteChildren = {
+  AdminAppAnalyticsRoute: AdminAppAnalyticsRoute,
+  AdminAppIndexRoute: AdminAppIndexRoute,
+}
+
+const AdminAppRouteRouteWithChildren = AdminAppRouteRoute._addFileChildren(
+  AdminAppRouteRouteChildren,
+)
+
+interface AdminRouteRouteChildren {
+  AdminAppRouteRoute: typeof AdminAppRouteRouteWithChildren
+  AdminSignInRoute: typeof AdminSignInRoute
+}
+
+const AdminRouteRouteChildren: AdminRouteRouteChildren = {
+  AdminAppRouteRoute: AdminAppRouteRouteWithChildren,
+  AdminSignInRoute: AdminSignInRoute,
+}
+
+const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
+  AdminRouteRouteChildren,
+)
+
 interface ApiBookingRouteChildren {
   ApiBookingManageRoute: typeof ApiBookingManageRoute
   ApiBookingSlotsRoute: typeof ApiBookingSlotsRoute
@@ -271,8 +408,10 @@ const ApiBookingRouteWithChildren = ApiBookingRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRouteRoute: AdminRouteRouteWithChildren,
   ConnectRoute: ConnectRoute,
   ApiBookingRoute: ApiBookingRouteWithChildren,
+  ApiCollectRoute: ApiCollectRoute,
   BookIndexRoute: BookIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   BookManageTokenRoute: BookManageTokenRoute,
