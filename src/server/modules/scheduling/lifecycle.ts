@@ -20,12 +20,14 @@ import {
   bookings,
   contacts,
   eventTypes,
+  jobs,
   memberships,
   schedules,
   user,
   type BookingStatus,
 } from "../../db/schema";
 import { AppError } from "../../lib/errors";
+import { conversionDedupeKey } from "../analytics/attribution";
 import { randomToken, sha256Hex } from "../../lib/crypto";
 import { formatNotice, rangeLiteral } from "@/lib/booking";
 import {
@@ -211,6 +213,12 @@ export async function confirmBooking(
     await cancelQueuedJobs(tx, [`gsync:${bookingId}:`]);
     const context = await loadBookingContext(tx, bookingId);
     if (!context) return [];
+    // Pull the queued analytics conversion forward so it runs with the confirmation emails.
+    const conversion = await tx
+      .update(jobs)
+      .set({ runAt: new Date() })
+      .where(and(eq(jobs.dedupeKey, conversionDedupeKey(bookingId)), eq(jobs.status, "queued")))
+      .returning({ id: jobs.id });
     await recordEvent(tx, {
       bookingId,
       orgId: updated.orgId,
@@ -239,6 +247,7 @@ export async function confirmBooking(
         replyTo: facts.attendeeEmail,
       }),
       ...(await scheduleReminders(tx, context, updated.version)),
+      ...conversion.map((row) => row.id),
     ];
     return ids.filter((id): id is string => Boolean(id));
   });
