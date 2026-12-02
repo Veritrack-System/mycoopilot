@@ -4,6 +4,7 @@ import { z } from "zod";
 import { DISCOVERY_SLUG, googleEventId, rangeLiteral } from "@/lib/booking";
 import { getDb } from "../../db/client";
 import { auditLogs, bookingEvents, bookings, contacts, type BookingStatus } from "../../db/schema";
+import { enqueueConversion, type ConversionTag } from "../analytics/attribution";
 import { AppError } from "../../lib/errors";
 import { verifyTurnstile } from "../../integrations/turnstile";
 import { runJobsNow } from "../../jobs/runner";
@@ -63,7 +64,7 @@ export type CreateBookingResult = {
  */
 export async function createPublicBooking(
   input: CreateBookingInput,
-  context: { ip: string | null },
+  context: { ip: string | null; conversion?: ConversionTag | null },
 ): Promise<CreateBookingResult> {
   const start = new Date(input.start);
   if (Number.isNaN(start.getTime())) throw new AppError("validation", "Choose an available time.");
@@ -83,7 +84,7 @@ export async function createPublicBooking(
     throw new AppError("conflict", "That time was just taken. Choose another one.", undefined, "slot_taken");
   }
 
-  const reserved = await reserve(input, config, start, email);
+  const reserved = await reserve(input, config, start, email, context.conversion ?? null);
   if ("existingBookingId" in reserved) {
     await runJobsNow(await resendExistingBooking(reserved.existingBookingId));
     throw new AppError(
@@ -123,6 +124,7 @@ async function reserve(
   config: EventConfig,
   start: Date,
   email: string,
+  conversion: ConversionTag | null,
 ): Promise<Reserved> {
   const end = new Date(start.getTime() + config.policy.durationMin * 60_000);
   const blockStart = new Date(start.getTime() - config.policy.bufferBeforeMin * 60_000);
@@ -215,6 +217,7 @@ async function reserve(
         dedupeKey: `gsync:${bookingId}:1`,
         runAt: new Date(Date.now() + 30_000),
       });
+      if (conversion) await enqueueConversion(tx, bookingId, conversion);
       return { bookingId, reference, end, manageToken };
     });
   } catch (error) {
