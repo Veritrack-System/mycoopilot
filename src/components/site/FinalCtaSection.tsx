@@ -18,7 +18,7 @@ export function FinalCtaSection() {
             {finalCta.body}
           </p>
           <div data-reveal="">
-            <Link className="cp-btn cp-btn--on-dark cp-btn--lg" to={BOOKING_HREF} preload="intent">
+            <Link className="cp-btn cp-btn--on-dark cp-btn--lg" to={BOOKING_HREF} preload="intent" data-cta="final-cta">
               {BOOKING_LABEL}
               <ArrowRight aria-hidden="true" size={18} strokeWidth={2} />
             </Link>

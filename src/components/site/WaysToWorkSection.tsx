@@ -55,6 +55,7 @@ export function WaysToWorkSection() {
                   }
                   to={BOOKING_HREF}
                   preload="intent"
+                  data-cta="ways-to-work"
                   aria-describedby={`offer-${index}`}
                 >
                   {BOOKING_LABEL}
