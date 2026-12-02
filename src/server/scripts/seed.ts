@@ -138,7 +138,7 @@ await db.transaction(async (tx) => {
       publicKey: "cp_web",
       name: "COOPilot website",
       canonicalHost: host,
-      allowedHosts: [host, "localhost:8080", "127.0.0.1:8080"],
+      allowedHosts: [...new Set([host, "localhost:8080", "127.0.0.1:8080"])],
       reportingTimezone: "Europe/London",
       trackingEnabled: false,
     })
