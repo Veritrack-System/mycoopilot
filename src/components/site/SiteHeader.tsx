@@ -134,7 +134,7 @@ export function SiteHeader() {
           </nav>
 
           {onBooking ? null : (
-            <Link className="cp-btn cp-btn--on-dark cp-header__cta" to={BOOKING_HREF} preload="intent">
+            <Link className="cp-btn cp-btn--on-dark cp-header__cta" to={BOOKING_HREF} preload="intent" data-cta="header">
               {BOOKING_LABEL}
             </Link>
           )}
@@ -173,6 +173,7 @@ export function SiteHeader() {
                   className="cp-btn cp-btn--on-dark cp-btn--lg cp-btn--block"
                   to={BOOKING_HREF}
                   preload="intent"
+                  data-cta="header-mobile"
                   onClick={close}
                 >
                   {BOOKING_LABEL}
