@@ -1,21 +1,21 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 
-import { finalCta } from "@/content/home";
+import type { HomeContent } from "@/content/schema";
 import { BOOKING_HREF, BOOKING_LABEL, CONTACT, LOGO, NAV_ITEMS } from "@/lib/site";
 
 /** Section 08: the closing booking call, then the footer, on one navy surface. */
-export function FinalCtaSection() {
+export function FinalCtaSection({ content }: { content: HomeContent["finalCta"] }) {
   return (
     <div className="cp-close">
       <div className="cp-hero__glow cp-close__glow" aria-hidden="true" />
       <section id="book" className="cp-close__cta" aria-labelledby="book-title">
         <div className="cp-container">
           <h2 id="book-title" className="cp-close__title" data-reveal="">
-            {finalCta.heading}
+            {content.heading}
           </h2>
           <p className="cp-close__body" data-reveal="">
-            {finalCta.body}
+            {content.body}
           </p>
           <div data-reveal="">
             <Link className="cp-btn cp-btn--on-dark cp-btn--lg" to={BOOKING_HREF} preload="intent" data-cta="final-cta">
