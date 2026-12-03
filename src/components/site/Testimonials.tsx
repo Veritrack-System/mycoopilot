@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 
-import { testimonials, type Testimonial } from "@/content/home";
+import type { HomeContent } from "@/content/schema";
 
 const INITIAL = 3;
 
@@ -9,12 +9,10 @@ const INITIAL = 3;
  * rest (client review: seven is too many to show at once). Renders nothing until at least one
  * quote has been supplied and published.
  */
-export function Testimonials() {
+export function Testimonials({ content }: { content: HomeContent["testimonials"] }) {
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
-  const items = testimonials.items.filter(
-    (item): item is Testimonial & { quote: string } => item.published && Boolean(item.quote),
-  );
+  const items = content.items.filter((item) => item.published && item.quote.trim());
   if (items.length === 0) return null;
 
   const visible = expanded ? items : items.slice(0, INITIAL);
@@ -22,10 +20,10 @@ export function Testimonials() {
 
   return (
     <div className="cp-quotes" data-reveal="">
-      <p className="cp-quotes__label">{testimonials.label}</p>
+      <p className="cp-quotes__label">{content.label}</p>
       <ul id={listId} className="cp-quotes__grid">
         {visible.map((item) => (
-          <li key={item.name} className="cp-quote">
+          <li key={item.id} className="cp-quote">
             <figure>
               <blockquote>
                 <p>{item.quote}</p>
