@@ -1,22 +1,29 @@
 import type { CSSProperties } from "react";
 import { Check, Minus } from "lucide-react";
 
-import { audience, problem } from "@/content/home";
+import type { HomeContent } from "@/content/schema";
 import { SectionHeading } from "./SectionHeading";
 
 const num = (i: number) => String(i + 1).padStart(2, "0");
 
 /** Section 02: four numbered problem rows, the closing line, then who this is (and is not) for. */
-export function ProblemSection() {
+export function ProblemSection({
+  content,
+  audience,
+}: {
+  content: HomeContent["problem"];
+  audience: HomeContent["audience"];
+}) {
+  const statements = content.statements.filter((statement) => statement.published);
   return (
     <section id="problem" className="cp-section cp-section--white" aria-labelledby="problem-title">
       <div className="cp-container">
-        <SectionHeading id="problem-title" kicker={problem.kicker} heading={problem.heading} />
+        <SectionHeading id="problem-title" kicker={content.kicker} heading={content.heading} />
 
         <ol className="cp-rows">
-          {problem.statements.map((statement, index) => (
+          {statements.map((statement, index) => (
             <li
-              key={statement.lead}
+              key={statement.id}
               className="cp-row"
               data-reveal=""
               style={{ "--i": index } as CSSProperties}
@@ -26,16 +33,14 @@ export function ProblemSection() {
               </span>
               <p className="cp-row__text">
                 {statement.lead}
-                {"detail" in statement && statement.detail ? (
-                  <span> {statement.detail}</span>
-                ) : null}
+                {statement.detail ? <span> {statement.detail}</span> : null}
               </p>
             </li>
           ))}
         </ol>
 
         <p className="cp-statement" data-reveal="">
-          {problem.closing[0]} <span>{problem.closing[1]}</span>
+          {content.closing[0]} <span>{content.closing[1]}</span>
         </p>
 
         <div className="cp-fit" data-reveal="">

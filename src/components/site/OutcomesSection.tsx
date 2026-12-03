@@ -1,13 +1,14 @@
 import type { CSSProperties } from "react";
 
-import { outcomes } from "@/content/home";
+import type { HomeContent } from "@/content/schema";
 import { SectionHeading } from "./SectionHeading";
 
 /**
  * Section 03: sticky editorial heading on the left, five outcomes on a signal line on the
  * right, then the closing test at display size.
  */
-export function OutcomesSection() {
+export function OutcomesSection({ content }: { content: HomeContent["outcomes"] }) {
+  const items = content.items.filter((item) => item.published);
   return (
     <section
       id="what-we-fix"
@@ -19,16 +20,16 @@ export function OutcomesSection() {
           <div className="cp-split__aside">
             <SectionHeading
               id="what-we-fix-title"
-              kicker={outcomes.kicker}
-              heading={outcomes.heading}
+              kicker={content.kicker}
+              heading={content.heading}
             >
-              <p className="cp-lead">{outcomes.intro}</p>
+              <p className="cp-lead">{content.intro}</p>
             </SectionHeading>
           </div>
           <ol className="cp-outcomes">
-            {outcomes.items.map((item, index) => (
+            {items.map((item, index) => (
               <li
-                key={item.title}
+                key={item.id}
                 className="cp-outcome"
                 data-reveal=""
                 style={{ "--i": index } as CSSProperties}
@@ -44,7 +45,7 @@ export function OutcomesSection() {
         </div>
 
         <p className="cp-test" data-reveal="">
-          {outcomes.closing[0]} <span>{outcomes.closing[1]}</span>
+          {content.closing[0]} <span>{content.closing[1]}</span>
         </p>
       </div>
     </section>
