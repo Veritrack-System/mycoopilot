@@ -14,7 +14,7 @@ export function getSql(): Sql {
     const env = getServerEnv();
     sqlClient = postgres(env.DATABASE_URL, {
       prepare: false,
-      max: env.NODE_ENV === "production" ? 1 : 10,
+      max: env.NODE_ENV === "production" || process.env["VITEST"] ? 1 : 10,
     });
   }
   return sqlClient;
