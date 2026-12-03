@@ -20,7 +20,8 @@
     "worker": "tsx src/server/scripts/worker.ts",
     "booking:policy": "tsx src/server/scripts/booking-policy.ts",
     "db:test:prepare": "tsx src/server/scripts/test-db.ts",
-    "analytics:property": "tsx src/server/scripts/analytics-property.ts"
+    "analytics:property": "tsx src/server/scripts/analytics-property.ts",
+    "content:init": "tsx src/server/scripts/content-init.ts"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -49,6 +50,7 @@
     "@tanstack/router-plugin": "1.168.42",
     "better-auth": "^1.7.29",
     "class-variance-authority": "^0.7.1",
+    "cloudinary": "^2.11.0",
     "clsx": "^2.1.1",
     "cn": "^0.5.2",
     "date-fns": "^4.1.0",
@@ -62,6 +64,7 @@
     "react": "^19.2.0",
     "react-day-picker": "^10.0.2",
     "react-dom": "^19.2.0",
+    "react-hook-form": "^7.92.0",
     "recharts": "3.8.0",
     "resend": "^6.41.0",
     "sonner": "^2.0.8",
