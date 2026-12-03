@@ -47,6 +47,7 @@ export function AnalyticsPage({ search, input }: Props) {
               type="button"
               variant="outline"
               size="icon-sm"
+              className="shrink-0"
               aria-label="Refresh"
               disabled={query.isFetching}
               onClick={() => void query.refetch()}
