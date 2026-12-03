@@ -8,6 +8,20 @@
       "when": 1796023658120,
       "tag": "0000_ambiguous_chameleon",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796308603920,
+      "tag": "0001_lucky_killraven",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796308619718,
+      "tag": "0002_content_guards",
+      "breakpoints": true
     }
   ]
 }
