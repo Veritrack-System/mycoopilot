@@ -15,6 +15,7 @@ import {
   user,
 } from "../db/schema";
 import { getServerEnv } from "../env";
+import { initHomeContent } from "./content-init";
 import { loadLocalEnv } from "./load-env";
 
 loadLocalEnv();
@@ -150,6 +151,7 @@ await db.transaction(async (tx) => {
     label: "Discovery call booked",
     eventName: "booking_confirmed",
   });
+  await initHomeContent(tx, orgId);
 });
 
 const saved = await db.select({ email: user.email }).from(user).where(eq(user.email, email));
