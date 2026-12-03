@@ -37,11 +37,3 @@ export const CONTACT = {
     "COOPILOT LTD is registered in England and Wales, company number 16882954. Registered office: 167-169 Great Portland Street, 5th Floor, London W1W 5PF." as
       string | null,
 } as const;
-
-export const CREDENTIALS = [
-  "JPMorgan",
-  "IAG Cargo",
-  "British Airways",
-  "Deloitte",
-  "Forensic Risk Alliance",
-] as const;
