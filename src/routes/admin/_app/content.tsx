@@ -16,8 +16,11 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/admin/_app/content")({
   validateSearch: (search) => searchSchema.parse(search),
-  loader: ({ context }) => {
-    void context.queryClient.prefetchQuery(contentEditorQuery);
+  // Awaited so the server sends the finished editor. Without it the server draws a skeleton,
+  // the browser draws the editor, and React throws the server HTML away. Errors fall through
+  // to the editor's inline error state.
+  loader: async ({ context }) => {
+    await context.queryClient.ensureQueryData(contentEditorQuery).catch(() => undefined);
   },
   staticData: { adminTitle: "Content" },
   component: ContentRoute,

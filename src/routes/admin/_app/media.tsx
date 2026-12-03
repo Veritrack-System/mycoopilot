@@ -6,9 +6,12 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 
 export const Route = createFileRoute("/admin/_app/media")({
   staticData: { adminTitle: "Media" },
-  loader: ({ context }) => {
-    void context.queryClient.prefetchQuery(mediaListQuery);
-    void context.queryClient.prefetchQuery(mediaStatusQuery);
+  // Awaited so the server and the browser draw the same page (and the first screen has the images).
+  loader: async ({ context }) => {
+    await Promise.all([
+      context.queryClient.ensureQueryData(mediaListQuery).catch(() => undefined),
+      context.queryClient.ensureQueryData(mediaStatusQuery).catch(() => undefined),
+    ]);
   },
   component: MediaRoute,
 });
