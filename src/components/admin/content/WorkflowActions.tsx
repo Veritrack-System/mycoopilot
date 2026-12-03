@@ -61,6 +61,20 @@ export function WorkflowActions({ state, admin, flush, editSeq }: Props) {
   const [changesOpen, setChangesOpen] = useState(false);
   const [note, setNote] = useState("");
   const [changeNote, setChangeNote] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  /** Runs one workflow step at a time, so a double click can't send it twice. */
+  async function step(action: () => Promise<void>) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await action();
+    } catch {
+      toast.error("That didn't work. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function refresh() {
     await queryClient.invalidateQueries({ queryKey: ["admin", "content", "editor"] });
@@ -148,11 +162,14 @@ export function WorkflowActions({ state, admin, flush, editSeq }: Props) {
             <Button
               type="button"
               size="sm"
-              onClick={async () => {
-                await flush();
-                const result = await approveContent({ data: { revisionId: working.id } });
-                await after(result, "Approved");
-              }}
+              disabled={busy}
+              onClick={() =>
+                void step(async () => {
+                  await flush();
+                  const result = await approveContent({ data: { revisionId: working.id } });
+                  await after(result, "Approved");
+                })
+              }
             >
               Approve
             </Button>
@@ -184,10 +201,12 @@ export function WorkflowActions({ state, admin, flush, editSeq }: Props) {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={async () => {
-                const result = await discardContentDraft({ data: { revisionId: working.id } });
-                await after(result, "Draft discarded");
-              }}
+              onClick={() =>
+                void step(async () => {
+                  const result = await discardContentDraft({ data: { revisionId: working.id } });
+                  await after(result, "Draft discarded");
+                })
+              }
             >
               Discard
             </AlertDialogAction>
@@ -204,14 +223,17 @@ export function WorkflowActions({ state, admin, flush, editSeq }: Props) {
           <DialogFooter>
             <Button
               type="button"
-              onClick={async () => {
-                await flush();
-                const result = await submitContent({
-                  data: { revisionId: working.id, editSeq: editSeq(), changeNote },
-                });
-                setSubmitOpen(false);
-                await after(result, "Sent for approval");
-              }}
+              disabled={busy}
+              onClick={() =>
+                void step(async () => {
+                  await flush();
+                  const result = await submitContent({
+                    data: { revisionId: working.id, editSeq: editSeq(), changeNote },
+                  });
+                  setSubmitOpen(false);
+                  await after(result, "Sent for approval");
+                })
+              }
             >
               Send
             </Button>
@@ -229,12 +251,14 @@ export function WorkflowActions({ state, admin, flush, editSeq }: Props) {
           <DialogFooter>
             <Button
               type="button"
-              disabled={note.trim().length === 0}
-              onClick={async () => {
-                const result = await requestContentChanges({ data: { revisionId: working.id, note } });
-                setChangesOpen(false);
-                await after(result, "Changes requested");
-              }}
+              disabled={busy || note.trim().length === 0}
+              onClick={() =>
+                void step(async () => {
+                  const result = await requestContentChanges({ data: { revisionId: working.id, note } });
+                  setChangesOpen(false);
+                  await after(result, "Changes requested");
+                })
+              }
             >
               Send back
             </Button>
@@ -250,12 +274,14 @@ export function WorkflowActions({ state, admin, flush, editSeq }: Props) {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={async () => {
-                await flush();
-                const result = await publishContent({ data: { revisionId: working.id, force: false } });
-                setPublishOpen(false);
-                await after(result, `Published version ${working.version}`);
-              }}
+              onClick={() =>
+                void step(async () => {
+                  await flush();
+                  const result = await publishContent({ data: { revisionId: working.id, force: false } });
+                  setPublishOpen(false);
+                  await after(result, `Published version ${working.version}`);
+                })
+              }
             >
               Publish
             </AlertDialogAction>
@@ -271,11 +297,13 @@ export function WorkflowActions({ state, admin, flush, editSeq }: Props) {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={async () => {
-                const result = await publishContent({ data: { revisionId: working.id, force: true } });
-                setForceOpen(false);
-                await after(result, `Published version ${working.version}`);
-              }}
+              onClick={() =>
+                void step(async () => {
+                  const result = await publishContent({ data: { revisionId: working.id, force: true } });
+                  setForceOpen(false);
+                  await after(result, `Published version ${working.version}`);
+                })
+              }
             >
               Publish anyway
             </AlertDialogAction>
