@@ -31,7 +31,10 @@ const serverEnvSchema = z.object({
   VITE_TURNSTILE_SITE_KEY: optionalText,
   TURNSTILE_SECRET_KEY: optionalText,
   CRON_SECRET: z.preprocess(blankToUndefined, z.string().min(16).optional()),
-  BLOB_READ_WRITE_TOKEN: optionalText,
+  CLOUDINARY_CLOUD_NAME: optionalText,
+  CLOUDINARY_API_KEY: optionalText,
+  CLOUDINARY_API_SECRET: optionalText,
+  CLOUDINARY_FOLDER: optionalText,
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -66,4 +69,13 @@ export function allowUnverifiedSlots(env: ServerEnv = getServerEnv()): boolean {
 
 export function googleConfigured(env: ServerEnv = getServerEnv()): boolean {
   return Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.GOOGLE_REDIRECT_URI);
+}
+
+export function cloudinaryConfigured(env: ServerEnv = getServerEnv()): boolean {
+  return Boolean(
+    env.CLOUDINARY_CLOUD_NAME &&
+      env.CLOUDINARY_API_KEY &&
+      env.CLOUDINARY_API_SECRET &&
+      env.CLOUDINARY_FOLDER,
+  );
 }
