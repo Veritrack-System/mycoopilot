@@ -19,10 +19,13 @@ import { Route as ApiCollectRouteImport } from './routes/api/collect'
 import { Route as BookIndexRouteImport } from './routes/book/index'
 import { Route as AdminAppIndexRouteImport } from './routes/admin/_app/index'
 import { Route as AdminAppAnalyticsRouteImport } from './routes/admin/_app/analytics'
+import { Route as AdminAppContentRouteImport } from './routes/admin/_app/content'
+import { Route as AdminAppMediaRouteImport } from './routes/admin/_app/media'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiBookingManageRouteImport } from './routes/api/booking.manage'
 import { Route as ApiBookingSlotsRouteImport } from './routes/api/booking.slots'
 import { Route as BookManageTokenRouteImport } from './routes/book/manage.$token'
+import { Route as PreviewHomeRevisionIdRouteImport } from './routes/preview.home.$revisionId'
 import { Route as ApiIntegrationsGoogleCallbackRouteImport } from './routes/api/integrations/google.callback'
 import { Route as ApiIntegrationsGoogleStartRouteImport } from './routes/api/integrations/google.start'
 import { Route as ApiInternalJobsTickRouteImport } from './routes/api/internal/jobs/tick'
@@ -76,6 +79,16 @@ const AdminAppAnalyticsRoute = AdminAppAnalyticsRouteImport.update({
   path: '/analytics',
   getParentRoute: () => AdminAppRouteRoute,
 } as any)
+const AdminAppContentRoute = AdminAppContentRouteImport.update({
+  id: '/content',
+  path: '/content',
+  getParentRoute: () => AdminAppRouteRoute,
+} as any)
+const AdminAppMediaRoute = AdminAppMediaRouteImport.update({
+  id: '/media',
+  path: '/media',
+  getParentRoute: () => AdminAppRouteRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -94,6 +107,11 @@ const ApiBookingSlotsRoute = ApiBookingSlotsRouteImport.update({
 const BookManageTokenRoute = BookManageTokenRouteImport.update({
   id: '/book/manage/$token',
   path: '/book/manage/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PreviewHomeRevisionIdRoute = PreviewHomeRevisionIdRouteImport.update({
+  id: '/preview/home/$revisionId',
+  path: '/preview/home/$revisionId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiIntegrationsGoogleCallbackRoute =
@@ -123,10 +141,13 @@ export interface FileRoutesByFullPath {
   '/api/collect': typeof ApiCollectRoute
   '/book/': typeof BookIndexRoute
   '/admin/analytics': typeof AdminAppAnalyticsRoute
+  '/admin/content': typeof AdminAppContentRoute
+  '/admin/media': typeof AdminAppMediaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/booking/manage': typeof ApiBookingManageRoute
   '/api/booking/slots': typeof ApiBookingSlotsRoute
   '/book/manage/$token': typeof BookManageTokenRoute
+  '/preview/home/$revisionId': typeof PreviewHomeRevisionIdRoute
   '/admin/': typeof AdminAppIndexRoute
   '/api/integrations/google/callback': typeof ApiIntegrationsGoogleCallbackRoute
   '/api/integrations/google/start': typeof ApiIntegrationsGoogleStartRoute
@@ -141,10 +162,13 @@ export interface FileRoutesByTo {
   '/api/collect': typeof ApiCollectRoute
   '/book': typeof BookIndexRoute
   '/admin/analytics': typeof AdminAppAnalyticsRoute
+  '/admin/content': typeof AdminAppContentRoute
+  '/admin/media': typeof AdminAppMediaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/booking/manage': typeof ApiBookingManageRoute
   '/api/booking/slots': typeof ApiBookingSlotsRoute
   '/book/manage/$token': typeof BookManageTokenRoute
+  '/preview/home/$revisionId': typeof PreviewHomeRevisionIdRoute
   '/api/integrations/google/callback': typeof ApiIntegrationsGoogleCallbackRoute
   '/api/integrations/google/start': typeof ApiIntegrationsGoogleStartRoute
   '/api/internal/jobs/tick': typeof ApiInternalJobsTickRoute
@@ -160,10 +184,13 @@ export interface FileRoutesById {
   '/api/collect': typeof ApiCollectRoute
   '/book/': typeof BookIndexRoute
   '/admin/_app/analytics': typeof AdminAppAnalyticsRoute
+  '/admin/_app/content': typeof AdminAppContentRoute
+  '/admin/_app/media': typeof AdminAppMediaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/booking/manage': typeof ApiBookingManageRoute
   '/api/booking/slots': typeof ApiBookingSlotsRoute
   '/book/manage/$token': typeof BookManageTokenRoute
+  '/preview/home/$revisionId': typeof PreviewHomeRevisionIdRoute
   '/admin/_app/': typeof AdminAppIndexRoute
   '/api/integrations/google/callback': typeof ApiIntegrationsGoogleCallbackRoute
   '/api/integrations/google/start': typeof ApiIntegrationsGoogleStartRoute
@@ -180,10 +207,13 @@ export interface FileRouteTypes {
     | '/api/collect'
     | '/book/'
     | '/admin/analytics'
+    | '/admin/content'
+    | '/admin/media'
     | '/api/auth/$'
     | '/api/booking/manage'
     | '/api/booking/slots'
     | '/book/manage/$token'
+    | '/preview/home/$revisionId'
     | '/admin/'
     | '/api/integrations/google/callback'
     | '/api/integrations/google/start'
@@ -198,10 +228,13 @@ export interface FileRouteTypes {
     | '/api/collect'
     | '/book'
     | '/admin/analytics'
+    | '/admin/content'
+    | '/admin/media'
     | '/api/auth/$'
     | '/api/booking/manage'
     | '/api/booking/slots'
     | '/book/manage/$token'
+    | '/preview/home/$revisionId'
     | '/api/integrations/google/callback'
     | '/api/integrations/google/start'
     | '/api/internal/jobs/tick'
@@ -216,10 +249,13 @@ export interface FileRouteTypes {
     | '/api/collect'
     | '/book/'
     | '/admin/_app/analytics'
+    | '/admin/_app/content'
+    | '/admin/_app/media'
     | '/api/auth/$'
     | '/api/booking/manage'
     | '/api/booking/slots'
     | '/book/manage/$token'
+    | '/preview/home/$revisionId'
     | '/admin/_app/'
     | '/api/integrations/google/callback'
     | '/api/integrations/google/start'
@@ -235,6 +271,7 @@ export interface RootRouteChildren {
   BookIndexRoute: typeof BookIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   BookManageTokenRoute: typeof BookManageTokenRoute
+  PreviewHomeRevisionIdRoute: typeof PreviewHomeRevisionIdRoute
   ApiIntegrationsGoogleCallbackRoute: typeof ApiIntegrationsGoogleCallbackRoute
   ApiIntegrationsGoogleStartRoute: typeof ApiIntegrationsGoogleStartRoute
   ApiInternalJobsTickRoute: typeof ApiInternalJobsTickRoute
@@ -312,6 +349,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAppAnalyticsRouteImport
       parentRoute: typeof AdminAppRouteRoute
     }
+    '/admin/_app/content': {
+      id: '/admin/_app/content'
+      path: '/content'
+      fullPath: '/admin/content'
+      preLoaderRoute: typeof AdminAppContentRouteImport
+      parentRoute: typeof AdminAppRouteRoute
+    }
+    '/admin/_app/media': {
+      id: '/admin/_app/media'
+      path: '/media'
+      fullPath: '/admin/media'
+      preLoaderRoute: typeof AdminAppMediaRouteImport
+      parentRoute: typeof AdminAppRouteRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -340,6 +391,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BookManageTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/preview/home/$revisionId': {
+      id: '/preview/home/$revisionId'
+      path: '/preview/home/$revisionId'
+      fullPath: '/preview/home/$revisionId'
+      preLoaderRoute: typeof PreviewHomeRevisionIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/integrations/google/callback': {
       id: '/api/integrations/google/callback'
       path: '/api/integrations/google/callback'
@@ -366,11 +424,15 @@ declare module '@tanstack/react-router' {
 
 interface AdminAppRouteRouteChildren {
   AdminAppAnalyticsRoute: typeof AdminAppAnalyticsRoute
+  AdminAppContentRoute: typeof AdminAppContentRoute
+  AdminAppMediaRoute: typeof AdminAppMediaRoute
   AdminAppIndexRoute: typeof AdminAppIndexRoute
 }
 
 const AdminAppRouteRouteChildren: AdminAppRouteRouteChildren = {
   AdminAppAnalyticsRoute: AdminAppAnalyticsRoute,
+  AdminAppContentRoute: AdminAppContentRoute,
+  AdminAppMediaRoute: AdminAppMediaRoute,
   AdminAppIndexRoute: AdminAppIndexRoute,
 }
 
@@ -415,6 +477,7 @@ const rootRouteChildren: RootRouteChildren = {
   BookIndexRoute: BookIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   BookManageTokenRoute: BookManageTokenRoute,
+  PreviewHomeRevisionIdRoute: PreviewHomeRevisionIdRoute,
   ApiIntegrationsGoogleCallbackRoute: ApiIntegrationsGoogleCallbackRoute,
   ApiIntegrationsGoogleStartRoute: ApiIntegrationsGoogleStartRoute,
   ApiInternalJobsTickRoute: ApiInternalJobsTickRoute,
