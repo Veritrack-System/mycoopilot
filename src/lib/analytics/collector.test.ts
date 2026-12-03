@@ -151,4 +151,12 @@ describe("analytics collector", () => {
     window.dispatchEvent(new Event("pagehide"));
     expect(beacon).not.toHaveBeenCalled();
   });
+
+  it("does not track preview pages", async () => {
+    window.history.replaceState(null, "", "/preview/home/00000000-0000-4000-8000-000000000001");
+    const { startAnalytics } = await freshCollector();
+    startAnalytics();
+    window.dispatchEvent(new Event("pagehide"));
+    expect(beacon).not.toHaveBeenCalled();
+  });
 });

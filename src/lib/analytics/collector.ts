@@ -13,7 +13,7 @@ const FLUSH_MS = 10_000;
 const IDLE_MS = 30_000;
 const SECTION_DWELL_MS = 1_000;
 const MAX_SLICE_MS = 1_800_000;
-const UNTRACKED = /^\/(admin|connect|api)(\/|$)/;
+const UNTRACKED = /^\/(admin|connect|api|preview)(\/|$)/;
 
 /** Section ids on the homepage → catalogue names. */
 const SECTION_IDS: Record<string, Section> = {
