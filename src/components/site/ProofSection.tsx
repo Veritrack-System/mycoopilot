@@ -1,4 +1,4 @@
-import { proof } from "@/content/home";
+import type { HomeContent } from "@/content/schema";
 import { SectionHeading } from "./SectionHeading";
 import { Testimonials } from "./Testimonials";
 
@@ -7,21 +7,27 @@ import { Testimonials } from "./Testimonials";
  * Only cases marked `published` render (see the publication gate in content/home.ts).
  * Credentials live in the trust strip only; Proof keeps the Clients row (client review).
  */
-export function ProofSection() {
-  const cases = proof.cases.filter((item) => item.published);
+export function ProofSection({
+  content,
+  testimonials,
+}: {
+  content: HomeContent["proof"];
+  testimonials: HomeContent["testimonials"];
+}) {
+  const cases = content.cases.filter((item) => item.published);
   return (
     <section id="proof" className="cp-section cp-section--navy" aria-labelledby="proof-title">
       <div className="cp-container">
         <SectionHeading
           id="proof-title"
-          kicker={proof.kicker}
-          heading={proof.heading}
+          kicker={content.kicker}
+          heading={content.heading}
           tone="dark"
         />
 
         <div className="cp-cases">
           {cases.map((item, index) => (
-            <article key={item.title} className="cp-case" data-reveal="">
+            <article key={item.id} className="cp-case" data-reveal="">
               <div className="cp-case__meta">
                 <span className="cp-case__num" aria-hidden="true">
                   {String(index + 1).padStart(2, "0")}
@@ -40,14 +46,14 @@ export function ProofSection() {
           ))}
         </div>
 
-        <Testimonials />
+        <Testimonials content={testimonials} />
 
         <dl className="cp-names" data-reveal="">
           <div className="cp-names__row">
             <dt>Clients</dt>
             <dd>
               <ul>
-                {proof.clients.map((name) => (
+                {content.clients.map((name) => (
                   <li key={name}>{name}</li>
                 ))}
               </ul>

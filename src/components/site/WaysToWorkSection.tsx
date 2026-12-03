@@ -2,13 +2,13 @@ import type { CSSProperties } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 
-import { waysToWork } from "@/content/home";
+import type { HomeContent } from "@/content/schema";
 import { BOOKING_HREF, BOOKING_LABEL } from "@/lib/site";
 import { SectionHeading } from "./SectionHeading";
 
 /** Section 04: three equal routes; Operating Review is marked as the recommended start. */
-export function WaysToWorkSection() {
-  const offers = waysToWork.offers.filter((offer) => offer.published);
+export function WaysToWorkSection({ content }: { content: HomeContent["waysToWork"] }) {
+  const offers = content.offers.filter((offer) => offer.published);
   return (
     <section
       id="ways-to-work"
@@ -18,16 +18,16 @@ export function WaysToWorkSection() {
       <div className="cp-container">
         <SectionHeading
           id="ways-to-work-title"
-          kicker={waysToWork.kicker}
-          heading={waysToWork.heading}
+          kicker={content.kicker}
+          heading={content.heading}
         >
-          <p className="cp-lead cp-lead--strong">{waysToWork.lead}</p>
+          <p className="cp-lead cp-lead--strong">{content.lead}</p>
         </SectionHeading>
 
         <ol className="cp-offers">
           {offers.map((offer, index) => (
             <li
-              key={offer.title}
+              key={offer.id}
               className={offer.recommended ? "cp-offer cp-offer--recommended" : "cp-offer"}
               data-reveal=""
               style={{ "--i": index } as CSSProperties}
