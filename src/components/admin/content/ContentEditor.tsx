@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/reui/alert";
@@ -23,6 +23,8 @@ import { SectionNav } from "./SectionNav";
 import { useAutosave } from "./useAutosave";
 import { WorkflowActions } from "./WorkflowActions";
 
+const noSubscribe = () => () => {};
+
 export function ContentEditor({
   admin,
   section,
@@ -34,8 +36,12 @@ export function ContentEditor({
 }) {
   const query = useQuery(contentEditorQuery);
   const queryClient = useQueryClient();
+  // The form's inputs only get their text in the browser, so the server (and the browser's
+  // first render, to match it) shows the skeleton. The data is already loaded, so the
+  // editor appears right after.
+  const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
 
-  if (query.isPending) return <EditorSkeleton />;
+  if (!hydrated || query.isPending) return <EditorSkeleton />;
   if (query.isError || !query.data) {
     return (
       <div className="flex flex-col gap-6">
@@ -160,7 +166,7 @@ function DraftEditor({
                 <SaveStatus state={autosave.state} onRetry={() => void autosave.flush()} />
                 <PreviewButton
                   revisionId={revisionId}
-                  editSeq={autosave.editSeq()}
+                  savedSeq={autosave.savedSeq}
                   onOpen={() => autosave.flush()}
                 />
                 <WorkflowActions
