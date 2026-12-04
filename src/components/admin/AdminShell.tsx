@@ -1,15 +1,18 @@
-import { Outlet, useMatches } from "@tanstack/react-router";
+import { Outlet, useLocation, useMatches } from "@tanstack/react-router";
 
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage } from "@/components/ui/breadcrumb";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import type { AdminUser } from "@/functions/admin-context";
 import { AppSidebar } from "./AppSidebar";
+import { BackLink } from "./BackLink";
 
 export function AdminShell({ admin }: { admin: AdminUser }) {
   const title = useMatches({
     select: (matches) => [...matches].reverse().find((match) => match.staticData.adminTitle)?.staticData.adminTitle,
   });
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const back = backTarget(pathname);
   return (
     <SidebarProvider>
       <AppSidebar admin={admin} />
@@ -17,6 +20,7 @@ export function AdminShell({ admin }: { admin: AdminUser }) {
         <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
           <SidebarTrigger className="-ml-1" />
           <Separator orientation="vertical" className="my-auto h-4" />
+          {back ? <BackLink to={back} compact /> : null}
           <Breadcrumb>
             <BreadcrumbList>
               <BreadcrumbItem>
@@ -31,4 +35,11 @@ export function AdminShell({ admin }: { admin: AdminUser }) {
       </SidebarInset>
     </SidebarProvider>
   );
+}
+
+function backTarget(pathname: string): "/admin/overview" | "/admin/bookings" | null {
+  if (pathname === "/admin" || pathname === "/admin/overview") return null;
+  if (/^\/admin\/bookings\/[^/]+$/.test(pathname)) return "/admin/bookings";
+  if (pathname.startsWith("/admin/")) return "/admin/overview";
+  return null;
 }

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { RefreshCwIcon } from "lucide-react";
 import { useCallback } from "react";
 
@@ -8,6 +8,7 @@ import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import type { AnalyticsReportInput, Dimension } from "@/lib/analytics/report-input";
+import { BackLink } from "../BackLink";
 import { PageHeader } from "../PageHeader";
 import { AnalyticsFilters } from "./AnalyticsFilters";
 import { BreakdownPanel } from "./BreakdownPanel";
@@ -153,9 +154,7 @@ export function AnalyticsNoPermission() {
         <EmptyDescription>Ask the workspace owner to give your role “View analytics”.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Button asChild variant="outline" size="sm">
-          <Link to="/admin">Back to workspace</Link>
-        </Button>
+        <BackLink to="/admin/overview" />
       </EmptyContent>
     </Empty>
   );
