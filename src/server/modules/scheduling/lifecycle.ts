@@ -142,6 +142,8 @@ async function recordEvent(
     from: string | null;
     to: string | null;
     actor: "public" | "system" | "member";
+    /** Set when a member did it, so the audit row names them. */
+    actorMembershipId?: string;
     summary: string;
     data?: Record<string, unknown>;
   },
@@ -152,11 +154,13 @@ async function recordEvent(
     fromStatus: input.from,
     toStatus: input.to,
     actorType: input.actor,
+    ...(input.actorMembershipId ? { actorMembershipId: input.actorMembershipId } : {}),
     ...(input.data ? { data: input.data } : {}),
   });
   await db.insert(auditLogs).values({
     orgId: input.orgId,
     actorType: input.actor,
+    ...(input.actorMembershipId ? { actorMembershipId: input.actorMembershipId } : {}),
     action: `booking.${input.type}`,
     targetType: "booking",
     targetId: input.bookingId,
@@ -357,6 +361,9 @@ export async function cancelBooking(input: {
   by: CancelledBy;
   reason?: string | null;
   enforceCutoff: boolean;
+  /** Default true. Admin can cancel without emailing the attendee. The host email still sends. */
+  notifyAttendee?: boolean;
+  actorMembershipId?: string;
   now?: Date;
 }): Promise<string[]> {
   const now = input.now ?? new Date();
@@ -396,6 +403,7 @@ export async function cancelBooking(input: {
       from: current.status,
       to: "cancelled",
       actor: input.by === "attendee" ? "public" : input.by === "admin" ? "member" : "system",
+      ...(input.actorMembershipId ? { actorMembershipId: input.actorMembershipId } : {}),
       summary: `Discovery call ${current.reference} cancelled by ${input.by}.`,
       ...(reason ? { data: { reason } } : {}),
     });
@@ -413,14 +421,18 @@ export async function cancelBooking(input: {
       );
     }
     const facts = bookingFacts(context, null);
+    if (input.notifyAttendee !== false) {
+      ids.push(
+        await enqueueEmail(tx, {
+          orgId: current.orgId,
+          template: "booking-cancelled",
+          dedupeKey: `email:cancelled:${input.bookingId}`,
+          to: facts.attendeeEmail,
+          email: bookingCancelledEmail(facts, input.by),
+        }),
+      );
+    }
     ids.push(
-      await enqueueEmail(tx, {
-        orgId: current.orgId,
-        template: "booking-cancelled",
-        dedupeKey: `email:cancelled:${input.bookingId}`,
-        to: facts.attendeeEmail,
-        email: bookingCancelledEmail(facts, input.by),
-      }),
       await enqueueEmail(tx, {
         orgId: current.orgId,
         template: "host-cancelled",
@@ -442,6 +454,7 @@ export async function rescheduleBooking(input: {
   timezone?: string;
   by: "attendee" | "admin";
   enforceCutoff: boolean;
+  actorMembershipId?: string;
   now?: Date;
 }): Promise<string[]> {
   const now = input.now ?? new Date();
@@ -522,6 +535,7 @@ export async function rescheduleBooking(input: {
         from: "confirmed",
         to: "reschedule_sync",
         actor: input.by === "attendee" ? "public" : "member",
+        ...(input.actorMembershipId ? { actorMembershipId: input.actorMembershipId } : {}),
         summary: `Discovery call ${current.reference} moved by ${input.by}.`,
         data: { previousStart: current.startAt.toISOString(), start: input.start.toISOString() },
       });
