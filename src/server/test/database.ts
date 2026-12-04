@@ -153,6 +153,177 @@ export async function createContentFixture() {
   };
 }
 
+/** Owner, an operator (bookings.*), a reader (bookings.read), a schedule and a discovery event. */
+export async function createBookingFixture() {
+  const { getDb } = await import("../db/client");
+  const { resolveActor } = await import("../authz/resolve");
+  const { expandPermissions } = await import("../authz/catalogue");
+  const {
+    eventTypes,
+    membershipRoles,
+    memberships,
+    organisations,
+    rolePermissions,
+    roles,
+    scheduleRules,
+    schedules,
+    user,
+  } = await import("../db/schema");
+  const suffix = randomUUID().slice(0, 8);
+  const ownerUserId = `book-owner-${suffix}`;
+  const operatorUserId = `book-op-${suffix}`;
+  const readerUserId = `book-read-${suffix}`;
+  const blockedUserId = `book-block-${suffix}`;
+  const otherUserId = `book-other-${suffix}`;
+  const ownerMembershipId = randomUUID();
+  const operatorMembershipId = randomUUID();
+  const readerMembershipId = randomUUID();
+  const blockedMembershipId = randomUUID();
+  const otherMembershipId = randomUUID();
+  const scheduleId = randomUUID();
+  const created = await getDb().transaction(async (tx) => {
+    await tx.insert(user).values([
+      { id: ownerUserId, name: "Owner", email: `${ownerUserId}@example.test` },
+      { id: operatorUserId, name: "Operator", email: `${operatorUserId}@example.test` },
+      { id: readerUserId, name: "Reader", email: `${readerUserId}@example.test` },
+      { id: blockedUserId, name: "Blocked", email: `${blockedUserId}@example.test` },
+      { id: otherUserId, name: "Other", email: `${otherUserId}@example.test` },
+    ]);
+    const [org] = await tx
+      .insert(organisations)
+      .values({ name: `Bookings ${suffix}`, slug: `bookings-${suffix}`, ownerMembershipId })
+      .returning({ id: organisations.id });
+    const [otherOrg] = await tx
+      .insert(organisations)
+      .values({ name: `Other ${suffix}`, slug: `bookings-other-${suffix}`, ownerMembershipId: otherMembershipId })
+      .returning({ id: organisations.id });
+    await tx.insert(memberships).values([
+      { id: ownerMembershipId, orgId: org!.id, userId: ownerUserId },
+      { id: operatorMembershipId, orgId: org!.id, userId: operatorUserId },
+      { id: readerMembershipId, orgId: org!.id, userId: readerUserId },
+      { id: blockedMembershipId, orgId: org!.id, userId: blockedUserId },
+      { id: otherMembershipId, orgId: otherOrg!.id, userId: otherUserId },
+    ]);
+    const operatorPerms = expandPermissions([
+      "bookings.read",
+      "bookings.update",
+      "bookings.cancel",
+      "bookings.reschedule",
+    ]);
+    const [operatorRole] = await tx
+      .insert(roles)
+      .values({ orgId: org!.id, name: "Operator", normalizedName: "operator", description: "Runs bookings." })
+      .returning({ id: roles.id });
+    const [readerRole] = await tx
+      .insert(roles)
+      .values({ orgId: org!.id, name: "Reader", normalizedName: "reader", description: "Reads bookings." })
+      .returning({ id: roles.id });
+    const [blockedRole] = await tx
+      .insert(roles)
+      .values({ orgId: org!.id, name: "Blocked", normalizedName: "blocked", description: "No booking access." })
+      .returning({ id: roles.id });
+    await tx.insert(rolePermissions).values([
+      ...operatorPerms.map((permissionKey) => ({ roleId: operatorRole!.id, permissionKey })),
+      { roleId: readerRole!.id, permissionKey: "bookings.read" },
+      { roleId: blockedRole!.id, permissionKey: "overview.read" },
+    ]);
+    await tx.insert(membershipRoles).values([
+      { orgId: org!.id, membershipId: operatorMembershipId, roleId: operatorRole!.id },
+      { orgId: org!.id, membershipId: readerMembershipId, roleId: readerRole!.id },
+      { orgId: org!.id, membershipId: blockedMembershipId, roleId: blockedRole!.id },
+    ]);
+    await tx.insert(schedules).values({
+      id: scheduleId,
+      orgId: org!.id,
+      name: "Discovery hours",
+      timezone: "Europe/London",
+    });
+    await tx.insert(scheduleRules).values(
+      [1, 2, 3, 4, 5].map((weekday) => ({
+        scheduleId,
+        weekday,
+        startLocal: "09:00",
+        endLocal: "17:00",
+      })),
+    );
+    const [event] = await tx
+      .insert(eventTypes)
+      .values({
+        orgId: org!.id,
+        slug: "discovery-call",
+        title: "Discovery call",
+        description: "A 30-minute call.",
+        durationMin: 30,
+        slotStepMin: 30,
+        bufferBeforeMin: 0,
+        bufferAfterMin: 0,
+        minNoticeMin: 0,
+        horizonDays: 21,
+        dailyCap: null,
+        cancelCutoffMin: 60,
+        rescheduleCutoffMin: 60,
+        reminderOffsetsMin: [60],
+        intakeQuestions: [{ id: "role", label: "Role", type: "text", required: false, maxLength: 120 }],
+        hostMembershipId: ownerMembershipId,
+        scheduleId,
+      })
+      .returning({ id: eventTypes.id });
+    return { orgId: org!.id, otherOrgId: otherOrg!.id, eventTypeId: event!.id };
+  });
+  const [owner, operator, reader, blocked, other] = await Promise.all([
+    resolveActor(ownerUserId),
+    resolveActor(operatorUserId),
+    resolveActor(readerUserId),
+    resolveActor(blockedUserId),
+    resolveActor(otherUserId),
+  ]);
+  if (!owner || !operator || !reader || !blocked || !other) {
+    throw new Error("Could not resolve booking fixture actors.");
+  }
+  return {
+    ...created,
+    scheduleId,
+    hostMembershipId: ownerMembershipId,
+    userIds: [ownerUserId, operatorUserId, readerUserId, blockedUserId, otherUserId],
+    owner,
+    operator,
+    reader,
+    blocked,
+    other,
+  };
+}
+
+export async function dropBookingFixture(fixture: {
+  orgId: string;
+  otherOrgId: string;
+  userIds: string[];
+}) {
+  const { getSql } = await import("../db/client");
+  const sql = getSql();
+  await sql.begin(async (tx) => {
+    for (const orgId of [fixture.orgId, fixture.otherOrgId]) {
+      await tx`DELETE FROM jobs WHERE dedupe_key IN (SELECT dedupe_key FROM email_deliveries WHERE org_id = ${orgId})`;
+      await tx`DELETE FROM jobs WHERE payload->>'bookingId' IN (SELECT id::text FROM bookings WHERE org_id = ${orgId})`;
+      await tx`DELETE FROM email_deliveries WHERE org_id = ${orgId}`;
+      await tx`DELETE FROM audit_logs WHERE org_id = ${orgId}`;
+      await tx`DELETE FROM bookings WHERE org_id = ${orgId} OR event_type_id IN (SELECT id FROM event_types WHERE org_id = ${orgId})`;
+      await tx`DELETE FROM contacts WHERE org_id = ${orgId}`;
+      await tx`DELETE FROM event_types WHERE org_id = ${orgId}`;
+      await tx`DELETE FROM schedule_rules WHERE schedule_id IN (SELECT id FROM schedules WHERE org_id = ${orgId})`;
+      await tx`DELETE FROM schedule_overrides WHERE schedule_id IN (SELECT id FROM schedules WHERE org_id = ${orgId})`;
+      await tx`DELETE FROM schedules WHERE org_id = ${orgId}`;
+      await tx`DELETE FROM membership_roles WHERE org_id = ${orgId}`;
+      await tx`DELETE FROM role_permissions WHERE role_id IN (SELECT id FROM roles WHERE org_id = ${orgId})`;
+      await tx`DELETE FROM roles WHERE org_id = ${orgId}`;
+      await tx`DELETE FROM memberships WHERE org_id = ${orgId}`;
+      await tx`DELETE FROM organisations WHERE id = ${orgId}`;
+    }
+    for (const userId of fixture.userIds) {
+      await tx`DELETE FROM "user" WHERE id = ${userId}`;
+    }
+  });
+}
+
 export async function dropContentFixture(fixture: { orgId: string; otherOrgId: string; userIds: string[] }) {
   const { getSql } = await import("../db/client");
   const sql = getSql();
