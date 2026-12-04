@@ -46,6 +46,27 @@ export function AppSidebar({ admin }: { admin: AdminUser }) {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
+        {items.some((item) => item.group === null) ? (
+          <SidebarGroup>
+            <SidebarMenu>
+              {items
+                .filter((item) => item.group === null)
+                .map((item) => {
+                  const active = Boolean(matchRoute({ to: item.to, fuzzy: true }));
+                  return (
+                    <SidebarMenuItem key={item.to}>
+                      <SidebarMenuButton asChild isActive={active} tooltip={item.label}>
+                        <Link to={item.to} aria-current={active ? "page" : undefined}>
+                          <item.icon aria-hidden="true" />
+                          <span>{item.label}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+            </SidebarMenu>
+          </SidebarGroup>
+        ) : null}
         {NAV_GROUPS.map((group) => {
           const grouped = items.filter((item) => item.group === group);
           if (grouped.length === 0) return null;
