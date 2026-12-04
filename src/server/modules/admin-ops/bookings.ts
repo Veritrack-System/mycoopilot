@@ -1,0 +1,380 @@
+import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+
+import type { Actor } from "../../authz/resolve";
+import type { PermissionKey } from "../../authz/catalogue";
+import { getDb } from "../../db/client";
+import {
+  auditLogs,
+  bookingEvents,
+  bookings,
+  contacts,
+  eventTypes,
+  schedules,
+  type BookingStatus,
+} from "../../db/schema";
+import { AppError } from "../../lib/errors";
+import { ACTIVE_STATUSES, cancelBooking, rescheduleBooking } from "../scheduling/lifecycle";
+import { loadPublicSlots } from "../scheduling/availability";
+import { addDays, zonedLocalToUtc } from "../scheduling/time";
+
+const ACTIVE = [...ACTIVE_STATUSES];
+
+export type BookingListInput = {
+  status?: BookingStatus[] | undefined;
+  from?: string | undefined;
+  to?: string | undefined;
+  q?: string | undefined;
+  sort?: "start_asc" | "start_desc" | undefined;
+  page: number;
+  pageSize: 25 | 50;
+};
+
+function need(actor: Actor, key: PermissionKey) {
+  if (!actor.permissions.has(key)) throw new AppError("forbidden", "You don't have permission to do that.");
+}
+
+async function hostZone(orgId: string) {
+  const [row] = await getDb()
+    .select({ timezone: schedules.timezone })
+    .from(schedules)
+    .where(eq(schedules.orgId, orgId))
+    .limit(1);
+  return row?.timezone ?? "Europe/London";
+}
+
+function dayBound(date: string, zone: string) {
+  const instant = zonedLocalToUtc(date, "00:00", zone);
+  if (!instant) throw new AppError("validation", "That date isn't valid.");
+  return instant;
+}
+
+function likePattern(q: string) {
+  return `%${q.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
+}
+
+async function inOrg(actor: Actor, id: string) {
+  const [row] = await getDb()
+    .select()
+    .from(bookings)
+    .where(and(eq(bookings.id, id), eq(bookings.orgId, actor.orgId)))
+    .limit(1);
+  if (!row) throw new AppError("not_found", "This booking doesn't exist.");
+  return row;
+}
+
+export async function listBookings(actor: Actor, input: BookingListInput) {
+  need(actor, "bookings.read");
+  const zone = await hostZone(actor.orgId);
+  const filters = [eq(bookings.orgId, actor.orgId)];
+  if (input.status && input.status.length > 0) filters.push(inArray(bookings.status, input.status));
+  if (input.from) filters.push(gte(bookings.startAt, dayBound(input.from, zone)));
+  if (input.to) filters.push(lt(bookings.startAt, dayBound(addDays(input.to, 1), zone)));
+  const q = input.q?.trim().slice(0, 100);
+  if (q) {
+    const pattern = likePattern(q);
+    filters.push(
+      sql`(${bookings.reference} ILIKE ${pattern} ESCAPE '\\' OR ${contacts.name} ILIKE ${pattern} ESCAPE '\\' OR ${contacts.emailNormalized} ILIKE ${pattern} ESCAPE '\\' OR ${contacts.company} ILIKE ${pattern} ESCAPE '\\')`,
+    );
+  }
+  const where = and(...filters);
+  const db = getDb();
+  const [counted] = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(bookings)
+    .innerJoin(contacts, eq(contacts.id, bookings.contactId))
+    .where(where);
+  const upcomingFirst = sql`case when ${bookings.status} in ('pending_sync','confirmed','reschedule_sync','needs_review') and ${bookings.startAt} >= now() then 0 else 1 end`;
+  const order =
+    input.sort === "start_desc" ? [desc(bookings.startAt)] : [asc(upcomingFirst), asc(bookings.startAt)];
+  const rows = await db
+    .select({
+      id: bookings.id,
+      reference: bookings.reference,
+      status: bookings.status,
+      startAt: bookings.startAt,
+      endAt: bookings.endAt,
+      attendeeName: contacts.name,
+      attendeeEmail: contacts.emailNormalized,
+      company: contacts.company,
+    })
+    .from(bookings)
+    .innerJoin(contacts, eq(contacts.id, bookings.contactId))
+    .where(where)
+    .orderBy(...order)
+    .limit(input.pageSize)
+    .offset((input.page - 1) * input.pageSize);
+  return {
+    rows: rows.map((row) => ({
+      ...row,
+      status: row.status as BookingStatus,
+      startAt: row.startAt.toISOString(),
+      endAt: row.endAt.toISOString(),
+      hostTimezone: zone,
+    })),
+    total: counted?.total ?? 0,
+    hostTimezone: zone,
+  };
+}
+
+export async function getBooking(actor: Actor, input: { id: string }, now = new Date()) {
+  need(actor, "bookings.read");
+  const booking = await inOrg(actor, input.id);
+  const db = getDb();
+  const [[contact], [event], events, zone] = await Promise.all([
+    db.select().from(contacts).where(eq(contacts.id, booking.contactId)).limit(1),
+    db.select().from(eventTypes).where(eq(eventTypes.id, booking.eventTypeId)).limit(1),
+    db
+      .select()
+      .from(bookingEvents)
+      .where(eq(bookingEvents.bookingId, booking.id))
+      .orderBy(desc(bookingEvents.createdAt)),
+    hostZone(actor.orgId),
+  ]);
+  if (!contact || !event) throw new AppError("not_found", "This booking doesn't exist.");
+  const active = (ACTIVE as readonly string[]).includes(booking.status);
+  return {
+    booking: {
+      ...booking,
+      startAt: booking.startAt.toISOString(),
+      endAt: booking.endAt.toISOString(),
+      createdAt: booking.createdAt.toISOString(),
+      confirmedAt: booking.confirmedAt?.toISOString() ?? null,
+      cancelledAt: booking.cancelledAt?.toISOString() ?? null,
+    },
+    contact,
+    eventType: { id: event.id, title: event.title, slug: event.slug, intakeQuestions: event.intakeQuestions },
+    events: events.map((eventRow) => ({
+      id: eventRow.id,
+      type: eventRow.type,
+      fromStatus: eventRow.fromStatus,
+      toStatus: eventRow.toStatus,
+      actorType: eventRow.actorType,
+      actorMembershipId: eventRow.actorMembershipId,
+      createdAt: eventRow.createdAt.toISOString(),
+      data: plainData(eventRow.data),
+    })),
+    hostTimezone: zone,
+    canCancel: actor.permissions.has("bookings.cancel") && active,
+    canReschedule: actor.permissions.has("bookings.reschedule") && booking.status === "confirmed",
+    canSetOutcome:
+      actor.permissions.has("bookings.update") &&
+      booking.status === "confirmed" &&
+      booking.endAt.getTime() < now.getTime(),
+  };
+}
+
+export async function cancelBookingAdmin(
+  actor: Actor,
+  input: { id: string; reason: string; notifyAttendee: boolean },
+) {
+  need(actor, "bookings.cancel");
+  await inOrg(actor, input.id);
+  await cancelBooking({
+    bookingId: input.id,
+    by: "admin",
+    reason: input.reason,
+    enforceCutoff: false,
+    notifyAttendee: input.notifyAttendee,
+    actorMembershipId: actor.membershipId,
+  });
+  return { ok: true as const };
+}
+
+export async function rescheduleBookingAdmin(actor: Actor, input: { id: string; start: string }) {
+  need(actor, "bookings.reschedule");
+  await inOrg(actor, input.id);
+  const start = new Date(input.start);
+  if (Number.isNaN(start.getTime())) throw new AppError("validation", "That time isn't valid.");
+  try {
+    await rescheduleBooking({
+      bookingId: input.id,
+      start,
+      by: "admin",
+      enforceCutoff: false,
+      actorMembershipId: actor.membershipId,
+    });
+  } catch (error) {
+    if (error instanceof AppError && error.code === "conflict") {
+      throw new AppError("conflict", "That time was just taken. Pick another.", undefined, error.reason);
+    }
+    throw error;
+  }
+  return { ok: true as const };
+}
+
+export async function getRescheduleSlots(actor: Actor, input: { id: string; from: string; to: string }) {
+  need(actor, "bookings.reschedule");
+  const booking = await inOrg(actor, input.id);
+  const [event] = await getDb()
+    .select({ slug: eventTypes.slug })
+    .from(eventTypes)
+    .where(eq(eventTypes.id, booking.eventTypeId))
+    .limit(1);
+  if (!event) throw new AppError("not_found", "This booking doesn't exist.");
+  const slots = await loadPublicSlots({ event: event.slug, ignoreBookingId: booking.id, fresh: true });
+  const from = dayBound(input.from, slots.hostTimezone).getTime();
+  const to = dayBound(addDays(input.to, 1), slots.hostTimezone).getTime();
+  return {
+    hostTimezone: slots.hostTimezone,
+    starts: slots.starts.filter((start) => {
+      const time = new Date(start).getTime();
+      return time >= from && time < to && start !== booking.startAt.toISOString();
+    }),
+  };
+}
+
+export async function setBookingOutcome(
+  actor: Actor,
+  input: { id: string; outcome: "completed" | "no_show" },
+  now = new Date(),
+) {
+  need(actor, "bookings.update");
+  return getDb().transaction(async (tx) => {
+    const [current] = await tx
+      .select()
+      .from(bookings)
+      .where(and(eq(bookings.id, input.id), eq(bookings.orgId, actor.orgId)))
+      .for("update");
+    if (!current) throw new AppError("not_found", "This booking doesn't exist.");
+    if (current.status !== "confirmed") {
+      throw new AppError("policy_violation", "Only a confirmed call can be marked.");
+    }
+    if (current.endAt.getTime() >= now.getTime()) {
+      throw new AppError("policy_violation", "The call hasn't ended yet.");
+    }
+    await tx
+      .update(bookings)
+      .set({ status: input.outcome, active: false, version: sql`${bookings.version} + 1` })
+      .where(eq(bookings.id, current.id));
+    await writeEvent(tx, actor, current.id, {
+      type: "outcome",
+      from: current.status,
+      to: input.outcome,
+      summary: `Marked discovery call ${current.reference} as ${input.outcome === "no_show" ? "a no-show" : "completed"}.`,
+      data: { outcome: input.outcome },
+    });
+    return { ok: true as const };
+  });
+}
+
+export async function addBookingNote(actor: Actor, input: { id: string; note: string }) {
+  need(actor, "bookings.update");
+  const note = input.note.trim();
+  if (note.length < 1 || note.length > 1000) {
+    throw new AppError("validation", "A note must be 1 to 1000 characters.");
+  }
+  return getDb().transaction(async (tx) => {
+    const [current] = await tx
+      .select()
+      .from(bookings)
+      .where(and(eq(bookings.id, input.id), eq(bookings.orgId, actor.orgId)))
+      .for("update");
+    if (!current) throw new AppError("not_found", "This booking doesn't exist.");
+    await writeEvent(tx, actor, current.id, {
+      type: "note",
+      from: null,
+      to: null,
+      summary: `Added a note on discovery call ${current.reference}.`,
+      data: { note },
+    });
+    return { ok: true as const };
+  });
+}
+
+export async function resolveNeedsReview(actor: Actor, input: { id: string; resolution: "keep" | "cancel" }) {
+  need(actor, "bookings.update");
+  if (input.resolution === "cancel") {
+    await inOrg(actor, input.id);
+    const [current] = await getDb()
+      .select({ status: bookings.status })
+      .from(bookings)
+      .where(and(eq(bookings.id, input.id), eq(bookings.orgId, actor.orgId)))
+      .limit(1);
+    if (current?.status !== "needs_review") {
+      throw new AppError("policy_violation", "This booking isn't waiting for review.");
+    }
+    await cancelBooking({
+      bookingId: input.id,
+      by: "admin",
+      reason: "Cancelled after review",
+      enforceCutoff: false,
+      notifyAttendee: true,
+      actorMembershipId: actor.membershipId,
+    });
+    return { ok: true as const };
+  }
+  return getDb().transaction(async (tx) => {
+    const [current] = await tx
+      .select()
+      .from(bookings)
+      .where(and(eq(bookings.id, input.id), eq(bookings.orgId, actor.orgId)))
+      .for("update");
+    if (!current) throw new AppError("not_found", "This booking doesn't exist.");
+    if (current.status !== "needs_review") {
+      throw new AppError("policy_violation", "This booking isn't waiting for review.");
+    }
+    if (!current.googleCalendarId) {
+      throw new AppError(
+        "policy_violation",
+        "This booking has no calendar event to keep. Cancel it instead.",
+      );
+    }
+    await tx
+      .update(bookings)
+      .set({ status: "confirmed", active: true, version: sql`${bookings.version} + 1` })
+      .where(eq(bookings.id, current.id));
+    await writeEvent(tx, actor, current.id, {
+      type: "review_kept",
+      from: "needs_review",
+      to: "confirmed",
+      summary: `Kept discovery call ${current.reference} after review.`,
+    });
+    return { ok: true as const };
+  });
+}
+
+function plainData(
+  data: Record<string, unknown> | null,
+): Record<string, string | number | boolean | null> | null {
+  if (!data) return null;
+  const out: Record<string, string | number | boolean | null> = {};
+  for (const [key, value] of Object.entries(data)) {
+    if (value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+      out[key] = value;
+    }
+  }
+  return out;
+}
+
+async function writeEvent(
+  tx: Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0],
+  actor: Actor,
+  bookingId: string,
+  input: {
+    type: string;
+    from: string | null;
+    to: string | null;
+    summary: string;
+    data?: Record<string, unknown>;
+  },
+) {
+  await tx.insert(bookingEvents).values({
+    bookingId,
+    type: input.type,
+    fromStatus: input.from,
+    toStatus: input.to,
+    actorType: "member",
+    actorMembershipId: actor.membershipId,
+    ...(input.data ? { data: input.data } : {}),
+  });
+  await tx.insert(auditLogs).values({
+    orgId: actor.orgId,
+    actorMembershipId: actor.membershipId,
+    actorType: "member",
+    action: `booking.${input.type}`,
+    targetType: "booking",
+    targetId: bookingId,
+    summary: input.summary,
+    ...(input.data ? { diff: input.data } : {}),
+  });
+}
