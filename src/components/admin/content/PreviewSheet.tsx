@@ -1,19 +1,21 @@
 import { ExternalLinkIcon, RotateCwIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
+import { cachedPreview, dropPreview, warmPreview } from "./preview-cache";
 
 const DEVICE_WIDTH = { phone: 390, desktop: 1440 } as const;
 type Device = keyof typeof DEVICE_WIDTH;
 
 /**
- * Opens the draft as the site renders it. The sheet opens at once, waits for pending
- * edits to save, then loads the page, so the preview always shows the latest save.
+ * Opens the draft as the site renders it. The page is fetched while the editor
+ * is open, so Preview shows that copy at once. A newer save replaces it in place.
  */
 export function PreviewButton({
   revisionId,
@@ -21,7 +23,7 @@ export function PreviewButton({
   onOpen,
 }: {
   revisionId: string;
-  /** Changes after every stored save; the frame reloads when it does. */
+  /** Changes after every stored save; the frame swaps to that copy when it arrives. */
   savedSeq: number;
   /** Saves pending edits. Resolves once they are stored. */
   onOpen: () => Promise<void>;
@@ -29,20 +31,45 @@ export function PreviewButton({
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
   const [device, setDevice] = useState<Device>("phone");
-  const [saving, setSaving] = useState(false);
-  const [reloads, setReloads] = useState(0);
+  const [html, setHtml] = useState<string | null>(() => cachedPreview(revisionId, savedSeq) ?? null);
+  const [failed, setFailed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const src = `/preview/home/${revisionId}`;
-  // A phone has no room for a 1440px page, so it always shows its own width.
   const shown: Device = isMobile ? "phone" : device;
 
-  async function saveThen(next: () => void) {
-    setSaving(true);
-    try {
-      await onOpen();
-    } finally {
-      setSaving(false);
-      next();
+  useEffect(() => {
+    const hit = cachedPreview(revisionId, savedSeq);
+    if (hit) {
+      setHtml(hit);
+      setFailed(false);
+      return;
     }
+    let cancel = false;
+    void warmPreview(revisionId, savedSeq)
+      .then((next) => {
+        if (cancel) return;
+        setHtml(next);
+        setFailed(false);
+      })
+      .catch(() => {
+        if (!cancel) setFailed(true);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [revisionId, savedSeq]);
+
+  function refresh() {
+    setRefreshing(true);
+    dropPreview(revisionId);
+    void onOpen()
+      .then(() => warmPreview(revisionId, savedSeq))
+      .then((next) => {
+        setHtml(next);
+        setFailed(false);
+      })
+      .catch(() => setFailed(true))
+      .finally(() => setRefreshing(false));
   }
 
   return (
@@ -53,7 +80,7 @@ export function PreviewButton({
         size="sm"
         onClick={() => {
           setOpen(true);
-          void saveThen(() => setReloads((count) => count + 1));
+          void onOpen();
         }}
       >
         Preview
@@ -90,29 +117,34 @@ export function PreviewButton({
                 </ToggleGroup>
               )}
               <div className="ml-auto flex items-center gap-1">
+                <Button type="button" variant="ghost" size="sm" disabled={refreshing} onClick={refresh}>
+                  <RotateCwIcon aria-hidden="true" />
+                  Refresh
+                </Button>
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  disabled={saving}
-                  onClick={() => void saveThen(() => setReloads((count) => count + 1))}
+                  onClick={() => {
+                    void onOpen().then(() => window.open(src, "_blank", "noopener,noreferrer"));
+                  }}
                 >
-                  <RotateCwIcon aria-hidden="true" />
-                  Refresh
-                </Button>
-                <Button type="button" variant="ghost" size="sm" asChild>
-                  <a href={src} target="_blank" rel="noopener noreferrer">
-                    <ExternalLinkIcon aria-hidden="true" />
-                    New tab
-                  </a>
+                  <ExternalLinkIcon aria-hidden="true" />
+                  New tab
                 </Button>
               </div>
             </div>
-            <PreviewFrame
-              key={`${savedSeq}:${reloads}`}
-              src={saving ? null : src}
-              designWidth={isMobile ? null : DEVICE_WIDTH[shown]}
-            />
+            {failed && !html ? (
+              <Alert variant="destructive">
+                <AlertTitle>Preview didn't load</AlertTitle>
+                <AlertDescription>Check your connection and try again.</AlertDescription>
+                <Button type="button" size="sm" variant="outline" onClick={refresh}>
+                  Retry
+                </Button>
+              </Alert>
+            ) : (
+              <PreviewFrame html={html} designWidth={isMobile ? null : DEVICE_WIDTH[shown]} />
+            )}
           </div>
         </SheetContent>
       </Sheet>
@@ -121,14 +153,14 @@ export function PreviewButton({
 }
 
 /**
- * Renders the page at `designWidth` and shrinks it to fit the space, the way a browser
- * window of that width would look. `null` uses the space's own width.
+ * Renders the stored page at `designWidth` and shrinks it to fit.
+ * `null` uses the space's own width. Phone and desktop share one frame.
  */
-function PreviewFrame({ src, designWidth }: { src: string | null; designWidth: number | null }) {
+function PreviewFrame({ html, designWidth }: { html: string | null; designWidth: number | null }) {
   const box = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ width: 0, height: 0 });
   const frame = useRef<HTMLIFrameElement>(null);
-  const [loaded, setLoaded] = useState(false);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [painted, setPainted] = useState(false);
 
   useEffect(() => {
     const element = box.current;
@@ -140,20 +172,26 @@ function PreviewFrame({ src, designWidth }: { src: string | null; designWidth: n
     return () => observer.disconnect();
   }, []);
 
-  const width = designWidth ?? size.width;
-  const scale = width > 0 ? Math.min(1, size.width / width) : 0;
-  const ready = src !== null && scale > 0;
-
-  // The page is readable once its HTML and styles are in, which is before the browser's
-  // "load" event (that waits for every script). Drop the placeholder at that point.
   useEffect(() => {
-    if (!ready || loaded) return;
-    const timer = setInterval(() => {
+    if (!html) return;
+    let frameId = 0;
+    let frames = 0;
+    const tick = () => {
+      frames += 1;
       const page = frame.current?.contentDocument;
-      if (page && page.readyState !== "loading" && page.querySelector("h1")) setLoaded(true);
-    }, 150);
-    return () => clearInterval(timer);
-  }, [ready, loaded]);
+      if (page && page.readyState !== "loading" && page.querySelector("h1")) {
+        setPainted(true);
+        return;
+      }
+      if (frames > 30) return;
+      frameId = requestAnimationFrame(tick);
+    };
+    frameId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frameId);
+  }, [html]);
+
+  const width = designWidth ?? (size.width || 390);
+  const scale = size.width > 0 ? Math.min(1, size.width / width) : 1;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-1">
@@ -161,21 +199,21 @@ function PreviewFrame({ src, designWidth }: { src: string | null; designWidth: n
         ref={box}
         className={cn(
           "relative min-h-0 w-full flex-1 overflow-hidden border bg-background",
-          // 392px = 390px of page plus the 1px border on each side.
           designWidth === DEVICE_WIDTH.phone && "mx-auto max-w-[392px]",
         )}
       >
-        {ready ? (
+        {html ? (
           <iframe
             ref={frame}
             title="Homepage preview"
-            src={src}
-            onLoad={() => setLoaded(true)}
+            srcDoc={html}
+            sandbox="allow-same-origin"
+            onLoad={() => setPainted(true)}
             className="absolute top-0 left-0 origin-top-left border-0"
-            style={{ width, height: size.height / scale, transform: `scale(${scale})` }}
+            style={{ width, height: size.height > 0 ? size.height / scale : 800, transform: `scale(${scale})` }}
           />
         ) : null}
-        {loaded ? null : (
+        {painted ? null : (
           <div className="absolute inset-0 flex flex-col gap-3 bg-background p-4" aria-hidden="true">
             <Skeleton className="h-8 w-1/3" />
             <Skeleton className="h-40 w-full" />
@@ -184,7 +222,7 @@ function PreviewFrame({ src, designWidth }: { src: string | null; designWidth: n
           </div>
         )}
       </div>
-      {designWidth && scale > 0 && scale < 1 ? (
+      {designWidth && scale < 1 ? (
         <p className="text-center text-xs text-muted-foreground">
           {designWidth}px wide, shown at {Math.round(scale * 100)}%
         </p>
