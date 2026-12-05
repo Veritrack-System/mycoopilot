@@ -26,12 +26,12 @@ import {
 import { Button } from "@/components/ui/button";
 import type { ContentEditorState } from "@/functions/content";
 import { restoreContent } from "@/functions/content";
+import { formatDateTime } from "@/lib/date-format";
 import { StatusBadge } from "./StatusBadge";
 
 function formatWhen(value: string | Date | null | undefined) {
   if (!value) return "—";
-  const date = value instanceof Date ? value : new Date(value);
-  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(date);
+  return formatDateTime(value, "Europe/London", { weekday: false, year: true });
 }
 
 export function RevisionRail({
