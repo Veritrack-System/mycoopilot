@@ -1,0 +1,169 @@
+import { eq } from "drizzle-orm";
+
+import type { Actor } from "../../authz/resolve";
+import { getDb } from "../../db/client";
+import { analyticsProperties, organisations } from "../../db/schema";
+import { writeAudit } from "../../lib/audit";
+import { need, refuse, type Refusal } from "./access";
+
+type OrgSettings = {
+  content?: { requireApproval?: boolean };
+} & Record<string, unknown>;
+
+async function organisation(orgId: string) {
+  const [org] = await getDb()
+    .select({ id: organisations.id, name: organisations.name, settings: organisations.settings })
+    .from(organisations)
+    .where(eq(organisations.id, orgId))
+    .limit(1);
+  return org ?? null;
+}
+
+async function property(orgId: string) {
+  const [row] = await getDb()
+    .select()
+    .from(analyticsProperties)
+    .where(eq(analyticsProperties.orgId, orgId))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function getSettings(actor: Actor) {
+  need(actor, "settings.read");
+  const org = await organisation(actor.orgId);
+  const analytics = await property(actor.orgId);
+  const settings = (org?.settings ?? {}) as OrgSettings;
+  return {
+    name: org?.name ?? "",
+    requireApproval: settings.content?.requireApproval !== false,
+    trackingEnabled: analytics?.trackingEnabled ?? false,
+    allowedHosts: analytics?.allowedHosts ?? [],
+    rawRetentionDays: analytics?.rawRetentionDays ?? 90,
+    canUpdate: actor.permissions.has("settings.update"),
+    canAnalytics: actor.permissions.has("analytics.settings.manage"),
+    canPrivacy: actor.permissions.has("privacy.manage"),
+  };
+}
+
+export async function updateOrganisation(actor: Actor, input: { name: string }): Promise<{ ok: true } | Refusal> {
+  if (!actor.permissions.has("settings.update")) {
+    return refuse("forbidden", "You don't have permission to update settings.");
+  }
+  const name = input.name.trim();
+  if (name.length < 1 || name.length > 80) return refuse("validation", "Enter a name of 1–80 characters.");
+  const current = await organisation(actor.orgId);
+  if (!current) return refuse("not_found", "The organisation doesn't exist.");
+  await getDb().transaction(async (tx) => {
+    await tx.update(organisations).set({ name }).where(eq(organisations.id, actor.orgId));
+    await writeAudit(tx, actor, {
+      action: "settings.organisation",
+      targetType: "organisation",
+      targetId: actor.orgId,
+      summary: `Renamed the organisation to ${name}.`,
+      diff: { before: { name: current.name }, after: { name } },
+    });
+  });
+  return { ok: true };
+}
+
+export async function updateWebsiteSettings(
+  actor: Actor,
+  input: { requireApproval: boolean },
+): Promise<{ ok: true } | Refusal> {
+  if (!actor.permissions.has("settings.update")) {
+    return refuse("forbidden", "You don't have permission to update settings.");
+  }
+  const current = await organisation(actor.orgId);
+  if (!current) return refuse("not_found", "The organisation doesn't exist.");
+  const settings = (current.settings ?? {}) as OrgSettings;
+  const next: OrgSettings = {
+    ...settings,
+    content: { ...(settings.content ?? {}), requireApproval: input.requireApproval },
+  };
+  await getDb().transaction(async (tx) => {
+    await tx.update(organisations).set({ settings: next }).where(eq(organisations.id, actor.orgId));
+    await writeAudit(tx, actor, {
+      action: "settings.website",
+      targetType: "organisation",
+      targetId: actor.orgId,
+      summary: input.requireApproval
+        ? "Website changes now need approval."
+        : "Editors with Publish can publish straight away.",
+      diff: { before: { requireApproval: settings.content?.requireApproval !== false }, after: { requireApproval: input.requireApproval } },
+    });
+  });
+  return { ok: true };
+}
+
+function cleanHosts(hosts: string[]): { ok: true; hosts: string[] } | Refusal {
+  if (hosts.length < 1 || hosts.length > 10) {
+    return refuse("validation", "Enter between 1 and 10 hosts.");
+  }
+  const cleaned: string[] = [];
+  for (const host of hosts) {
+    const value = host.trim().toLowerCase();
+    if (!value || value.includes("://") || value.includes("/") || value.includes(" ") || value.includes("?")) {
+      return refuse("validation", "Enter a host like example.com, with no scheme or path.");
+    }
+    if (!cleaned.includes(value)) cleaned.push(value);
+  }
+  return { ok: true, hosts: cleaned };
+}
+
+export async function updateAnalyticsSettings(
+  actor: Actor,
+  input: { trackingEnabled: boolean; allowedHosts: string[] },
+): Promise<{ ok: true } | Refusal> {
+  if (!actor.permissions.has("analytics.settings.manage")) {
+    return refuse("forbidden", "You don't have permission to change analytics.");
+  }
+  const hosts = cleanHosts(input.allowedHosts);
+  if (!hosts.ok) return hosts;
+  const current = await property(actor.orgId);
+  if (!current) return refuse("not_found", "Analytics isn't set up yet.");
+  await getDb().transaction(async (tx) => {
+    await tx
+      .update(analyticsProperties)
+      .set({ trackingEnabled: input.trackingEnabled, allowedHosts: hosts.hosts })
+      .where(eq(analyticsProperties.id, current.id));
+    await writeAudit(tx, actor, {
+      action: "settings.analytics",
+      targetType: "analytics_property",
+      targetId: current.id,
+      summary: "Updated analytics settings.",
+      diff: {
+        before: { trackingEnabled: current.trackingEnabled, allowedHosts: current.allowedHosts },
+        after: { trackingEnabled: input.trackingEnabled, allowedHosts: hosts.hosts },
+      },
+    });
+  });
+  return { ok: true };
+}
+
+export async function updateRetention(
+  actor: Actor,
+  input: { rawRetentionDays: number },
+): Promise<{ ok: true } | Refusal> {
+  if (!actor.permissions.has("privacy.manage")) {
+    return refuse("forbidden", "You don't have permission to change data retention.");
+  }
+  if (!Number.isInteger(input.rawRetentionDays) || input.rawRetentionDays < 30 || input.rawRetentionDays > 730) {
+    return refuse("validation", "Keep raw analytics for between 30 and 730 days.");
+  }
+  const current = await property(actor.orgId);
+  if (!current) return refuse("not_found", "Analytics isn't set up yet.");
+  await getDb().transaction(async (tx) => {
+    await tx
+      .update(analyticsProperties)
+      .set({ rawRetentionDays: input.rawRetentionDays })
+      .where(eq(analyticsProperties.id, current.id));
+    await writeAudit(tx, actor, {
+      action: "settings.retention",
+      targetType: "analytics_property",
+      targetId: current.id,
+      summary: `Raw analytics are now kept for ${input.rawRetentionDays} days.`,
+      diff: { before: { rawRetentionDays: current.rawRetentionDays }, after: { rawRetentionDays: input.rawRetentionDays } },
+    });
+  });
+  return { ok: true };
+}
