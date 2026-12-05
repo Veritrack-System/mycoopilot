@@ -7,6 +7,7 @@
  *
  * Brand: Paper background, white card, Signal blue logo and pill button, Ink text.
  */
+import { formatDay } from "@/lib/date-format";
 import { CONTACT, SITE_URL } from "@/lib/site";
 import { formatWhen, zoneLabel } from "@/lib/booking";
 
@@ -38,6 +39,8 @@ type LayoutInput = {
   links?: { label: string; href: string }[];
   note?: string;
   audience: "attendee" | "member";
+  /** Replaces the default reason line in the footer. */
+  footerReason?: string;
 };
 
 export function escapeHtml(value: string): string {
@@ -90,9 +93,10 @@ function layout(input: LayoutInput): { html: string; text: string } {
     : "";
 
   const footerReason =
-    input.audience === "attendee"
+    input.footerReason ??
+    (input.audience === "attendee"
       ? "You are receiving this because a discovery call was booked with this email address at mycoopilot.com."
-      : "Sent to COOPilot team members who look after discovery calls.";
+      : "Sent to COOPilot team members who look after discovery calls.");
   const registration = CONTACT.registration ?? "";
 
   const html = `<!doctype html>
@@ -452,6 +456,43 @@ export function hostAlertEmail(input: {
 }
 
 /* ── Account emails ─────────────────────────────────────────────────────── */
+
+export function testInboxEmail(name: string): RenderedEmail {
+  const content = layout({
+    audience: "member",
+    preheader: "This is a test from COOPilot.",
+    eyebrow: "Email",
+    heading: "COOPilot can send email",
+    paragraphs: [`Hello ${name}. If you can read this, email from the workspace is working.`],
+  });
+  return { subject: "Test email from COOPilot", ...content };
+}
+
+export function invitationEmail(input: {
+  orgName: string;
+  inviterName: string;
+  roleNames: string[];
+  url: string;
+  expiresAt: Date;
+}): RenderedEmail {
+  const roles = input.roleNames.length > 0 ? input.roleNames.join(", ") : "Member";
+  const expires = formatDay(input.expiresAt, "UTC", { year: true });
+  const content = layout({
+    audience: "member",
+    footerReason: "You received this because someone invited this email address to COOPilot.",
+    preheader: `${input.inviterName} invited you to ${input.orgName}.`,
+    eyebrow: "Invitation",
+    heading: "You're invited",
+    paragraphs: [
+      `${input.inviterName} invited you to join ${input.orgName} as ${roles}.`,
+      "Open the link and sign in with this same email address. That adds you to the workspace.",
+    ],
+    details: [{ label: "Expires", value: expires }],
+    button: { label: "Accept invitation", href: input.url },
+    note: "If you weren't expecting this, you can ignore the email. The link stops working after it expires.",
+  });
+  return { subject: "You're invited to COOPilot", ...content };
+}
 
 export function signInCodeEmail(code: string): RenderedEmail {
   const content = layout({
