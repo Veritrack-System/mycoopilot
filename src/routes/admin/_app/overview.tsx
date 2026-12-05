@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { RequirePermission } from "@/components/admin/kit/RequirePermission";
 import { OverviewPage } from "@/components/admin/overview/OverviewPage";
 import { overviewQuery } from "@/components/admin/overview/queries";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 
 export const Route = createFileRoute("/admin/_app/overview")({
   loader: async ({ context }) => {
@@ -14,15 +14,9 @@ export const Route = createFileRoute("/admin/_app/overview")({
 
 function OverviewRoute() {
   const { session } = Route.useRouteContext();
-  if (session.status !== "ok" || !session.admin.permissions.includes("overview.read")) {
-    return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>You don't have access to the overview</EmptyTitle>
-          <EmptyDescription>Ask the owner to grant overview.read if you need this screen.</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
-  }
-  return <OverviewPage />;
+  return (
+    <RequirePermission session={session} permission="overview.read" area="the overview">
+      {() => <OverviewPage />}
+    </RequirePermission>
+  );
 }
