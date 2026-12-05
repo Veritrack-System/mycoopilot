@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 
 import { getBooking, getRescheduleSlots, listBookings } from "@/functions/bookings";
 import { bookingsInput, type BookingsSearch } from "./search";
@@ -8,6 +8,8 @@ export function bookingsListQuery(search: BookingsSearch) {
   return queryOptions({
     queryKey: ["admin", "bookings", input],
     queryFn: () => listBookings({ data: input }),
+    // Keep showing the current page while the next filter or page loads (no skeleton flash).
+    placeholderData: keepPreviousData,
   });
 }
 

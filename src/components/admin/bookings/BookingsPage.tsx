@@ -1,23 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { useMemo } from "react";
 import { toast } from "sonner";
 
+import { AdminTable, type AdminColumn } from "@/components/admin/kit/AdminTable";
+import { EmptyState, LoadError } from "@/components/admin/kit/states";
 import { PageHeader } from "@/components/admin/PageHeader";
-import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
-import { DataGrid, DataGridContainer, dataGridFeatures, type DataGridFeatures } from "@/components/reui/data-grid/data-grid";
-import { DataGridScrollArea } from "@/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
-import { Frame, FramePanel } from "@/components/reui/frame";
 import { Button } from "@/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import { Skeleton } from "@/components/ui/skeleton";
 import { BookingFilters } from "./BookingFilters";
 import { formatHostClock, formatHostDay, formatHostTime } from "./format";
+import { exportBookings } from "@/functions/bookings";
+import { dayKey } from "@/lib/date-format";
 import { bookingsListQuery } from "./queries";
 import { hasBookingFilters, type BookingsSearch } from "./search";
-import { StatusBadge, type BookingStatus } from "./status";
+import { StatusBadge } from "./status";
 
 type Row = {
   id: string;
@@ -31,9 +27,12 @@ type Row = {
   hostTimezone: string;
 };
 
-export function BookingsPage({ search }: { search: BookingsSearch }) {
+const PAGE_SIZE = 25;
+
+export function BookingsPage({ search, canExport = false }: { search: BookingsSearch; canExport?: boolean }) {
   const navigate = useNavigate({ from: "/admin/bookings/" });
   const list = useQuery(bookingsListQuery(search));
+  const filtered = hasBookingFilters(search);
 
   function update(next: Partial<BookingsSearch>) {
     void navigate({
@@ -51,132 +50,31 @@ export function BookingsPage({ search }: { search: BookingsSearch }) {
     });
   }
 
-  return (
-    <div className="flex min-w-0 flex-col gap-6">
-      <PageHeader title="Bookings" description="Every discovery call, upcoming first." />
-      <BookingFilters
-        search={search}
-        onSearch={(q) => update({ q: q || undefined })}
-        onStatus={(status) => update({ status })}
-        onRange={(range) => update(range)}
-      />
-      {list.isError ? (
-        <Alert variant="destructive">
-          <AlertTitle>Bookings didn't load</AlertTitle>
-          <AlertDescription>Check your connection and try again.</AlertDescription>
-          <Button type="button" size="sm" variant="outline" onClick={() => void list.refetch()}>
-            Retry
-          </Button>
-        </Alert>
-      ) : null}
-      {list.isPending ? <Skeleton className="h-48" /> : null}
-      {list.data ? (
-        <BookingResults
-          rows={list.data.rows}
-          total={list.data.total}
-          page={search.page}
-          filtered={hasBookingFilters(search)}
-          onPage={(page) => update({ page })}
-          onClear={() =>
-            void navigate({ search: { sort: "start_asc", page: 1 } })
-          }
-        />
-      ) : null}
-    </div>
-  );
-}
+  const openBooking = (row: Row) =>
+    void navigate({ to: "/admin/bookings/$bookingId", params: { bookingId: row.id } });
 
-function BookingResults({
-  rows,
-  total,
-  page,
-  filtered,
-  onPage,
-  onClear,
-}: {
-  rows: Row[];
-  total: number;
-  page: number;
-  filtered: boolean;
-  onPage: (page: number) => void;
-  onClear: () => void;
-}) {
-  if (rows.length === 0) {
-    return filtered ? (
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>Nothing matches</EmptyTitle>
-          <EmptyDescription>Try a different status, date or search.</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button type="button" size="sm" onClick={onClear}>
-            Clear filters
-          </Button>
-        </EmptyContent>
-      </Empty>
-    ) : (
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>No bookings yet</EmptyTitle>
-          <EmptyDescription>Share the booking page when you're ready for discovery calls.</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => {
-              void navigator.clipboard.writeText(`${window.location.origin}/book`).then(() => {
-                toast.success("Booking link copied");
-              });
-            }}
-          >
-            Copy booking link
-          </Button>
-        </EmptyContent>
-      </Empty>
-    );
-  }
-
-  const pages = Math.max(1, Math.ceil(total / 25));
-  return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <BookingGrid rows={rows} />
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground tabular-nums">
-          {total} {total === 1 ? "booking" : "bookings"}
-        </p>
-        <div className="flex items-center gap-2">
-          <Button type="button" size="sm" variant="outline" disabled={page <= 1} onClick={() => onPage(page - 1)}>
-            Previous
-          </Button>
-          <Button type="button" size="sm" variant="outline" disabled={page >= pages} onClick={() => onPage(page + 1)}>
-            Next
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function BookingGrid({ rows }: { rows: Row[] }) {
-  const navigate = useNavigate();
-  const columns = useMemo<ColumnDef<DataGridFeatures, Row>[]>(
+  const columns = useMemo<AdminColumn<Row>[]>(
     () => [
       {
         accessorKey: "startAt",
         header: "Time",
         size: 112,
         cell: ({ row }) => (
-          <span className="flex flex-col" title={formatHostTime(row.original.startAt, row.original.hostTimezone)}>
+          <span
+            className="flex flex-col"
+            title={formatHostTime(row.original.startAt, row.original.hostTimezone)}
+          >
             <span>{formatHostDay(row.original.startAt, row.original.hostTimezone)}</span>
-            <span className="text-xs text-muted-foreground">{formatHostClock(row.original.startAt, row.original.hostTimezone)}</span>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {formatHostClock(row.original.startAt, row.original.hostTimezone)}
+            </span>
           </span>
         ),
       },
       {
         id: "attendee",
         header: "Attendee",
-        size: 140,
+        size: 160,
         cell: ({ row }) => (
           <span className="flex min-w-0 flex-col">
             <Link
@@ -196,7 +94,9 @@ function BookingGrid({ rows }: { rows: Row[] }) {
         accessorKey: "reference",
         header: "Reference",
         size: 112,
-        cell: ({ row }) => <span className="whitespace-nowrap">{row.original.reference}</span>,
+        cell: ({ row }) => (
+          <span className="whitespace-nowrap tabular-nums">{row.original.reference}</span>
+        ),
       },
       {
         accessorKey: "status",
@@ -207,29 +107,125 @@ function BookingGrid({ rows }: { rows: Row[] }) {
     ],
     [],
   );
-  const table = useTable({
-    features: dataGridFeatures,
-    columns,
-    data: rows,
-    getRowId: (row: Row) => row.id,
-  });
+
   return (
-    <Frame spacing="sm">
-      <FramePanel className="p-0">
-        <DataGrid
-          table={table}
-          recordCount={rows.length}
-          emptyMessage="No bookings yet."
-          tableLayout={{ dense: true, headerBackground: true }}
-          onRowClick={(row) => void navigate({ to: "/admin/bookings/$bookingId", params: { bookingId: row.id } })}
-        >
-          <DataGridContainer>
-            <DataGridScrollArea>
-              <DataGridTable />
-            </DataGridScrollArea>
-          </DataGridContainer>
-        </DataGrid>
-      </FramePanel>
-    </Frame>
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader
+        title="Bookings"
+        description="Every discovery call, upcoming first."
+        actions={
+          canExport ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                void exportBookings({
+                  data: {
+                    ...(search.q ? { q: search.q } : {}),
+                    ...(search.status ? { status: [search.status] } : {}),
+                    ...(search.from ? { from: search.from } : {}),
+                    ...(search.to ? { to: search.to } : {}),
+                    ...(search.sort ? { sort: search.sort } : {}),
+                  },
+                }).then((result) => {
+                  const file = new Blob([result.csv], { type: "text/csv;charset=utf-8" });
+                  const url = URL.createObjectURL(file);
+                  const link = document.createElement("a");
+                  link.href = url;
+                  link.download = `bookings-${dayKey(new Date(), result.hostTimezone)}.csv`;
+                  link.click();
+                  URL.revokeObjectURL(url);
+                  toast.success(result.truncated ? `Exported the first ${result.count} bookings` : `Exported ${result.count} bookings`);
+                });
+              }}
+            >
+              Export CSV
+            </Button>
+          ) : null
+        }
+      />
+      <BookingFilters
+        search={search}
+        onSearch={(q) => update({ q: q || undefined })}
+        onStatus={(status) => update({ status })}
+        onRange={(range) => update(range)}
+      />
+      {list.isError && !list.data ? (
+        <LoadError
+          title="Bookings didn't load"
+          onRetry={() => void list.refetch()}
+          retrying={list.isFetching}
+        />
+      ) : (
+        <AdminTable
+          label="Bookings"
+          noun={{ one: "booking", other: "bookings" }}
+          columns={columns}
+          rows={list.data?.rows}
+          getRowId={(row) => row.id}
+          onRowClick={openBooking}
+          refreshing={list.isPlaceholderData}
+          pagination={
+            list.data
+              ? {
+                  page: search.page,
+                  pageSize: PAGE_SIZE,
+                  total: list.data.total,
+                  onPage: (page) => update({ page }),
+                }
+              : undefined
+          }
+          mobileRow={(row) => (
+            <>
+              <span className="flex min-w-0 items-center justify-between gap-2">
+                <span className="truncate font-medium">{row.attendeeName}</span>
+                <StatusBadge status={row.status} />
+              </span>
+              <span className="truncate text-xs text-muted-foreground tabular-nums">
+                {formatHostTime(row.startAt, row.hostTimezone)}
+                {row.company ? ` · ${row.company}` : ""}
+              </span>
+            </>
+          )}
+          empty={
+            filtered ? (
+              <EmptyState
+                title="Nothing matches"
+                description="Try a different status, date or search."
+                action={
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => void navigate({ search: { sort: "start_asc", page: 1 } })}
+                  >
+                    Clear filters
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState
+                title="No bookings yet"
+                description="Share the booking page when you're ready for discovery calls."
+                action={
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      void navigator.clipboard
+                        .writeText(`${window.location.origin}/book`)
+                        .then(() => toast.success("Booking link copied"))
+                        .catch(() => toast.error("Couldn't copy. The link is /book on your site."));
+                    }}
+                  >
+                    Copy booking link
+                  </Button>
+                }
+              />
+            )
+          }
+        />
+      )}
+    </div>
   );
 }
