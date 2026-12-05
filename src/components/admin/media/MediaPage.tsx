@@ -1,16 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import { MoreHorizontalIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/admin/PageHeader";
+import { AdminTable } from "@/components/admin/kit/AdminTable";
+import { EmptyState, LoadError } from "@/components/admin/kit/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { Badge } from "@/components/reui/badge";
-import { DataGrid, DataGridContainer, dataGridFeatures, type DataGridFeatures } from "@/components/reui/data-grid/data-grid";
-import { DataGridScrollArea } from "@/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
-import { Frame, FramePanel } from "@/components/reui/frame";
+import { type DataGridFeatures } from "@/components/reui/data-grid/data-grid";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,7 +34,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -43,6 +41,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import type { AdminUser } from "@/functions/admin-context";
 import { deleteMediaAsset, updateMediaAsset, type MediaAsset } from "@/functions/media";
 import { sizedImage } from "@/lib/image-url";
+import { formatDay } from "@/lib/date-format";
 import { formatBytes } from "./format";
 import { mediaListQuery, mediaStatusQuery } from "./queries";
 import { UploadDialog } from "./UploadDialog";
@@ -87,13 +86,7 @@ export function MediaPage({ admin }: { admin: AdminUser }) {
         </Alert>
       ) : null}
       {list.isError ? (
-        <Alert variant="destructive">
-          <AlertTitle>The library didn't load</AlertTitle>
-          <AlertDescription>Check your connection and try again.</AlertDescription>
-          <Button type="button" size="sm" variant="outline" onClick={() => void list.refetch()}>
-            Retry
-          </Button>
-        </Alert>
+        <LoadError title="The library didn't load" onRetry={() => void list.refetch()} retrying={list.isRefetching} />
       ) : null}
       {list.isPending ? (
         <Skeleton className="h-48" />
@@ -154,7 +147,13 @@ function MediaGrid({
         id: "preview",
         header: "Preview",
         cell: ({ row }) => (
-          <img src={sizedImage(row.original.url, 480)} alt={row.original.alt} width={40} height={40} className="size-10 object-cover" />
+          <img
+            src={sizedImage(row.original.url, 480)}
+            alt={row.original.alt}
+            width={40}
+            height={40}
+            className="size-10 object-cover"
+          />
         ),
       },
       {
@@ -172,15 +171,21 @@ function MediaGrid({
         id: "dimensions",
         header: "Dimensions",
         cell: ({ row }) =>
-          row.original.width && row.original.height ? `${row.original.width}×${row.original.height}` : "—",
+          row.original.width && row.original.height
+            ? `${row.original.width}×${row.original.height}`
+            : "—",
       },
       {
         id: "used",
         header: "Used on",
         cell: ({ row }) => (
           <span className="flex flex-wrap gap-1">
-            {row.original.usedIn.includes("live") ? <Badge variant="success-light">Live</Badge> : null}
-            {row.original.usedIn.includes("draft") ? <Badge variant="info-light">Draft</Badge> : null}
+            {row.original.usedIn.includes("live") ? (
+              <Badge variant="success-light">Live</Badge>
+            ) : null}
+            {row.original.usedIn.includes("draft") ? (
+              <Badge variant="info-light">Draft</Badge>
+            ) : null}
             {row.original.usedIn.length === 0 ? "—" : null}
           </span>
         ),
@@ -188,8 +193,8 @@ function MediaGrid({
       {
         accessorKey: "createdAt",
         header: "Uploaded",
-        cell: ({ row }) =>
-          new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(row.original.createdAt)),
+        // Same text on server and browser (see @/lib/date-format).
+        cell: ({ row }) => formatDay(row.original.createdAt, "UTC", { weekday: false, year: true }),
       },
       {
         id: "actions",
@@ -238,44 +243,34 @@ function MediaGrid({
     [canDelete, canEdit],
   );
 
-  const table = useTable({
-    features: dataGridFeatures,
-    columns,
-    data: rows,
-    getRowId: (row: MediaAsset) => row.id,
-  });
-
-  if (rows.length === 0) {
-    return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>No images yet</EmptyTitle>
-          <EmptyDescription>Upload a JPEG, PNG, WebP or AVIF to use on the site.</EmptyDescription>
-        </EmptyHeader>
-        {onUpload ? (
-          <EmptyContent>
-            <Button type="button" size="sm" onClick={onUpload}>
-              Upload image
-            </Button>
-          </EmptyContent>
-        ) : null}
-      </Empty>
-    );
-  }
-
   return (
     <>
-      <Frame>
-        <FramePanel className="p-0">
-          <DataGrid table={table} recordCount={rows.length} emptyMessage="No images yet." tableLayout={{ dense: true, headerBackground: true }}>
-            <DataGridContainer>
-              <DataGridScrollArea>
-                <DataGridTable />
-              </DataGridScrollArea>
-            </DataGridContainer>
-          </DataGrid>
-        </FramePanel>
-      </Frame>
+      <AdminTable
+        columns={columns}
+        rows={rows}
+        getRowId={(row) => row.id}
+        label="Images"
+        noun={{ one: "image", other: "images" }}
+        mobileRow={(row) => (
+          <>
+            <span className="truncate font-medium">{row.alt || "No alt text"}</span>
+            <span className="truncate text-xs text-muted-foreground">{formatBytes(row.bytes)}</span>
+          </>
+        )}
+        empty={
+          <EmptyState
+            title="No images yet"
+            description="Upload a JPEG, PNG, WebP or AVIF to use on the site."
+            action={
+              onUpload ? (
+                <Button type="button" size="sm" onClick={onUpload}>
+                  Upload image
+                </Button>
+              ) : undefined
+            }
+          />
+        }
+      />
       <Dialog open={altRow !== null} onOpenChange={() => setAltRow(null)}>
         <DialogContent>
           <DialogHeader>
@@ -283,10 +278,19 @@ function MediaGrid({
           </DialogHeader>
           <Field>
             <FieldLabel htmlFor="edit-alt">Alt text</FieldLabel>
-            <Input id="edit-alt" value={alt} maxLength={200} onChange={(event) => setAlt(event.target.value)} />
+            <Input
+              id="edit-alt"
+              value={alt}
+              maxLength={200}
+              onChange={(event) => setAlt(event.target.value)}
+            />
           </Field>
           <DialogFooter>
-            <Button type="button" onClick={() => update.mutate()} disabled={alt.trim().length < 1 || update.isPending}>
+            <Button
+              type="button"
+              onClick={() => update.mutate()}
+              disabled={alt.trim().length < 1 || update.isPending}
+            >
               Save
             </Button>
           </DialogFooter>
@@ -296,7 +300,9 @@ function MediaGrid({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this image?</AlertDialogTitle>
-            <AlertDialogDescription>It will be removed from the library. Pages that don't use it are unaffected.</AlertDialogDescription>
+            <AlertDialogDescription>
+              It will be removed from the library. Pages that don't use it are unaffected.
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>

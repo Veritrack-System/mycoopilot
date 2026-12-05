@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { EmptyState } from "@/components/admin/kit/states";
 import type { MediaAsset } from "@/functions/media";
 import { sizedImage } from "@/lib/image-url";
 import { mediaListQuery } from "./queries";
@@ -40,17 +40,15 @@ export function MediaPicker({
             <DialogDescription>Used for the founder portrait.</DialogDescription>
           </DialogHeader>
           {rows.length === 0 ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle>No images yet</EmptyTitle>
-                <EmptyDescription>Upload one, then choose it here.</EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent>
+            <EmptyState
+              title="No images yet"
+              description="Upload one, then choose it here."
+              action={
                 <Button type="button" size="sm" onClick={() => setUploadOpen(true)}>
                   Upload new
                 </Button>
-              </EmptyContent>
-            </Empty>
+              }
+            />
           ) : (
             <ul className="flex min-h-0 flex-col gap-2 overflow-auto">
               {rows.map((row) => (
