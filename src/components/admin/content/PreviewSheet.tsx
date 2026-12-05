@@ -1,7 +1,7 @@
 import { ExternalLinkIcon, RotateCwIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
+import { LoadError } from "@/components/admin/kit/states";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -135,13 +135,7 @@ export function PreviewButton({
               </div>
             </div>
             {failed && !html ? (
-              <Alert variant="destructive">
-                <AlertTitle>Preview didn't load</AlertTitle>
-                <AlertDescription>Check your connection and try again.</AlertDescription>
-                <Button type="button" size="sm" variant="outline" onClick={refresh}>
-                  Retry
-                </Button>
-              </Alert>
+              <LoadError title="Preview didn't load" onRetry={refresh} retrying={refreshing} />
             ) : (
               <PreviewFrame html={html} designWidth={isMobile ? null : DEVICE_WIDTH[shown]} />
             )}

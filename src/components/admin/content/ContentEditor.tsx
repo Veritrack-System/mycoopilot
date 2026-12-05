@@ -2,9 +2,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useSyncExternalStore } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 
-import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/reui/alert";
+import { EmptyState, LoadError } from "@/components/admin/kit/states";
+import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { Button } from "@/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { contentIssues } from "@/content/issues";
 import type { HomeSnapshot } from "@/content/schema";
@@ -46,15 +46,7 @@ export function ContentEditor({
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title="Website" description="Edit the homepage, then send it for approval." />
-        <Alert variant="destructive">
-          <AlertTitle>Content didn't load</AlertTitle>
-          <AlertDescription>Check your connection and try again.</AlertDescription>
-          <AlertAction>
-            <Button type="button" size="sm" variant="outline" onClick={() => void query.refetch()}>
-              Retry
-            </Button>
-          </AlertAction>
-        </Alert>
+        <LoadError title="Content didn't load" onRetry={() => void query.refetch()} retrying={query.isRefetching} />
       </div>
     );
   }
@@ -102,25 +94,21 @@ function EmptyEditor({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Website" description="Edit the homepage, then send it for approval." />
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>
-            {liveVersion ? `The live page is version ${liveVersion}.` : "Nothing is live yet."}
-          </EmptyTitle>
-          <EmptyDescription>
-            {canEdit
-              ? "Start a draft to make changes. Nothing changes on the site until it's published."
-              : "Someone with edit access can start a draft. Nothing changes on the site until it's published."}
-          </EmptyDescription>
-        </EmptyHeader>
-        {canEdit ? (
-          <EmptyContent>
+      <EmptyState
+        title={liveVersion ? `The live page is version ${liveVersion}.` : "Nothing is live yet."}
+        description={
+          canEdit
+            ? "Start a draft to make changes. Nothing changes on the site until it's published."
+            : "Someone with edit access can start a draft. Nothing changes on the site until it's published."
+        }
+        action={
+          canEdit ? (
             <Button type="button" onClick={() => void onStart()}>
               Edit content
             </Button>
-          </EmptyContent>
-        ) : null}
-      </Empty>
+          ) : undefined
+        }
+      />
     </div>
   );
 }
@@ -180,15 +168,7 @@ function DraftEditor({
             }
           />
           {autosave.state.kind === "conflict" ? (
-            <Alert variant="destructive">
-              <AlertTitle>Someone else saved changes to this draft.</AlertTitle>
-              <AlertDescription>{autosave.state.message}</AlertDescription>
-              <AlertAction>
-                <Button type="button" size="sm" variant="outline" onClick={() => autosave.reload()}>
-                  Reload
-                </Button>
-              </AlertAction>
-            </Alert>
+            <LoadError title="Someone else saved changes to this draft." description={autosave.state.message} onRetry={() => autosave.reload()} />
           ) : null}
           {reviewNote ? (
             <Alert variant="warning">
