@@ -89,6 +89,24 @@ export const addBookingNote = createServerFn({ method: "POST" })
     return add(context.actor, data);
   });
 
+export const exportBookings = createServerFn({ method: "GET" })
+  .middleware([requireActor])
+  .validator((input: unknown) =>
+    z
+      .object({
+        status: z.array(z.enum(BOOKING_STATUSES)).optional(),
+        from: day.optional(),
+        to: day.optional(),
+        q: z.string().max(100).optional(),
+        sort: z.enum(["start_asc", "start_desc"]).optional(),
+      })
+      .parse(input ?? {}),
+  )
+  .handler(async ({ context, data }) => {
+    const { exportBookings: download } = await import("@/server/modules/admin-ops/bookings");
+    return download(context.actor, data);
+  });
+
 export const resolveNeedsReview = createServerFn({ method: "POST" })
   .middleware([requireActor])
   .validator((input: unknown) =>
