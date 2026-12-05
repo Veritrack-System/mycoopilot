@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { BookingDetail } from "@/components/admin/bookings/BookingDetail";
 import { bookingDetailQuery } from "@/components/admin/bookings/queries";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { RequirePermission } from "@/components/admin/kit/RequirePermission";
 
 export const Route = createFileRoute("/admin/_app/bookings/$bookingId")({
   loader: async ({ context, params }) => {
@@ -15,15 +15,9 @@ export const Route = createFileRoute("/admin/_app/bookings/$bookingId")({
 function BookingDetailRoute() {
   const { session } = Route.useRouteContext();
   const { bookingId } = Route.useParams();
-  if (session.status !== "ok" || !session.admin.permissions.includes("bookings.read")) {
-    return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>You don't have access to bookings</EmptyTitle>
-          <EmptyDescription>Ask the owner to grant bookings.read if you need this booking.</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
-  }
-  return <BookingDetail id={bookingId} />;
+  return (
+    <RequirePermission session={session} permission="bookings.read" area="bookings">
+      {() => <BookingDetail id={bookingId} />}
+    </RequirePermission>
+  );
 }
