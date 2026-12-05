@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { AvailabilityPage } from "@/components/admin/availability/AvailabilityPage";
 import { availabilityQuery } from "@/components/admin/availability/queries";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { RequirePermission } from "@/components/admin/kit/RequirePermission";
 
 export const Route = createFileRoute("/admin/_app/availability")({
   loader: async ({ context }) => {
@@ -14,15 +14,9 @@ export const Route = createFileRoute("/admin/_app/availability")({
 
 function AvailabilityRoute() {
   const { session } = Route.useRouteContext();
-  if (session.status !== "ok" || !session.admin.permissions.includes("availability.manage")) {
-    return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>You don't have access to availability</EmptyTitle>
-          <EmptyDescription>Ask the owner to grant availability.manage if you need these hours.</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
-  }
-  return <AvailabilityPage />;
+  return (
+    <RequirePermission session={session} permission="availability.manage" area="availability">
+      {() => <AvailabilityPage />}
+    </RequirePermission>
+  );
 }
