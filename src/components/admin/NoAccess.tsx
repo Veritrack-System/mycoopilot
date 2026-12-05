@@ -1,8 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 
+import { EmptyState } from "@/components/admin/kit/states";
 import { Button } from "@/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { authClient } from "@/lib/auth-client";
 
 export function NoAccess({ email }: { email: string }) {
@@ -10,14 +10,10 @@ export function NoAccess({ email }: { email: string }) {
   const queryClient = useQueryClient();
   return (
     <main className="flex min-h-svh items-center justify-center p-4">
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>No access</EmptyTitle>
-          <EmptyDescription>
-            {email ? `${email} isn't a member of this workspace.` : "This account isn't a member of this workspace."}
-          </EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
+      <EmptyState
+        title="No access"
+        description={email ? `${email} isn't a member of this workspace.` : "This account isn't a member of this workspace."}
+        action={
           <Button
             type="button"
             variant="outline"
@@ -29,8 +25,8 @@ export function NoAccess({ email }: { email: string }) {
           >
             Sign out
           </Button>
-        </EmptyContent>
-      </Empty>
+        }
+      />
     </main>
   );
 }
