@@ -3,17 +3,11 @@ import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/admin/PageHeader";
+import { ConfirmAction } from "@/components/admin/kit/ConfirmAction";
+import { EmptyState, LoadError } from "@/components/admin/kit/states";
+import { SettingsSection } from "@/components/admin/kit/SettingsSection";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
-import { Frame, FrameFooter, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { deleteOverride, updateEventType, updateWeeklyHours, upsertOverride } from "@/functions/availability";
+import { dayKey } from "@/lib/date-format";
 import { formatHostTime } from "../bookings/format";
 import { availabilityQuery, previewQuery } from "./queries";
 
@@ -92,13 +87,7 @@ export function AvailabilityPage() {
   }
   if (query.isError || !data) {
     return (
-      <Alert variant="destructive">
-        <AlertTitle>Availability didn't load</AlertTitle>
-        <AlertDescription>Check your connection and try again.</AlertDescription>
-        <Button type="button" size="sm" variant="outline" onClick={() => void query.refetch()}>
-          Retry
-        </Button>
-      </Alert>
+      <LoadError title="Availability didn't load" onRetry={() => void query.refetch()} retrying={query.isRefetching} />
     );
   }
 
@@ -118,11 +107,23 @@ export function AvailabilityPage() {
         </Alert>
       ) : null}
 
-      <Frame spacing="sm">
-        <FrameHeader>
-          <FrameTitle>Weekly hours</FrameTitle>
-        </FrameHeader>
-        <FramePanel className="flex flex-col gap-4">
+      <SettingsSection
+        title="Weekly hours"
+        description="When discovery calls can be booked."
+        dirty={rules !== null || timezone !== null}
+        saving={busy}
+        note="Saving hours does not move or cancel existing bookings."
+        onReset={() => {
+          setRules(null);
+          setTimezone(null);
+        }}
+        onSave={() =>
+          void step(async () => {
+            await updateWeeklyHours({ data: { scheduleId: data.schedule.id, timezone: zone, rules: currentRules } });
+            toast.success("Weekly hours saved");
+          })
+        }
+      >
           <Field>
             <FieldLabel htmlFor="host-zone">Timezone</FieldLabel>
             <Input id="host-zone" value={zone} onChange={(event) => setTimezone(event.target.value)} />
@@ -184,32 +185,32 @@ export function AvailabilityPage() {
               </div>
             );
           })}
-        </FramePanel>
-        <FrameFooter className="flex flex-col items-start gap-2">
-          <Button
-            type="button"
-            size="sm"
-            disabled={busy}
-            onClick={() =>
-              void step(async () => {
-                await updateWeeklyHours({ data: { scheduleId: data.schedule.id, timezone: zone, rules: currentRules } });
-                toast.success("Weekly hours saved");
-              })
-            }
-          >
-            Save hours
-          </Button>
-          <p className="text-xs text-muted-foreground">Saving hours does not move or cancel existing bookings.</p>
-        </FrameFooter>
-      </Frame>
+      </SettingsSection>
 
-      <Frame spacing="sm">
-        <FrameHeader>
-          <FrameTitle>Days off and special hours</FrameTitle>
-        </FrameHeader>
-        <FramePanel className="flex flex-col gap-3">
+      <SettingsSection
+        title="Days off and special hours"
+        description="Closed days and one-off hours."
+        dirty={false}
+        saving={busy}
+        note="Existing bookings stay put."
+        onReset={() => {}}
+        onSave={() => {}}
+        action={
+          <Button type="button" size="sm" variant="outline" onClick={() => setAddOpen(true)}>
+            Add date
+          </Button>
+        }
+      >
           {data.overrides.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No days off yet.</p>
+            <EmptyState
+              title="No days off yet"
+              description="Add a date to close it or set special hours."
+              action={
+                <Button type="button" size="sm" onClick={() => setAddOpen(true)}>
+                  Add date
+                </Button>
+              }
+            />
           ) : (
             data.overrides.map((override) => (
               <div key={override.id} className="flex flex-wrap items-center justify-between gap-2">
@@ -223,17 +224,23 @@ export function AvailabilityPage() {
               </div>
             ))
           )}
-          <Button type="button" size="sm" variant="outline" onClick={() => setAddOpen(true)}>
-            Add date
-          </Button>
-        </FramePanel>
-      </Frame>
+      </SettingsSection>
 
-      <Frame spacing="sm">
-        <FrameHeader>
-          <FrameTitle>Discovery call</FrameTitle>
-        </FrameHeader>
-        <FramePanel className="flex flex-col gap-4">
+      <SettingsSection
+        title="Discovery call"
+        description="Length, notice and how the public page offers times."
+        dirty={eventDraft !== null}
+        saving={busy}
+        readOnly={!data.canEditEventType}
+        note="Saving settings does not move or cancel existing bookings."
+        onReset={() => setEventDraft(null)}
+        onSave={() =>
+          void step(async () => {
+            await updateEventType({ data: { id: data.eventType.id, ...event } });
+            toast.success("Discovery call saved");
+          })
+        }
+      >
           <Field>
             <FieldLabel htmlFor="event-title">Title</FieldLabel>
             <Input id="event-title" value={event.title} disabled={!data.canEditEventType} onChange={(input) => setEventDraft({ ...event, title: input.target.value })} />
@@ -292,24 +299,7 @@ export function AvailabilityPage() {
               }
             />
           </Field>
-        </FramePanel>
-        <FrameFooter className="flex flex-col items-start gap-2">
-          <Button
-            type="button"
-            size="sm"
-            disabled={busy || !data.canEditEventType}
-            onClick={() =>
-              void step(async () => {
-                await updateEventType({ data: { id: data.eventType.id, ...event } });
-                toast.success("Discovery call saved");
-              })
-            }
-          >
-            Save discovery call
-          </Button>
-          <p className="text-xs text-muted-foreground">Saving settings does not move or cancel existing bookings.</p>
-        </FrameFooter>
-      </Frame>
+      </SettingsSection>
 
       <Frame spacing="sm">
         <FrameHeader>
@@ -318,17 +308,24 @@ export function AvailabilityPage() {
         <FramePanel>
           {preview.isPending ? <Skeleton className="h-24" /> : null}
           {preview.isError ? (
-            <Alert variant="destructive">
-              <AlertTitle>Preview didn't load</AlertTitle>
-              <AlertDescription>The saved hours are unchanged.</AlertDescription>
-              <Button type="button" size="sm" variant="outline" onClick={() => void preview.refetch()}>
-                Retry
-              </Button>
-            </Alert>
+            <LoadError
+              title="Preview didn't load"
+              description="The saved hours are unchanged."
+              onRetry={() => void preview.refetch()}
+              retrying={preview.isRefetching}
+            />
           ) : null}
           {preview.data ? (
             preview.data.days.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No open times in the next 7 days.</p>
+              <EmptyState
+                title="No open times in the next 7 days"
+                description="Adjust the weekly hours if this week should have calls."
+                action={
+                  <Button type="button" size="sm" variant="outline" onClick={() => void preview.refetch()}>
+                    Refresh
+                  </Button>
+                }
+              />
             ) : (
               <div className="flex flex-col gap-3">
                 {preview.data.days.map((day) => (
@@ -361,32 +358,23 @@ export function AvailabilityPage() {
           })
         }
       />
-      <AlertDialog open={removeId !== null} onOpenChange={(open) => !open && setRemoveId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove this date?</AlertDialogTitle>
-            <AlertDialogDescription>The weekly hours apply again. Existing bookings stay put.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Keep it</AlertDialogCancel>
-            <Button
-              type="button"
-              size="sm"
-              disabled={busy || !removeId}
-              onClick={() =>
-                void step(async () => {
-                  if (!removeId) return;
-                  await deleteOverride({ data: { id: removeId } });
-                  setRemoveId(null);
-                  toast.success("Date removed");
-                })
-              }
-            >
-              Delete
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmAction
+        open={removeId !== null}
+        onOpenChange={(open) => {
+          if (!open) setRemoveId(null);
+        }}
+        title="Remove this date?"
+        description="The weekly hours apply again. Existing bookings stay put."
+        confirmLabel="Delete"
+        destructive
+        onConfirm={async () => {
+          if (!removeId) return false;
+          await deleteOverride({ data: { id: removeId } });
+          toast.success("Date removed");
+          await queryClient.invalidateQueries({ queryKey: ["admin", "availability"] });
+          return true;
+        }}
+      />
     </div>
   );
 }
@@ -456,7 +444,7 @@ function replaceWindow(
 }
 
 function weekRange(timeZone: string) {
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const today = dayKey(new Date(), timeZone);
   return { from: today, to: shiftDay(today, 6) };
 }
 
