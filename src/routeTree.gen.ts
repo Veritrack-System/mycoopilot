@@ -19,11 +19,17 @@ import { Route as ApiCollectRouteImport } from './routes/api/collect'
 import { Route as BookIndexRouteImport } from './routes/book/index'
 import { Route as AdminAppIndexRouteImport } from './routes/admin/_app/index'
 import { Route as AdminAppAnalyticsRouteImport } from './routes/admin/_app/analytics'
+import { Route as AdminAppAuditRouteImport } from './routes/admin/_app/audit'
 import { Route as AdminAppAvailabilityRouteImport } from './routes/admin/_app/availability'
 import { Route as AdminAppBookingsRouteImport } from './routes/admin/_app/bookings'
+import { Route as AdminAppContactsRouteImport } from './routes/admin/_app/contacts'
 import { Route as AdminAppContentRouteImport } from './routes/admin/_app/content'
+import { Route as AdminAppIntegrationsRouteImport } from './routes/admin/_app/integrations'
 import { Route as AdminAppMediaRouteImport } from './routes/admin/_app/media'
 import { Route as AdminAppOverviewRouteImport } from './routes/admin/_app/overview'
+import { Route as AdminAppRolesRouteImport } from './routes/admin/_app/roles'
+import { Route as AdminAppSettingsRouteImport } from './routes/admin/_app/settings'
+import { Route as AdminAppTeamRouteImport } from './routes/admin/_app/team'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiBookingManageRouteImport } from './routes/api/booking.manage'
 import { Route as ApiBookingSlotsRouteImport } from './routes/api/booking.slots'
@@ -31,6 +37,10 @@ import { Route as BookManageTokenRouteImport } from './routes/book/manage.$token
 import { Route as PreviewHomeRevisionIdRouteImport } from './routes/preview.home.$revisionId'
 import { Route as AdminAppBookingsIndexRouteImport } from './routes/admin/_app/bookings.index'
 import { Route as AdminAppBookingsBookingIdRouteImport } from './routes/admin/_app/bookings.$bookingId'
+import { Route as AdminAppContactsIndexRouteImport } from './routes/admin/_app/contacts.index'
+import { Route as AdminAppContactsContactIdRouteImport } from './routes/admin/_app/contacts.$contactId'
+import { Route as AdminAppRolesIndexRouteImport } from './routes/admin/_app/roles.index'
+import { Route as AdminAppRolesRoleIdRouteImport } from './routes/admin/_app/roles.$roleId'
 import { Route as ApiIntegrationsGoogleCallbackRouteImport } from './routes/api/integrations/google.callback'
 import { Route as ApiIntegrationsGoogleStartRouteImport } from './routes/api/integrations/google.start'
 import { Route as ApiInternalJobsTickRouteImport } from './routes/api/internal/jobs/tick'
@@ -84,6 +94,11 @@ const AdminAppAnalyticsRoute = AdminAppAnalyticsRouteImport.update({
   path: '/analytics',
   getParentRoute: () => AdminAppRouteRoute,
 } as any)
+const AdminAppAuditRoute = AdminAppAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => AdminAppRouteRoute,
+} as any)
 const AdminAppAvailabilityRoute = AdminAppAvailabilityRouteImport.update({
   id: '/availability',
   path: '/availability',
@@ -94,9 +109,19 @@ const AdminAppBookingsRoute = AdminAppBookingsRouteImport.update({
   path: '/bookings',
   getParentRoute: () => AdminAppRouteRoute,
 } as any)
+const AdminAppContactsRoute = AdminAppContactsRouteImport.update({
+  id: '/contacts',
+  path: '/contacts',
+  getParentRoute: () => AdminAppRouteRoute,
+} as any)
 const AdminAppContentRoute = AdminAppContentRouteImport.update({
   id: '/content',
   path: '/content',
+  getParentRoute: () => AdminAppRouteRoute,
+} as any)
+const AdminAppIntegrationsRoute = AdminAppIntegrationsRouteImport.update({
+  id: '/integrations',
+  path: '/integrations',
   getParentRoute: () => AdminAppRouteRoute,
 } as any)
 const AdminAppMediaRoute = AdminAppMediaRouteImport.update({
@@ -107,6 +132,21 @@ const AdminAppMediaRoute = AdminAppMediaRouteImport.update({
 const AdminAppOverviewRoute = AdminAppOverviewRouteImport.update({
   id: '/overview',
   path: '/overview',
+  getParentRoute: () => AdminAppRouteRoute,
+} as any)
+const AdminAppRolesRoute = AdminAppRolesRouteImport.update({
+  id: '/roles',
+  path: '/roles',
+  getParentRoute: () => AdminAppRouteRoute,
+} as any)
+const AdminAppSettingsRoute = AdminAppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AdminAppRouteRoute,
+} as any)
+const AdminAppTeamRoute = AdminAppTeamRouteImport.update({
+  id: '/team',
+  path: '/team',
   getParentRoute: () => AdminAppRouteRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -145,6 +185,27 @@ const AdminAppBookingsBookingIdRoute =
     path: '/$bookingId',
     getParentRoute: () => AdminAppBookingsRoute,
   } as any)
+const AdminAppContactsIndexRoute = AdminAppContactsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminAppContactsRoute,
+} as any)
+const AdminAppContactsContactIdRoute =
+  AdminAppContactsContactIdRouteImport.update({
+    id: '/$contactId',
+    path: '/$contactId',
+    getParentRoute: () => AdminAppContactsRoute,
+  } as any)
+const AdminAppRolesIndexRoute = AdminAppRolesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminAppRolesRoute,
+} as any)
+const AdminAppRolesRoleIdRoute = AdminAppRolesRoleIdRouteImport.update({
+  id: '/$roleId',
+  path: '/$roleId',
+  getParentRoute: () => AdminAppRolesRoute,
+} as any)
 const ApiIntegrationsGoogleCallbackRoute =
   ApiIntegrationsGoogleCallbackRouteImport.update({
     id: '/api/integrations/google/callback',
@@ -172,11 +233,17 @@ export interface FileRoutesByFullPath {
   '/api/collect': typeof ApiCollectRoute
   '/book/': typeof BookIndexRoute
   '/admin/analytics': typeof AdminAppAnalyticsRoute
+  '/admin/audit': typeof AdminAppAuditRoute
   '/admin/availability': typeof AdminAppAvailabilityRoute
   '/admin/bookings': typeof AdminAppBookingsRouteWithChildren
+  '/admin/contacts': typeof AdminAppContactsRouteWithChildren
   '/admin/content': typeof AdminAppContentRoute
+  '/admin/integrations': typeof AdminAppIntegrationsRoute
   '/admin/media': typeof AdminAppMediaRoute
   '/admin/overview': typeof AdminAppOverviewRoute
+  '/admin/roles': typeof AdminAppRolesRouteWithChildren
+  '/admin/settings': typeof AdminAppSettingsRoute
+  '/admin/team': typeof AdminAppTeamRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/booking/manage': typeof ApiBookingManageRoute
   '/api/booking/slots': typeof ApiBookingSlotsRoute
@@ -184,10 +251,14 @@ export interface FileRoutesByFullPath {
   '/preview/home/$revisionId': typeof PreviewHomeRevisionIdRoute
   '/admin/': typeof AdminAppIndexRoute
   '/admin/bookings/$bookingId': typeof AdminAppBookingsBookingIdRoute
+  '/admin/contacts/$contactId': typeof AdminAppContactsContactIdRoute
+  '/admin/roles/$roleId': typeof AdminAppRolesRoleIdRoute
   '/api/integrations/google/callback': typeof ApiIntegrationsGoogleCallbackRoute
   '/api/integrations/google/start': typeof ApiIntegrationsGoogleStartRoute
   '/api/internal/jobs/tick': typeof ApiInternalJobsTickRoute
   '/admin/bookings/': typeof AdminAppBookingsIndexRoute
+  '/admin/contacts/': typeof AdminAppContactsIndexRoute
+  '/admin/roles/': typeof AdminAppRolesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -198,20 +269,28 @@ export interface FileRoutesByTo {
   '/api/collect': typeof ApiCollectRoute
   '/book': typeof BookIndexRoute
   '/admin/analytics': typeof AdminAppAnalyticsRoute
+  '/admin/audit': typeof AdminAppAuditRoute
   '/admin/availability': typeof AdminAppAvailabilityRoute
   '/admin/content': typeof AdminAppContentRoute
+  '/admin/integrations': typeof AdminAppIntegrationsRoute
   '/admin/media': typeof AdminAppMediaRoute
   '/admin/overview': typeof AdminAppOverviewRoute
+  '/admin/settings': typeof AdminAppSettingsRoute
+  '/admin/team': typeof AdminAppTeamRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/booking/manage': typeof ApiBookingManageRoute
   '/api/booking/slots': typeof ApiBookingSlotsRoute
   '/book/manage/$token': typeof BookManageTokenRoute
   '/preview/home/$revisionId': typeof PreviewHomeRevisionIdRoute
   '/admin/bookings/$bookingId': typeof AdminAppBookingsBookingIdRoute
+  '/admin/contacts/$contactId': typeof AdminAppContactsContactIdRoute
+  '/admin/roles/$roleId': typeof AdminAppRolesRoleIdRoute
   '/api/integrations/google/callback': typeof ApiIntegrationsGoogleCallbackRoute
   '/api/integrations/google/start': typeof ApiIntegrationsGoogleStartRoute
   '/api/internal/jobs/tick': typeof ApiInternalJobsTickRoute
   '/admin/bookings': typeof AdminAppBookingsIndexRoute
+  '/admin/contacts': typeof AdminAppContactsIndexRoute
+  '/admin/roles': typeof AdminAppRolesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -224,11 +303,17 @@ export interface FileRoutesById {
   '/api/collect': typeof ApiCollectRoute
   '/book/': typeof BookIndexRoute
   '/admin/_app/analytics': typeof AdminAppAnalyticsRoute
+  '/admin/_app/audit': typeof AdminAppAuditRoute
   '/admin/_app/availability': typeof AdminAppAvailabilityRoute
   '/admin/_app/bookings': typeof AdminAppBookingsRouteWithChildren
+  '/admin/_app/contacts': typeof AdminAppContactsRouteWithChildren
   '/admin/_app/content': typeof AdminAppContentRoute
+  '/admin/_app/integrations': typeof AdminAppIntegrationsRoute
   '/admin/_app/media': typeof AdminAppMediaRoute
   '/admin/_app/overview': typeof AdminAppOverviewRoute
+  '/admin/_app/roles': typeof AdminAppRolesRouteWithChildren
+  '/admin/_app/settings': typeof AdminAppSettingsRoute
+  '/admin/_app/team': typeof AdminAppTeamRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/booking/manage': typeof ApiBookingManageRoute
   '/api/booking/slots': typeof ApiBookingSlotsRoute
@@ -236,10 +321,14 @@ export interface FileRoutesById {
   '/preview/home/$revisionId': typeof PreviewHomeRevisionIdRoute
   '/admin/_app/': typeof AdminAppIndexRoute
   '/admin/_app/bookings/$bookingId': typeof AdminAppBookingsBookingIdRoute
+  '/admin/_app/contacts/$contactId': typeof AdminAppContactsContactIdRoute
+  '/admin/_app/roles/$roleId': typeof AdminAppRolesRoleIdRoute
   '/api/integrations/google/callback': typeof ApiIntegrationsGoogleCallbackRoute
   '/api/integrations/google/start': typeof ApiIntegrationsGoogleStartRoute
   '/api/internal/jobs/tick': typeof ApiInternalJobsTickRoute
   '/admin/_app/bookings/': typeof AdminAppBookingsIndexRoute
+  '/admin/_app/contacts/': typeof AdminAppContactsIndexRoute
+  '/admin/_app/roles/': typeof AdminAppRolesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -252,11 +341,17 @@ export interface FileRouteTypes {
     | '/api/collect'
     | '/book/'
     | '/admin/analytics'
+    | '/admin/audit'
     | '/admin/availability'
     | '/admin/bookings'
+    | '/admin/contacts'
     | '/admin/content'
+    | '/admin/integrations'
     | '/admin/media'
     | '/admin/overview'
+    | '/admin/roles'
+    | '/admin/settings'
+    | '/admin/team'
     | '/api/auth/$'
     | '/api/booking/manage'
     | '/api/booking/slots'
@@ -264,10 +359,14 @@ export interface FileRouteTypes {
     | '/preview/home/$revisionId'
     | '/admin/'
     | '/admin/bookings/$bookingId'
+    | '/admin/contacts/$contactId'
+    | '/admin/roles/$roleId'
     | '/api/integrations/google/callback'
     | '/api/integrations/google/start'
     | '/api/internal/jobs/tick'
     | '/admin/bookings/'
+    | '/admin/contacts/'
+    | '/admin/roles/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -278,20 +377,28 @@ export interface FileRouteTypes {
     | '/api/collect'
     | '/book'
     | '/admin/analytics'
+    | '/admin/audit'
     | '/admin/availability'
     | '/admin/content'
+    | '/admin/integrations'
     | '/admin/media'
     | '/admin/overview'
+    | '/admin/settings'
+    | '/admin/team'
     | '/api/auth/$'
     | '/api/booking/manage'
     | '/api/booking/slots'
     | '/book/manage/$token'
     | '/preview/home/$revisionId'
     | '/admin/bookings/$bookingId'
+    | '/admin/contacts/$contactId'
+    | '/admin/roles/$roleId'
     | '/api/integrations/google/callback'
     | '/api/integrations/google/start'
     | '/api/internal/jobs/tick'
     | '/admin/bookings'
+    | '/admin/contacts'
+    | '/admin/roles'
   id:
     | '__root__'
     | '/'
@@ -303,11 +410,17 @@ export interface FileRouteTypes {
     | '/api/collect'
     | '/book/'
     | '/admin/_app/analytics'
+    | '/admin/_app/audit'
     | '/admin/_app/availability'
     | '/admin/_app/bookings'
+    | '/admin/_app/contacts'
     | '/admin/_app/content'
+    | '/admin/_app/integrations'
     | '/admin/_app/media'
     | '/admin/_app/overview'
+    | '/admin/_app/roles'
+    | '/admin/_app/settings'
+    | '/admin/_app/team'
     | '/api/auth/$'
     | '/api/booking/manage'
     | '/api/booking/slots'
@@ -315,10 +428,14 @@ export interface FileRouteTypes {
     | '/preview/home/$revisionId'
     | '/admin/_app/'
     | '/admin/_app/bookings/$bookingId'
+    | '/admin/_app/contacts/$contactId'
+    | '/admin/_app/roles/$roleId'
     | '/api/integrations/google/callback'
     | '/api/integrations/google/start'
     | '/api/internal/jobs/tick'
     | '/admin/_app/bookings/'
+    | '/admin/_app/contacts/'
+    | '/admin/_app/roles/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -408,6 +525,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAppAnalyticsRouteImport
       parentRoute: typeof AdminAppRouteRoute
     }
+    '/admin/_app/audit': {
+      id: '/admin/_app/audit'
+      path: '/audit'
+      fullPath: '/admin/audit'
+      preLoaderRoute: typeof AdminAppAuditRouteImport
+      parentRoute: typeof AdminAppRouteRoute
+    }
     '/admin/_app/availability': {
       id: '/admin/_app/availability'
       path: '/availability'
@@ -422,11 +546,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAppBookingsRouteImport
       parentRoute: typeof AdminAppRouteRoute
     }
+    '/admin/_app/contacts': {
+      id: '/admin/_app/contacts'
+      path: '/contacts'
+      fullPath: '/admin/contacts'
+      preLoaderRoute: typeof AdminAppContactsRouteImport
+      parentRoute: typeof AdminAppRouteRoute
+    }
     '/admin/_app/content': {
       id: '/admin/_app/content'
       path: '/content'
       fullPath: '/admin/content'
       preLoaderRoute: typeof AdminAppContentRouteImport
+      parentRoute: typeof AdminAppRouteRoute
+    }
+    '/admin/_app/integrations': {
+      id: '/admin/_app/integrations'
+      path: '/integrations'
+      fullPath: '/admin/integrations'
+      preLoaderRoute: typeof AdminAppIntegrationsRouteImport
       parentRoute: typeof AdminAppRouteRoute
     }
     '/admin/_app/media': {
@@ -441,6 +579,27 @@ declare module '@tanstack/react-router' {
       path: '/overview'
       fullPath: '/admin/overview'
       preLoaderRoute: typeof AdminAppOverviewRouteImport
+      parentRoute: typeof AdminAppRouteRoute
+    }
+    '/admin/_app/roles': {
+      id: '/admin/_app/roles'
+      path: '/roles'
+      fullPath: '/admin/roles'
+      preLoaderRoute: typeof AdminAppRolesRouteImport
+      parentRoute: typeof AdminAppRouteRoute
+    }
+    '/admin/_app/settings': {
+      id: '/admin/_app/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminAppSettingsRouteImport
+      parentRoute: typeof AdminAppRouteRoute
+    }
+    '/admin/_app/team': {
+      id: '/admin/_app/team'
+      path: '/team'
+      fullPath: '/admin/team'
+      preLoaderRoute: typeof AdminAppTeamRouteImport
       parentRoute: typeof AdminAppRouteRoute
     }
     '/api/auth/$': {
@@ -492,6 +651,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAppBookingsBookingIdRouteImport
       parentRoute: typeof AdminAppBookingsRoute
     }
+    '/admin/_app/contacts/': {
+      id: '/admin/_app/contacts/'
+      path: '/'
+      fullPath: '/admin/contacts/'
+      preLoaderRoute: typeof AdminAppContactsIndexRouteImport
+      parentRoute: typeof AdminAppContactsRoute
+    }
+    '/admin/_app/contacts/$contactId': {
+      id: '/admin/_app/contacts/$contactId'
+      path: '/$contactId'
+      fullPath: '/admin/contacts/$contactId'
+      preLoaderRoute: typeof AdminAppContactsContactIdRouteImport
+      parentRoute: typeof AdminAppContactsRoute
+    }
+    '/admin/_app/roles/': {
+      id: '/admin/_app/roles/'
+      path: '/'
+      fullPath: '/admin/roles/'
+      preLoaderRoute: typeof AdminAppRolesIndexRouteImport
+      parentRoute: typeof AdminAppRolesRoute
+    }
+    '/admin/_app/roles/$roleId': {
+      id: '/admin/_app/roles/$roleId'
+      path: '/$roleId'
+      fullPath: '/admin/roles/$roleId'
+      preLoaderRoute: typeof AdminAppRolesRoleIdRouteImport
+      parentRoute: typeof AdminAppRolesRoute
+    }
     '/api/integrations/google/callback': {
       id: '/api/integrations/google/callback'
       path: '/api/integrations/google/callback'
@@ -529,23 +716,62 @@ const AdminAppBookingsRouteChildren: AdminAppBookingsRouteChildren = {
 const AdminAppBookingsRouteWithChildren =
   AdminAppBookingsRoute._addFileChildren(AdminAppBookingsRouteChildren)
 
+interface AdminAppContactsRouteChildren {
+  AdminAppContactsContactIdRoute: typeof AdminAppContactsContactIdRoute
+  AdminAppContactsIndexRoute: typeof AdminAppContactsIndexRoute
+}
+
+const AdminAppContactsRouteChildren: AdminAppContactsRouteChildren = {
+  AdminAppContactsContactIdRoute: AdminAppContactsContactIdRoute,
+  AdminAppContactsIndexRoute: AdminAppContactsIndexRoute,
+}
+
+const AdminAppContactsRouteWithChildren =
+  AdminAppContactsRoute._addFileChildren(AdminAppContactsRouteChildren)
+
+interface AdminAppRolesRouteChildren {
+  AdminAppRolesRoleIdRoute: typeof AdminAppRolesRoleIdRoute
+  AdminAppRolesIndexRoute: typeof AdminAppRolesIndexRoute
+}
+
+const AdminAppRolesRouteChildren: AdminAppRolesRouteChildren = {
+  AdminAppRolesRoleIdRoute: AdminAppRolesRoleIdRoute,
+  AdminAppRolesIndexRoute: AdminAppRolesIndexRoute,
+}
+
+const AdminAppRolesRouteWithChildren = AdminAppRolesRoute._addFileChildren(
+  AdminAppRolesRouteChildren,
+)
+
 interface AdminAppRouteRouteChildren {
   AdminAppAnalyticsRoute: typeof AdminAppAnalyticsRoute
+  AdminAppAuditRoute: typeof AdminAppAuditRoute
   AdminAppAvailabilityRoute: typeof AdminAppAvailabilityRoute
   AdminAppBookingsRoute: typeof AdminAppBookingsRouteWithChildren
+  AdminAppContactsRoute: typeof AdminAppContactsRouteWithChildren
   AdminAppContentRoute: typeof AdminAppContentRoute
+  AdminAppIntegrationsRoute: typeof AdminAppIntegrationsRoute
   AdminAppMediaRoute: typeof AdminAppMediaRoute
   AdminAppOverviewRoute: typeof AdminAppOverviewRoute
+  AdminAppRolesRoute: typeof AdminAppRolesRouteWithChildren
+  AdminAppSettingsRoute: typeof AdminAppSettingsRoute
+  AdminAppTeamRoute: typeof AdminAppTeamRoute
   AdminAppIndexRoute: typeof AdminAppIndexRoute
 }
 
 const AdminAppRouteRouteChildren: AdminAppRouteRouteChildren = {
   AdminAppAnalyticsRoute: AdminAppAnalyticsRoute,
+  AdminAppAuditRoute: AdminAppAuditRoute,
   AdminAppAvailabilityRoute: AdminAppAvailabilityRoute,
   AdminAppBookingsRoute: AdminAppBookingsRouteWithChildren,
+  AdminAppContactsRoute: AdminAppContactsRouteWithChildren,
   AdminAppContentRoute: AdminAppContentRoute,
+  AdminAppIntegrationsRoute: AdminAppIntegrationsRoute,
   AdminAppMediaRoute: AdminAppMediaRoute,
   AdminAppOverviewRoute: AdminAppOverviewRoute,
+  AdminAppRolesRoute: AdminAppRolesRouteWithChildren,
+  AdminAppSettingsRoute: AdminAppSettingsRoute,
+  AdminAppTeamRoute: AdminAppTeamRoute,
   AdminAppIndexRoute: AdminAppIndexRoute,
 }
 
