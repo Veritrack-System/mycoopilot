@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { user } from "./auth";
 
@@ -129,4 +129,7 @@ export const auditLogs = pgTable("audit_logs", {
   ipHash: text("ip_hash"),
   requestId: text("request_id"),
   createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
-});
+}, (table) => [
+  index("audit_logs_org_created_idx").on(table.orgId, table.createdAt.desc()),
+  index("audit_logs_org_action_idx").on(table.orgId, table.action),
+]);

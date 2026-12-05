@@ -1,0 +1,2 @@
+CREATE INDEX "audit_logs_org_created_idx" ON "audit_logs" USING btree ("org_id","created_at" DESC NULLS LAST);--> statement-breakpoint
+CREATE INDEX "audit_logs_org_action_idx" ON "audit_logs" USING btree ("org_id","action");
