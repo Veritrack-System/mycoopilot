@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
 import { adminSessionQuery } from "@/functions/admin-context";
+import { previewInvite } from "@/functions/invitations";
 import { authClient } from "@/lib/auth-client";
 
 const RESEND_SECONDS = 30;
@@ -21,21 +22,31 @@ const searchSchema = z.object({
     .refine((value) => value.startsWith("/admin") && !value.startsWith("//"))
     .optional()
     .catch(undefined),
+  invite: z.string().min(20).max(200).optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/admin/sign-in")({
   validateSearch: (search) => searchSchema.parse(search),
+  loaderDeps: ({ search }) => ({ invite: search.invite }),
+  loader: async ({ deps }) => {
+    if (!deps.invite) return { invite: null };
+    return {
+      invite: await previewInvite({ data: { token: deps.invite } }).catch(() => ({ status: "missing" as const })),
+    };
+  },
   staticData: { adminTitle: "Sign in" },
   component: SignInPage,
 });
 
 function SignInPage() {
   const { next } = Route.useSearch();
+  const { invite } = Route.useLoaderData();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const emailId = useId();
   const [step, setStep] = useState<"email" | "code">("email");
-  const [email, setEmail] = useState("");
+  const invited = invite?.status === "pending";
+  const [email, setEmail] = useState(invited && "email" in invite ? invite.email : "");
   const [code, setCode] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -84,13 +95,17 @@ function SignInPage() {
         <img src="/brand/coopilot-logo-blue.png" alt="COOPilot" className="h-7 w-auto self-center" />
         <Card>
           <CardHeader>
-            <CardTitle>Sign in</CardTitle>
+            <CardTitle>{invited ? "You've been invited to COOPilot" : "Sign in"}</CardTitle>
             <CardDescription>
-              {step === "email" ? "We'll email you a 6-digit code." : `Enter the code we sent to ${email}.`}
+              {invite?.status === "expired"
+                ? "This invitation has expired. Ask for a new one."
+                : step === "email"
+                  ? "We'll email you a 6-digit code."
+                  : `Enter the code we sent to ${email}.`}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {step === "email" ? (
+            {invite?.status === "expired" ? null : step === "email" ? (
               <form className="flex flex-col gap-4" onSubmit={sendCode}>
                 <div className="flex flex-col gap-2">
                   <Label htmlFor={emailId}>Work email</Label>
@@ -100,6 +115,7 @@ function SignInPage() {
                     autoComplete="email"
                     required
                     value={email}
+                    readOnly={invited}
                     onChange={(event) => setEmail(event.target.value.trim())}
                   />
                 </div>
