@@ -2,18 +2,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
+import { BackLink } from "@/components/admin/BackLink";
+import { ConfirmAction } from "@/components/admin/kit/ConfirmAction";
+import { useStep } from "@/components/admin/kit/useStep";
+import { EmptyState, LoadError } from "@/components/admin/kit/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame";
 import { Timeline, TimelineContent, TimelineHeader, TimelineItem, TimelineTitle } from "@/components/reui/timeline";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Calendar, CalendarDayButton } from "@/components/ui/calendar";
 import {
@@ -23,7 +18,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -35,7 +29,7 @@ import {
   resolveNeedsReview,
   setBookingOutcome,
 } from "@/functions/bookings";
-import { BackLink } from "@/components/admin/BackLink";
+import { dayKey, formatDay, zoneCity } from "@/lib/date-format";
 import { formatHostClock, formatHostTime, hostDayKey } from "./format";
 import { bookingDetailQuery, rescheduleSlotsQuery } from "./queries";
 import { StatusBadge } from "./status";
@@ -43,7 +37,7 @@ import { StatusBadge } from "./status";
 export function BookingDetail({ id }: { id: string }) {
   const query = useQuery(bookingDetailQuery(id));
   const queryClient = useQueryClient();
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useStep();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -55,17 +49,11 @@ export function BookingDetail({ id }: { id: string }) {
   const range = moveOpen ? hostWindow(zone) : { from: "2000-01-01", to: "2000-01-01" };
   const slots = useQuery({ ...rescheduleSlotsQuery(id, range.from, range.to), enabled: moveOpen });
 
-  async function step(action: () => Promise<void>) {
-    if (busy) return;
-    setBusy(true);
-    try {
+  function step(action: () => Promise<void>) {
+    return run(async () => {
       await action();
       await queryClient.invalidateQueries({ queryKey: ["admin", "bookings"] });
-    } catch (error) {
-      toast.error(error instanceof Error && error.message ? error.message : "That didn't work. Try again.");
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   if (query.isPending) return <Skeleton className="h-64" />;
@@ -73,25 +61,15 @@ export function BookingDetail({ id }: { id: string }) {
     const missing = query.error instanceof Error && /doesn't exist|not found/i.test(query.error.message);
     if (missing) {
       return (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>This booking doesn't exist</EmptyTitle>
-            <EmptyDescription>It may have been removed, or the link is wrong.</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <BackLink to="/admin/bookings" />
-          </EmptyContent>
-        </Empty>
+        <EmptyState
+          title="This booking doesn't exist"
+          description="It may have been removed, or the link is wrong."
+          action={<BackLink to="/admin/bookings" />}
+        />
       );
     }
     return (
-      <Alert variant="destructive">
-        <AlertTitle>This booking didn't load</AlertTitle>
-        <AlertDescription>Check your connection and try again.</AlertDescription>
-        <Button type="button" size="sm" variant="outline" onClick={() => void query.refetch()}>
-          Retry
-        </Button>
-      </Alert>
+      <LoadError title="This booking didn't load" onRetry={() => void query.refetch()} retrying={query.isRefetching} />
     );
   }
 
@@ -289,39 +267,33 @@ export function BookingDetail({ id }: { id: string }) {
         </Frame>
       </div>
 
-      <AlertDialog open={cancelOpen} onOpenChange={setCancelOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Cancel this booking?</AlertDialogTitle>
-            <AlertDialogDescription>The time is released. This can't be undone from here.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <Field>
-            <FieldLabel htmlFor="cancel-reason">Reason</FieldLabel>
-            <Textarea id="cancel-reason" value={reason} maxLength={300} onChange={(event) => setReason(event.target.value)} />
-          </Field>
-          <Field orientation="horizontal">
-            <Switch id="tell-attendee" checked={notify} onCheckedChange={setNotify} />
-            <FieldLabel htmlFor="tell-attendee">Tell the attendee</FieldLabel>
-          </Field>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Keep it</AlertDialogCancel>
-            <Button
-              type="button"
-              size="sm"
-              disabled={busy || reason.trim().length < 1}
-              onClick={() =>
-                void step(async () => {
-                  await cancelBookingAdmin({ data: { id, reason: reason.trim(), notifyAttendee: notify } });
-                  setCancelOpen(false);
-                  toast.success("Booking cancelled");
-                })
-              }
-            >
-              Cancel booking
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmAction
+        open={cancelOpen}
+        onOpenChange={setCancelOpen}
+        title="Cancel this booking?"
+        description="The time is released. This can't be undone from here."
+        confirmLabel="Cancel booking"
+        destructive
+        onConfirm={async () => {
+          if (reason.trim().length < 1) {
+            toast.error("Add a reason.");
+            return false;
+          }
+          await cancelBookingAdmin({ data: { id, reason: reason.trim(), notifyAttendee: notify } });
+          await queryClient.invalidateQueries({ queryKey: ["admin", "bookings"] });
+          toast.success("Booking cancelled");
+          return true;
+        }}
+      >
+        <Field>
+          <FieldLabel htmlFor="cancel-reason">Reason</FieldLabel>
+          <Textarea id="cancel-reason" value={reason} maxLength={300} onChange={(event) => setReason(event.target.value)} />
+        </Field>
+        <Field orientation="horizontal">
+          <Switch id="tell-attendee" checked={notify} onCheckedChange={setNotify} />
+          <FieldLabel htmlFor="tell-attendee">Tell the attendee</FieldLabel>
+        </Field>
+      </ConfirmAction>
 
       <RescheduleSheet
         open={moveOpen}
@@ -377,7 +349,7 @@ function RescheduleSheet({
   onOpenChange: (open: boolean) => void;
   onPick: (start: string) => void;
 }) {
-  const city = zone.split("/").pop()?.replaceAll("_", " ") ?? zone;
+  const city = zoneCity(zone);
   const byDay = useMemo(() => {
     const grouped = new Map<string, string[]>();
     for (const start of slots?.starts ?? []) {
@@ -427,7 +399,7 @@ function RescheduleSheet({
             className="!w-full bg-transparent p-0 [--cell-radius:9999px] [--cell-size:2.5rem]"
             classNames={{ today: "bg-transparent" }}
             formatters={{
-              formatWeekdayName: (date) => date.toLocaleDateString("en-GB", { weekday: "short" }),
+              formatWeekdayName: (date) => civilLabel(date).slice(0, 3),
             }}
             modifiers={{ available }}
             modifiersClassNames={{ available: "bg-primary/10 text-primary" }}
@@ -465,13 +437,7 @@ function RescheduleSheet({
             <p className="text-sm font-medium">{day ? dayLabel(day) : "Choose a day"}</p>
             {pending ? <Skeleton className="h-24" /> : null}
             {failed ? (
-              <Alert variant="destructive">
-                <AlertTitle>Open times didn't load</AlertTitle>
-                <AlertDescription>Your availability is unchanged.</AlertDescription>
-                <Button type="button" size="sm" variant="outline" onClick={onRetry}>
-                  Retry
-                </Button>
-              </Alert>
+              <LoadError title="Open times didn't load" description="Your availability is unchanged." onRetry={onRetry} />
             ) : null}
             {slots && !day ? (
               <p className="text-sm text-muted-foreground">Highlighted days have an open time. Pick one.</p>
@@ -513,12 +479,7 @@ function drawerSide() {
 }
 
 function hostWindow(timeZone: string) {
-  const from = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
+  const from = dayKey(new Date(), timeZone);
   return { from, to: shiftDay(from, 60) };
 }
 
@@ -533,8 +494,16 @@ function dateFromKey(key: string) {
   return new Date(year ?? 2026, (month ?? 1) - 1, day ?? 1);
 }
 
+function civilNoon(date: Date) {
+  return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12));
+}
+
+function civilLabel(date: Date) {
+  return formatDay(civilNoon(date), "UTC");
+}
+
 function dayLabel(date: Date) {
-  return new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" }).format(date);
+  return formatDay(civilNoon(date), "UTC", { long: true });
 }
 
 function Fact({ label, value }: { label: string; value: string }) {
