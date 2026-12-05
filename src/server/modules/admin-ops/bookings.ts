@@ -1,5 +1,8 @@
 import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 
+import { formatDateTime } from "@/lib/date-format";
+import { EXPORT_LIMIT, buildCsv } from "../admin/csv";
+
 import type { Actor } from "../../authz/resolve";
 import type { PermissionKey } from "../../authz/catalogue";
 import { getDb } from "../../db/client";
@@ -12,6 +15,7 @@ import {
   schedules,
   type BookingStatus,
 } from "../../db/schema";
+import { writeAudit } from "../../lib/audit";
 import { AppError } from "../../lib/errors";
 import { ACTIVE_STATUSES, cancelBooking, rescheduleBooking } from "../scheduling/lifecycle";
 import { loadPublicSlots } from "../scheduling/availability";
@@ -331,6 +335,62 @@ export async function resolveNeedsReview(actor: Actor, input: { id: string; reso
     });
     return { ok: true as const };
   });
+}
+
+export async function exportBookings(actor: Actor, input: Omit<BookingListInput, "page" | "pageSize">) {
+  need(actor, "bookings.export");
+  const zone = await hostZone(actor.orgId);
+  const filters = [eq(bookings.orgId, actor.orgId)];
+  if (input.status && input.status.length > 0) filters.push(inArray(bookings.status, input.status));
+  if (input.from) filters.push(gte(bookings.startAt, dayBound(input.from, zone)));
+  if (input.to) filters.push(lt(bookings.startAt, dayBound(addDays(input.to, 1), zone)));
+  const q = input.q?.trim().slice(0, 100);
+  if (q) {
+    const pattern = likePattern(q);
+    filters.push(
+      sql`(${bookings.reference} ILIKE ${pattern} ESCAPE '\\' OR ${contacts.name} ILIKE ${pattern} ESCAPE '\\' OR ${contacts.emailNormalized} ILIKE ${pattern} ESCAPE '\\' OR ${contacts.company} ILIKE ${pattern} ESCAPE '\\')`,
+    );
+  }
+  const rows = await getDb()
+    .select({
+      reference: bookings.reference,
+      startAt: bookings.startAt,
+      status: bookings.status,
+      name: contacts.name,
+      email: contacts.emailNormalized,
+      company: contacts.company,
+      role: contacts.role,
+      teamSize: contacts.teamSize,
+      createdAt: bookings.createdAt,
+    })
+    .from(bookings)
+    .innerJoin(contacts, eq(contacts.id, bookings.contactId))
+    .where(and(...filters))
+    .orderBy(desc(bookings.startAt))
+    .limit(EXPORT_LIMIT + 1);
+  const built = buildCsv(
+    ["reference", "start", "status", "name", "email", "company", "role", "team size", "created"],
+    rows.map((row) => [
+      row.reference,
+      formatDateTime(row.startAt, zone),
+      row.status,
+      row.name,
+      row.email,
+      row.company ?? "",
+      row.role ?? "",
+      row.teamSize ?? "",
+      formatDateTime(row.createdAt, zone),
+    ]),
+  );
+  await getDb().transaction(async (tx) => {
+    await writeAudit(tx, actor, {
+      action: "booking.export",
+      targetType: "booking",
+      summary: `Exported ${built.count} bookings.`,
+      diff: { after: { rows: built.count, truncated: built.truncated } },
+    });
+  });
+  return { ...built, hostTimezone: zone };
 }
 
 function plainData(
