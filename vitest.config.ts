@@ -9,6 +9,8 @@ const DATABASE_SUITES = [
   "src/server/modules/content/media.test.ts",
   "src/server/modules/content/revisions.test.ts",
   "src/server/modules/admin-ops/bookings.test.ts",
+  "src/server/modules/admin/invitations.test.ts",
+  "src/server/modules/admin/admin.test.ts",
 ];
 
 export default defineConfig({
