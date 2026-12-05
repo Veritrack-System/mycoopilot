@@ -6,10 +6,10 @@ import { requireActor } from "./middleware";
 async function loadActorSession() {
   const { getRequestHeaders } = await import("@tanstack/react-start/server");
   const { getAuth } = await import("@/server/auth/auth");
-  const { resolveActor } = await import("@/server/authz/resolve");
+  const { ensureActor } = await import("@/server/modules/identity/invitations");
   const session = await getAuth().api.getSession({ headers: getRequestHeaders() });
   if (!session) return { status: "signed-out" as const };
-  const actor = await resolveActor(session.user.id);
+  const actor = await ensureActor(session.user.id);
   if (!actor) return { status: "no-access" as const, email: session.user.email };
   return {
     status: "ok" as const,
