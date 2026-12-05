@@ -1,8 +1,8 @@
+import { formatClock, formatDay } from "@/lib/date-format";
+
 const whole = new Intl.NumberFormat("en-GB");
 const compact = new Intl.NumberFormat("en-GB", { notation: "compact", maximumFractionDigits: 1 });
 const regionNames = new Intl.DisplayNames(["en-GB"], { type: "region" });
-const dayLabel = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
-const timeLabel = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 
 export const formatCount = (value: number) => (value >= 10_000 ? compact.format(value) : whole.format(value));
 
@@ -30,17 +30,21 @@ export function countryName(code: string): string {
   }
 }
 
+function utcDay(day: string) {
+  return formatDay(`${day}T12:00:00Z`, "UTC", { weekday: false });
+}
+
 export function bucketLabel(bucket: string, interval: "day" | "hour"): string {
-  return interval === "hour" ? bucket.slice(11, 16) : dayLabel.format(new Date(`${bucket}T00:00:00Z`));
+  return interval === "hour" ? bucket.slice(11, 16) : utcDay(bucket.slice(0, 10));
 }
 
 export function rangeLabel(range: { from: string; to: string }): string {
-  const from = dayLabel.format(new Date(`${range.from}T00:00:00Z`));
-  const to = dayLabel.format(new Date(`${range.to}T00:00:00Z`));
+  const from = utcDay(range.from);
+  const to = utcDay(range.to);
   return range.from === range.to ? from : `${from} – ${to}`;
 }
 
-export const formatTime = (iso: string) => timeLabel.format(new Date(iso));
+export const formatTime = (iso: string) => formatClock(iso, "UTC");
 
 export type Trend = { label: string; tone: "good" | "bad" | "neutral"; direction: "up" | "down" | "flat" };
 
