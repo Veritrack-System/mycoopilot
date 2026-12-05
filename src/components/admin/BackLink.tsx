@@ -9,7 +9,7 @@ export function BackLink({
   label = "Go back",
   compact = false,
 }: {
-  to: "/admin/overview" | "/admin/bookings";
+  to: "/admin/overview" | "/admin/bookings" | "/admin/roles" | "/admin/contacts";
   label?: string;
   compact?: boolean;
 }) {
@@ -24,6 +24,16 @@ export function BackLink({
     return (
       <Button variant="link" size="sm" className="group/back-button" asChild>
         <Link to="/admin/bookings" search={{ page: 1, sort: "start_asc" }}>
+          {icon}
+          {compact ? <span className="max-sm:sr-only">{label}</span> : label}
+        </Link>
+      </Button>
+    );
+  }
+  if (to === "/admin/roles" || to === "/admin/contacts") {
+    return (
+      <Button variant="link" size="sm" className="group/back-button" asChild>
+        <Link to={to}>
           {icon}
           {compact ? <span className="max-sm:sr-only">{label}</span> : label}
         </Link>
