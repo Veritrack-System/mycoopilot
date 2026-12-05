@@ -22,6 +22,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import type { AdminUser } from "@/functions/admin-context";
 import { authClient } from "@/lib/auth-client";
@@ -30,6 +31,7 @@ import { isDarkTheme, setDarkTheme } from "./theme";
 
 export function AppSidebar({ admin }: { admin: AdminUser }) {
   const matchRoute = useMatchRoute();
+  const { setOpenMobile } = useSidebar();
   const items = ADMIN_NAV.filter((item) => admin.permissions.includes(item.permission));
   return (
     <Sidebar collapsible="icon">
@@ -56,7 +58,7 @@ export function AppSidebar({ admin }: { admin: AdminUser }) {
                   return (
                     <SidebarMenuItem key={item.to}>
                       <SidebarMenuButton asChild isActive={active} tooltip={item.label}>
-                        <Link to={item.to} aria-current={active ? "page" : undefined}>
+                        <Link to={item.to} aria-current={active ? "page" : undefined} onClick={() => setOpenMobile(false)}>
                           <item.icon aria-hidden="true" />
                           <span>{item.label}</span>
                         </Link>
@@ -79,7 +81,7 @@ export function AppSidebar({ admin }: { admin: AdminUser }) {
                   return (
                     <SidebarMenuItem key={item.to}>
                       <SidebarMenuButton asChild isActive={active} tooltip={item.label}>
-                        <Link to={item.to} aria-current={active ? "page" : undefined}>
+                        <Link to={item.to} aria-current={active ? "page" : undefined} onClick={() => setOpenMobile(false)}>
                           <item.icon aria-hidden="true" />
                           <span>{item.label}</span>
                         </Link>
