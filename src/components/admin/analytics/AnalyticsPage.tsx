@@ -3,12 +3,11 @@ import { useNavigate } from "@tanstack/react-router";
 import { RefreshCwIcon } from "lucide-react";
 import { useCallback } from "react";
 
-import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/reui/alert";
+import { LoadError } from "@/components/admin/kit/states";
+import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import type { AnalyticsReportInput, Dimension } from "@/lib/analytics/report-input";
-import { BackLink } from "../BackLink";
 import { PageHeader } from "../PageHeader";
 import { AnalyticsFilters } from "./AnalyticsFilters";
 import { BreakdownPanel } from "./BreakdownPanel";
@@ -73,15 +72,7 @@ export function AnalyticsPage({ search, input }: Props) {
       </div>
 
       {query.isError ? (
-        <Alert variant="destructive">
-          <AlertTitle>Analytics didn't load</AlertTitle>
-          <AlertDescription>Check your connection and try again.</AlertDescription>
-          <AlertAction>
-            <Button type="button" size="sm" variant="outline" onClick={() => void query.refetch()}>
-              Retry
-            </Button>
-          </AlertAction>
-        </Alert>
+        <LoadError title="Analytics didn't load" onRetry={() => void query.refetch()} retrying={query.isRefetching} />
       ) : null}
 
       {report && !report.property.trackingEnabled ? (
@@ -145,17 +136,3 @@ export function AnalyticsPage({ search, input }: Props) {
   );
 }
 
-/** Signed-in member without `analytics.read`. */
-export function AnalyticsNoPermission() {
-  return (
-    <Empty>
-      <EmptyHeader>
-        <EmptyTitle>No access to analytics</EmptyTitle>
-        <EmptyDescription>Ask the workspace owner to give your role “View analytics”.</EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <BackLink to="/admin/overview" />
-      </EmptyContent>
-    </Empty>
-  );
-}

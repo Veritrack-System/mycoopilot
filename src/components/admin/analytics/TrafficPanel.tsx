@@ -1,8 +1,8 @@
 import { lazy, Suspense, useState } from "react";
 
+import { EmptyState } from "@/components/admin/kit/states";
 import { Frame, FrameDescription, FrameFooter, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame";
 import { Button } from "@/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { AnalyticsReport } from "@/functions/analytics";
@@ -70,17 +70,15 @@ export function TrafficPanel({
         {loading ? (
           chartSkeleton
         ) : empty ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>No visits in this period</EmptyTitle>
-              <EmptyDescription>Try a longer range, or check that tracking is on.</EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
+          <EmptyState
+            title="No visits in this period"
+            description="Try a longer range, or check that tracking is on."
+            action={
               <Button type="button" variant="outline" size="sm" onClick={onShowLast30}>
                 Show last 30 days
               </Button>
-            </EmptyContent>
-          </Empty>
+            }
+          />
         ) : asTable ? (
           <SeriesTable rows={rows} label={METRICS[metric]} />
         ) : (
