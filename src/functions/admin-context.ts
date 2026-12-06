@@ -17,6 +17,7 @@ async function loadActorSession() {
       userId: actor.userId,
       email: actor.email,
       name: actor.name,
+      image: actor.image,
       isOwner: actor.isOwner,
       permissions: [...actor.permissions],
     },
@@ -29,6 +30,7 @@ export const getAdminContext = createServerFn({ method: "GET" })
     userId: actor.userId,
     email: actor.email,
     name: actor.name,
+    image: actor.image,
     isOwner: actor.isOwner,
     permissions: [...actor.permissions],
   }));
