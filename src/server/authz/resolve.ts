@@ -8,6 +8,7 @@ export type Actor = {
   userId: string;
   email: string;
   name: string;
+  image: string | null;
   membershipId: string;
   orgId: string;
   isOwner: boolean;
@@ -22,6 +23,7 @@ export async function resolveActor(userId: string): Promise<Actor | null> {
       userId: user.id,
       email: user.email,
       name: user.name,
+      image: user.image,
       membershipId: memberships.id,
       orgId: memberships.orgId,
       ownerMembershipId: organisations.ownerMembershipId,
