@@ -69,6 +69,24 @@ export function CommandPalette({ admin }: { admin: AdminUser }) {
               </CommandItem>
             ) : null}
             <CommandItem
+              value="Account settings"
+              onSelect={() => {
+                setOpen(false);
+                void navigate({ to: "/admin/account" });
+              }}
+            >
+              Account settings
+            </CommandItem>
+            <CommandItem
+              value="Notifications"
+              onSelect={() => {
+                setOpen(false);
+                void navigate({ to: "/admin/account", hash: "notifications" });
+              }}
+            >
+              Notifications
+            </CommandItem>
+            <CommandItem
               value="Switch theme"
               onSelect={() => {
                 setDarkTheme(!isDarkTheme());
