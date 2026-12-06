@@ -1,9 +1,10 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { Link, useMatchRoute, useNavigate } from "@tanstack/react-router";
-import { ChevronsUpDownIcon, LogOutIcon, MoonIcon, SunIcon } from "lucide-react";
-import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useMatchRoute, useNavigate, useRouterState } from "@tanstack/react-router";
+import { BellIcon, ChevronsUpDownIcon, LogOutIcon, MonitorIcon, MoonIcon, SunIcon, UserRoundIcon } from "lucide-react";
+import { useEffect } from "react";
 
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,48 +25,49 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import type { AdminUser } from "@/functions/admin-context";
+import { adminSessionQuery, type AdminUser } from "@/functions/admin-context";
 import { authClient } from "@/lib/auth-client";
 import { ADMIN_NAV, NAV_GROUPS } from "./nav";
-import { isDarkTheme, setDarkTheme } from "./theme";
+import { setAdminTheme, useAdminTheme, type AdminTheme } from "./theme";
 
 export function AppSidebar({ admin }: { admin: AdminUser }) {
   const matchRoute = useMatchRoute();
   const { setOpenMobile } = useSidebar();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const hash = useRouterState({ select: (state) => state.location.hash });
   const items = ADMIN_NAV.filter((item) => admin.permissions.includes(item.permission));
+
+  useEffect(() => {
+    setOpenMobile(false);
+  }, [pathname, setOpenMobile]);
+
+  function close() {
+    setOpenMobile(false);
+  }
+
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild>
-              <Link to="/admin">
-                <img src="/brand/coopilot-mark-blue.svg" alt="" className="size-8" />
+            <SidebarMenuButton asChild tooltip="COOPilot">
+              <Link to="/admin" onClick={close}>
+                <img src="/brand/coopilot-mark-blue.svg" alt="" className="size-6 shrink-0" />
                 <span className="truncate font-semibold tracking-tight">COOPilot</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className="gap-1">
         {items.some((item) => item.group === null) ? (
           <SidebarGroup>
-            <SidebarMenu>
+            <SidebarMenu className="gap-2">
               {items
                 .filter((item) => item.group === null)
-                .map((item) => {
-                  const active = Boolean(matchRoute({ to: item.to, fuzzy: true }));
-                  return (
-                    <SidebarMenuItem key={item.to}>
-                      <SidebarMenuButton asChild isActive={active} tooltip={item.label}>
-                        <Link to={item.to} aria-current={active ? "page" : undefined} onClick={() => setOpenMobile(false)}>
-                          <item.icon aria-hidden="true" />
-                          <span>{item.label}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
+                .map((item) => (
+                  <NavItem key={item.to} item={item} active={Boolean(matchRoute({ to: item.to, fuzzy: true }))} onNavigate={close} />
+                ))}
             </SidebarMenu>
           </SidebarGroup>
         ) : null}
@@ -75,44 +77,76 @@ export function AppSidebar({ admin }: { admin: AdminUser }) {
           return (
             <SidebarGroup key={group}>
               <SidebarGroupLabel>{group}</SidebarGroupLabel>
-              <SidebarMenu>
-                {grouped.map((item) => {
-                  const active = Boolean(matchRoute({ to: item.to, fuzzy: true }));
-                  return (
-                    <SidebarMenuItem key={item.to}>
-                      <SidebarMenuButton asChild isActive={active} tooltip={item.label}>
-                        <Link to={item.to} aria-current={active ? "page" : undefined} onClick={() => setOpenMobile(false)}>
-                          <item.icon aria-hidden="true" />
-                          <span>{item.label}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
+              <SidebarMenu className="gap-2">
+                {grouped.map((item) => (
+                  <NavItem key={item.to} item={item} active={Boolean(matchRoute({ to: item.to, fuzzy: true }))} onNavigate={close} />
+                ))}
               </SidebarMenu>
             </SidebarGroup>
           );
         })}
       </SidebarContent>
       <SidebarFooter>
-        <UserMenu admin={admin} />
+        <UserMenu admin={admin} onNavigate={close} notificationsCurrent={hash === "#notifications"} />
       </SidebarFooter>
     </Sidebar>
   );
 }
 
-function UserMenu({ admin }: { admin: AdminUser }) {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const [dark, setDark] = useState(() => (typeof document === "undefined" ? false : isDarkTheme()));
-  const initials = (admin.name || admin.email)
+function NavItem({
+  item,
+  active,
+  onNavigate,
+}: {
+  item: (typeof ADMIN_NAV)[number];
+  active: boolean;
+  onNavigate: () => void;
+}) {
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild isActive={active} tooltip={item.label}>
+        <Link to={item.to} aria-current={active ? "page" : undefined} onClick={onNavigate}>
+          <item.icon aria-hidden="true" />
+          <span>{item.label}</span>
+        </Link>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}
+
+const THEMES: { value: AdminTheme; label: string; icon: typeof SunIcon }[] = [
+  { value: "light", label: "Light", icon: SunIcon },
+  { value: "dark", label: "Dark", icon: MoonIcon },
+  { value: "system", label: "System", icon: MonitorIcon },
+];
+
+function initials(name: string, email: string) {
+  return (name || email)
     .split(/[\s@.]+/)
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
     .join("");
+}
+
+function UserMenu({
+  admin,
+  onNavigate,
+  notificationsCurrent,
+}: {
+  admin: AdminUser;
+  onNavigate: () => void;
+  notificationsCurrent: boolean;
+}) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const theme = useAdminTheme();
+  const session = useQuery(adminSessionQuery);
+  const live = session.data?.status === "ok" ? session.data.admin : admin;
+  const name = live.name || live.email;
 
   async function signOut() {
+    onNavigate();
     await authClient.signOut();
     queryClient.clear();
     await navigate({ to: "/admin/sign-in" });
@@ -124,28 +158,60 @@ function UserMenu({ admin }: { admin: AdminUser }) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton size="lg">
-              <Avatar className="size-8">
-                <AvatarFallback>{initials}</AvatarFallback>
+              <Avatar>
+                {live.image ? <AvatarImage src={live.image} alt="" /> : null}
+                <AvatarFallback>{initials(live.name, live.email)}</AvatarFallback>
               </Avatar>
               <span className="flex min-w-0 flex-col text-left">
-                <span className="truncate text-sm font-medium">{admin.name || admin.email}</span>
-                <span className="truncate text-xs text-muted-foreground">{admin.isOwner ? "Owner" : admin.email}</span>
+                <span className="truncate text-sm font-medium">{name}</span>
+                <span className="truncate text-xs text-muted-foreground">{live.isOwner ? "Owner" : live.email}</span>
               </span>
               <ChevronsUpDownIcon className="ml-auto" aria-hidden="true" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
-          <DropdownMenuContent side="top" align="start" className="w-56">
-            <DropdownMenuLabel className="truncate">{admin.email}</DropdownMenuLabel>
+          <DropdownMenuContent side="top" align="start" className="w-(--radix-dropdown-menu-trigger-width) min-w-56">
+            <DropdownMenuLabel className="flex flex-col gap-0.5">
+              <span className="truncate font-medium">{name}</span>
+              <span className="truncate text-xs font-normal text-muted-foreground">{live.email}</span>
+            </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onSelect={() => {
-                setDarkTheme(!dark);
-                setDark(!dark);
-              }}
-            >
-              {dark ? <SunIcon aria-hidden="true" /> : <MoonIcon aria-hidden="true" />}
-              {dark ? "Light theme" : "Dark theme"}
+            <DropdownMenuItem asChild>
+              <Link to="/admin/account" onClick={onNavigate}>
+                <UserRoundIcon aria-hidden="true" />
+                Account settings
+              </Link>
             </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link
+                to="/admin/account"
+                hash="notifications"
+                aria-current={notificationsCurrent ? "location" : undefined}
+                onClick={onNavigate}
+              >
+                <BellIcon aria-hidden="true" />
+                Notifications
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <div className="flex items-center justify-between gap-2 px-2 py-1.5">
+              <span className="text-sm">Theme</span>
+              <div role="group" aria-label="Theme" className="flex items-center gap-1">
+                {THEMES.map((option) => (
+                  <Button
+                    key={option.value}
+                    type="button"
+                    size="icon-sm"
+                    variant={theme === option.value ? "secondary" : "ghost"}
+                    aria-label={option.label}
+                    aria-pressed={theme === option.value}
+                    onClick={() => setAdminTheme(option.value)}
+                  >
+                    <option.icon aria-hidden="true" />
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => void signOut()}>
               <LogOutIcon aria-hidden="true" />
               Sign out
