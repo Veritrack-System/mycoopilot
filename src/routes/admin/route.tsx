@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 
-import { clearAdminTheme, THEME_BOOT_SCRIPT } from "@/components/admin/theme";
+import { lockAdminTheme, THEME_BOOT_SCRIPT } from "@/components/admin/theme";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import adminCss from "../../admin.css?url";
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/admin")({
 });
 
 function AdminRoot() {
-  useEffect(() => clearAdminTheme, []);
+  useLayoutEffect(() => lockAdminTheme(), []);
   return (
     <TooltipProvider>
       <Outlet />
