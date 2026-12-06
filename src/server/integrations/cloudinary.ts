@@ -24,14 +24,17 @@ export function orgFolder(orgId: string): string {
 }
 
 /** Everything the browser needs for one upload. The secret never leaves the server. */
-export function signUpload(publicId: string) {
+export function signUpload(
+  publicId: string,
+  options?: { transformation?: string },
+) {
   const env = setup();
   const params = {
     allowed_formats: IMAGE_FORMATS.join(","),
     overwrite: "false",
     public_id: publicId,
     timestamp: String(Math.round(Date.now() / 1000)),
-    transformation: "a_exif/c_limit,w_2400,h_2400",
+    transformation: options?.transformation ?? "a_exif/c_limit,w_2400,h_2400",
   };
   const signature = cloudinary.utils.api_sign_request(params, env.CLOUDINARY_API_SECRET!);
   return {
