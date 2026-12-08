@@ -3,6 +3,8 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 
 import { DISCOVERY_SLUG } from "@/lib/booking";
+import { getAuth } from "../../auth/auth";
+import { resolveActor, type Actor } from "../../authz/resolve";
 import { getDb } from "../../db/client";
 import { bookings, calendarConnections, calendarSelections, eventTypes } from "../../db/schema";
 import { allowUnverifiedSlots, getServerEnv, googleConfigured } from "../../env";
@@ -11,11 +13,21 @@ import { runDueJobs } from "../../jobs/runner";
 import { syncGoogleBooking } from "./sync-google";
 
 const COOKIE = "cp_google_oauth";
+const CALLBACK_PATH = "/api/integrations/google/callback";
+
+/** Thrown when the discovery event the public booking page uses does not exist yet. */
+export class DiscoveryNotReady extends Error {
+  constructor() {
+    super("The discovery call is not set up yet.");
+    this.name = "DiscoveryNotReady";
+  }
+}
+
+type ReturnTo = "admin" | "setup";
 
 /**
- * Local stand-in for the admin Integrations screen. The start and callback URLs stay.
- * On the deployed site they run only after a signed-in member with integrations.manage
- * starts the connection. This open page is limited to localhost.
+ * The open /connect page is a localhost setup aid. On any other host the start and
+ * callback require a signed-in member with integrations.manage.
  */
 export function localConnectAllowed(hostHeader: string | null): boolean {
   if (!allowUnverifiedSlots()) return false;
@@ -32,17 +44,22 @@ const SCOPES = [
 ];
 
 export async function beginGoogleConnect(request: Request): Promise<Response> {
-  if (!localConnectAllowed(request.headers.get("host"))) {
-    return new Response("Calendar connect is only available from the admin screen.", { status: 403 });
+  const local = localConnectAllowed(request.headers.get("host"));
+  const returnTo = connectReturn(request, local);
+  if (!local) {
+    const denied = await requireConnectActor(request);
+    if (denied) return denied;
   }
-  if (!googleConfigured()) return redirect("/connect?error=setup");
+  if (!googleConfigured()) return redirect(connectError(returnTo, "setup"));
+  const host = await hostMembership();
+  if (!host) return redirect(connectError(returnTo, "missing"));
   const env = getServerEnv();
   const state = randomToken(24);
   const verifier = randomToken(32);
   const challenge = createHash("sha256").update(verifier).digest("base64url");
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   url.searchParams.set("client_id", env.GOOGLE_CLIENT_ID ?? "");
-  url.searchParams.set("redirect_uri", env.GOOGLE_REDIRECT_URI ?? "");
+  url.searchParams.set("redirect_uri", googleRedirectUri(request));
   url.searchParams.set("response_type", "code");
   url.searchParams.set("scope", SCOPES.join(" "));
   url.searchParams.set("access_type", "offline");
@@ -53,29 +70,31 @@ export async function beginGoogleConnect(request: Request): Promise<Response> {
   url.searchParams.set("code_challenge_method", "S256");
   return redirect(
     url.toString(),
-    `${COOKIE}=${encodeURIComponent(`${state}.${verifier}`)}; ${sessionCookie(request, 600)}`,
+    `${COOKIE}=${encodeURIComponent(`${state}.${verifier}.${returnTo}`)}; ${sessionCookie(request, 600)}`,
   );
 }
 
 export async function finishGoogleConnect(request: Request): Promise<Response> {
-  if (!localConnectAllowed(request.headers.get("host"))) {
-    return new Response("Calendar connect is only available from the admin screen.", { status: 403 });
+  const saved = readOauthCookie(request);
+  const returnTo = saved?.returnTo ?? "admin";
+  const local = localConnectAllowed(request.headers.get("host"));
+  if (!local) {
+    const denied = await requireConnectActor(request);
+    if (denied) return denied;
   }
   const url = new URL(request.url);
-  if (url.searchParams.get("error")) return redirect("/connect?error=denied", clearCookie(request));
+  if (url.searchParams.get("error")) return redirect(connectError(returnTo, "denied"), clearCookie(request));
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
-  const saved = readCookie(request, COOKIE);
-  const [savedState, verifier] = saved?.split(".") ?? [];
-  if (!code || !state || !savedState || !verifier || !same(state, savedState)) {
-    return redirect("/connect?error=state", clearCookie(request));
+  if (!code || !state || !saved || !same(state, saved.state)) {
+    return redirect(connectError(returnTo, "state"), clearCookie(request));
   }
 
   try {
-    const token = await exchangeCode(code, verifier);
+    const token = await exchangeCode(code, saved.verifier, googleRedirectUri(request));
     const granted = token.scope.split(" ");
     if (!granted.includes("https://www.googleapis.com/auth/calendar.events")) {
-      return redirect("/connect?error=scopes", clearCookie(request));
+      return redirect(connectError(returnTo, "scopes"), clearCookie(request));
     }
     const profile = await googleJson<{ sub: string; email: string }>(
       token.access_token,
@@ -83,6 +102,7 @@ export async function finishGoogleConnect(request: Request): Promise<Response> {
     );
     const calendars = await listCalendars(token.access_token);
     const host = await hostMembership();
+    if (!host) return redirect(connectError(returnTo, "missing"), clearCookie(request));
     await storeConnection({
       orgId: host.orgId,
       membershipId: host.membershipId,
@@ -93,15 +113,20 @@ export async function finishGoogleConnect(request: Request): Promise<Response> {
       calendars,
     });
     const confirmed = await confirmPending(host.membershipId);
-    return redirect(`/connect?connected=1&confirmed=${confirmed}`, clearCookie(request));
+    const done =
+      returnTo === "admin"
+        ? `/admin/integrations?google=connected&confirmed=${confirmed}`
+        : `/connect?connected=1&confirmed=${confirmed}`;
+    return redirect(done, clearCookie(request));
   } catch (error) {
     console.error(error);
-    return redirect("/connect?error=token", clearCookie(request));
+    return redirect(connectError(returnTo, "token"), clearCookie(request));
   }
 }
 
 export async function loadHostCalendar(): Promise<{ connected: boolean; email: string | null }> {
   const host = await hostMembership();
+  if (!host) throw new DiscoveryNotReady();
   const [connection] = await getDb()
     .select({ email: calendarConnections.googleEmail, status: calendarConnections.status })
     .from(calendarConnections)
@@ -118,17 +143,68 @@ export async function loadHostCalendar(): Promise<{ connected: boolean; email: s
   };
 }
 
-async function hostMembership(): Promise<{ orgId: string; membershipId: string }> {
+async function hostMembership(): Promise<{ orgId: string; membershipId: string } | null> {
   const [host] = await getDb()
     .select({ orgId: eventTypes.orgId, membershipId: eventTypes.hostMembershipId })
     .from(eventTypes)
     .where(and(eq(eventTypes.slug, DISCOVERY_SLUG), eq(eventTypes.active, true)))
     .limit(1);
-  if (!host) throw new Error("The discovery call is not set up yet.");
-  return host;
+  return host ?? null;
 }
 
-async function exchangeCode(code: string, verifier: string): Promise<{
+async function actorFromRequest(request: Request): Promise<Actor | null> {
+  const session = await getAuth().api.getSession({ headers: request.headers });
+  if (!session) return null;
+  return resolveActor(session.user.id);
+}
+
+async function requireConnectActor(request: Request): Promise<Response | null> {
+  const actor = await actorFromRequest(request);
+  if (!actor) return redirect("/admin/sign-in");
+  if (!actor.permissions.has("integrations.manage")) {
+    return new Response("You don't have permission to connect the calendar.", { status: 403 });
+  }
+  return null;
+}
+
+function connectReturn(request: Request, local: boolean): ReturnTo {
+  if (!local) return "admin";
+  return new URL(request.url).searchParams.get("return") === "admin" ? "admin" : "setup";
+}
+
+function connectError(returnTo: ReturnTo, code: string): string {
+  if (returnTo === "admin") return `/admin/integrations?google=error&reason=${encodeURIComponent(code)}`;
+  return `/connect?error=${encodeURIComponent(code)}`;
+}
+
+/**
+ * Callback Google should return to. Uses this request's host so localhost and the
+ * deployed site each finish on the same origin that started the connection.
+ * Google still rejects any URI that is not registered on the OAuth client.
+ */
+export function googleRedirectUri(request: Request): string {
+  return `${originOf(request)}${CALLBACK_PATH}`;
+}
+
+function originOf(request: Request): string {
+  const rawHost = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  const host = rawHost?.split(",")[0]?.trim();
+  if (!host) return new URL(request.url).origin;
+  const forwarded = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const proto =
+    forwarded ?? (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
+  return `${proto}://${host}`;
+}
+
+function readOauthCookie(request: Request): { state: string; verifier: string; returnTo: ReturnTo } | null {
+  const saved = readCookie(request, COOKIE);
+  if (!saved) return null;
+  const [state, verifier, returnTo] = saved.split(".");
+  if (!state || !verifier) return null;
+  return { state, verifier, returnTo: returnTo === "setup" ? "setup" : "admin" };
+}
+
+async function exchangeCode(code: string, verifier: string, redirectUri: string): Promise<{
   access_token: string;
   refresh_token: string;
   scope: string;
@@ -141,7 +217,7 @@ async function exchangeCode(code: string, verifier: string): Promise<{
       code,
       client_id: env.GOOGLE_CLIENT_ID ?? "",
       client_secret: env.GOOGLE_CLIENT_SECRET ?? "",
-      redirect_uri: env.GOOGLE_REDIRECT_URI ?? "",
+      redirect_uri: redirectUri,
       grant_type: "authorization_code",
       code_verifier: verifier,
     }),
