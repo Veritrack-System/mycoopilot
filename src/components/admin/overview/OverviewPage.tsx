@@ -133,7 +133,7 @@ export function OverviewPage() {
           </AlertDescription>
           <AlertAction>
             <Button type="button" size="sm" variant="outline" asChild>
-              <a href="/connect">Connect</a>
+              <a href="/api/integrations/google/start?return=admin">Connect</a>
             </Button>
           </AlertAction>
         </Alert>
