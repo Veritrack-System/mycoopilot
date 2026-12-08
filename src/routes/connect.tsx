@@ -9,6 +9,7 @@ const ERRORS: Record<string, string> = {
   state: "That connect attempt expired. Start it again.",
   scopes: "Calendar access was not granted. Tick the calendar permission and try again.",
   token: "Google did not finish the connection. Remove COOPilot from the Google account's third-party access, then try again.",
+  missing: "The discovery call isn't set up in this database yet, so there is no host calendar to connect.",
 };
 
 export const Route = createFileRoute("/connect")({
@@ -50,8 +51,10 @@ function ConnectPage() {
           <article className="cp-book__card">
             <p className="cp-book__eyebrow">Host calendar</p>
             <h1>Connect Google Calendar</h1>
-            {calendar.allowed ? (
+            {calendar.allowed && calendar.ready ? (
               <LocalConnect calendar={calendar} error={error} justConnected={justConnected} confirmed={confirmed} />
+            ) : calendar.allowed ? (
+              <p className="cp-book__lead">{ERRORS["missing"]}</p>
             ) : (
               <p className="cp-book__lead">
                 The host calendar is connected from the admin Integrations screen after sign-in. This
