@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -16,8 +16,23 @@ import { integrationsQuery } from "./queries";
 import { IntegrationStatus } from "./status";
 
 const ZONE = "Europe/London";
+const CONNECT_HREF = "/api/integrations/google/start?return=admin";
+const GOOGLE_ERRORS: Record<string, string> = {
+  setup: "Google is not configured in the environment yet.",
+  denied: "Google access was cancelled. The calendar is still not connected.",
+  state: "That connect attempt expired. Start it again.",
+  scopes: "Calendar access was not granted. Tick the calendar permission and try again.",
+  token: "Google did not finish the connection. Remove COOPilot from the Google account's third-party access, then try again.",
+  missing: "The discovery call isn't set up yet, so the calendar can't be connected.",
+};
 
-export function IntegrationsPage({ google }: { google?: "connected" | "error" | undefined }) {
+export function IntegrationsPage({
+  google,
+  reason,
+}: {
+  google?: "connected" | "error" | undefined;
+  reason?: string | undefined;
+}) {
   const navigate = useNavigate({ from: "/admin/integrations" });
   const queryClient = useQueryClient();
   const integrations = useQuery(integrationsQuery());
@@ -29,9 +44,9 @@ export function IntegrationsPage({ google }: { google?: "connected" | "error" | 
 
   useEffect(() => {
     if (google === "connected") toast.success("Google Calendar connected");
-    if (google === "error") toast.error("Google Calendar didn't connect. Try again.");
+    if (google === "error") toast.error(GOOGLE_ERRORS[reason ?? ""] ?? "Google Calendar didn't connect. Try again.");
     if (google) void navigate({ search: {}, replace: true });
-  }, [google, navigate]);
+  }, [google, reason, navigate]);
 
   useEffect(() => {
     if (!data) return;
@@ -75,7 +90,7 @@ export function IntegrationsPage({ google }: { google?: "connected" | "error" | 
               description="Connect Google Calendar to create events and check busy times."
               action={
                 <Button type="button" size="sm" asChild>
-                  <Link to="/connect">Connect</Link>
+                  <a href={CONNECT_HREF}>Connect</a>
                 </Button>
               }
             />
@@ -118,7 +133,7 @@ export function IntegrationsPage({ google }: { google?: "connected" | "error" | 
                   {saving ? "Saving…" : "Save"}
                 </Button>
                 <Button type="button" size="sm" variant="outline" asChild>
-                  <Link to="/connect">{data.google.status === "reconnect" ? "Reconnect" : "Reconnect"}</Link>
+                  <a href={CONNECT_HREF}>Reconnect</a>
                 </Button>
                 {data.canManage ? (
                   <Button type="button" size="sm" variant="outline" onClick={() => setDisconnect(true)}>

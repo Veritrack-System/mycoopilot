@@ -7,6 +7,7 @@ import { RequirePermission } from "@/components/admin/kit/RequirePermission";
 
 const searchSchema = z.object({
   google: z.enum(["connected", "error"]).optional().catch(undefined),
+  reason: z.enum(["setup", "denied", "state", "scopes", "token", "missing"]).optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/admin/_app/integrations")({
@@ -23,7 +24,7 @@ function IntegrationsRoute() {
   const search = Route.useSearch();
   return (
     <RequirePermission session={session} permission="integrations.read" area="integrations">
-      {() => <IntegrationsPage google={search.google} />}
+      {() => <IntegrationsPage google={search.google} reason={search.reason} />}
     </RequirePermission>
   );
 }
