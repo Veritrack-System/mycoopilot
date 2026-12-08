@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { SettingsSection } from "@/components/admin/kit/SettingsSection";
@@ -8,6 +9,7 @@ import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { updateAnalyticsSettings, updateOrganisation, updateRetention, updateWebsiteSettings } from "@/functions/settings";
 import { settingsQuery } from "./queries";
@@ -31,11 +33,30 @@ export function SettingsPage() {
   if (settings.isError) {
     return <LoadError title="Settings didn't load" onRetry={() => void settings.refetch()} retrying={settings.isRefetching} />;
   }
+  if (settings.isPending && !data) {
+    return (
+      <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-6">
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-32" />
+        <Skeleton className="h-32" />
+        <Skeleton className="h-48" />
+        <Skeleton className="h-32" />
+      </div>
+    );
+  }
   if (!data) return null;
 
   return (
-    <div className="flex max-w-3xl min-w-0 flex-col gap-6">
-      <PageHeader title="Settings" description="Organisation, website, analytics and how long data is kept." />
+    <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-6">
+      <PageHeader
+        title="Settings"
+        description="Organisation, website, analytics and how long data is kept."
+        actions={
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/admin/account">Account settings</Link>
+          </Button>
+        }
+      />
       <NameSection
         name={data.name}
         readOnly={!data.canUpdate}
@@ -65,6 +86,36 @@ export function SettingsPage() {
   );
 }
 
+function SettingRow({
+  label,
+  hint,
+  htmlFor,
+  children,
+  align = "field",
+}: {
+  label: string;
+  hint?: string;
+  htmlFor?: string;
+  children: ReactNode;
+  align?: "field" | "end";
+}) {
+  return (
+    <div
+      className={
+        align === "end"
+          ? "flex flex-row items-center justify-between gap-3"
+          : "flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+      }
+    >
+      <div className="flex min-w-0 flex-col gap-0.5">
+        {htmlFor ? <Label htmlFor={htmlFor}>{label}</Label> : <span className="text-sm font-medium">{label}</span>}
+        {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+      </div>
+      <div className={align === "end" ? "shrink-0" : "w-full min-w-0 sm:w-64 sm:shrink-0"}>{children}</div>
+    </div>
+  );
+}
+
 function NameSection({ name, readOnly, onSave }: { name: string; readOnly: boolean; onSave: (name: string) => Promise<boolean> }) {
   const [value, setValue] = useState(name);
   const [saving, setSaving] = useState(false);
@@ -74,10 +125,14 @@ function NameSection({ name, readOnly, onSave }: { name: string; readOnly: boole
     <SettingsSection
       title="Organisation"
       description="The name members see across the admin."
+      note="Members see this name across the admin."
       dirty={value !== name}
       saving={saving}
       readOnly={readOnly}
-      onReset={() => { setValue(name); setError(""); }}
+      onReset={() => {
+        setValue(name);
+        setError("");
+      }}
       onSave={() => {
         setSaving(true);
         setError("");
@@ -87,11 +142,10 @@ function NameSection({ name, readOnly, onSave }: { name: string; readOnly: boole
         });
       }}
     >
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="org-name">Name</Label>
+      <SettingRow label="Name" htmlFor="org-name" hint="Shown to members in the workspace.">
         <Input id="org-name" value={value} onChange={(event) => setValue(event.target.value)} />
         {error ? <p className="text-xs text-destructive">{error}</p> : null}
-      </div>
+      </SettingRow>
     </SettingsSection>
   );
 }
@@ -112,7 +166,7 @@ function ApprovalSection({
     <SettingsSection
       title="Website"
       description="When off, editors with Publish can publish straight away."
-      note="When off, editors with Publish can publish straight away."
+      note="While this is on, new edits wait for approval."
       dirty={next !== value}
       saving={saving}
       readOnly={readOnly}
@@ -122,10 +176,9 @@ function ApprovalSection({
         void onSave(next).finally(() => setSaving(false));
       }}
     >
-      <label className="flex items-center justify-between gap-3">
-        <span className="text-sm">Changes need approval before they go live</span>
-        <Switch checked={next} onCheckedChange={setNext} />
-      </label>
+      <SettingRow label="Approval" hint="Changes need approval before they go live." align="end">
+        <Switch checked={next} onCheckedChange={setNext} aria-label="Changes need approval before they go live" />
+      </SettingRow>
     </SettingsSection>
   );
 }
@@ -154,11 +207,16 @@ function AnalyticsSection({
     <SettingsSection
       title="Analytics"
       description="Which sites may send visits, and whether tracking is on."
+      note="Visits from other hosts are ignored."
       dirty={dirty}
       saving={saving}
       readOnly={readOnly}
       readOnlyReason="You can view analytics settings but not change them."
-      onReset={() => { setEnabled(trackingEnabled); setList(hosts); setError(""); }}
+      onReset={() => {
+        setEnabled(trackingEnabled);
+        setList(hosts);
+        setError("");
+      }}
       onSave={() => {
         setSaving(true);
         setError("");
@@ -168,10 +226,9 @@ function AnalyticsSection({
         });
       }}
     >
-      <label className="flex items-center justify-between gap-3">
-        <span className="text-sm">Tracking</span>
-        <Switch checked={enabled} onCheckedChange={setEnabled} />
-      </label>
+      <SettingRow label="Tracking" hint="Record visits from the hosts below." align="end">
+        <Switch checked={enabled} onCheckedChange={setEnabled} aria-label="Tracking" />
+      </SettingRow>
       <div className="flex flex-col gap-2">
         <Label>Allowed hosts</Label>
         {list.map((host, index) => (
@@ -216,7 +273,10 @@ function RetentionSection({
       saving={saving}
       readOnly={readOnly}
       readOnlyReason="You can view retention but not change it."
-      onReset={() => { setValue(String(days)); setError(""); }}
+      onReset={() => {
+        setValue(String(days));
+        setError("");
+      }}
       onSave={() => {
         const next = Number(value);
         if (!Number.isInteger(next) || next < 30 || next > 730) {
@@ -231,11 +291,10 @@ function RetentionSection({
         });
       }}
     >
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="retention-days">Raw analytics days</Label>
+      <SettingRow label="Raw analytics days" htmlFor="retention-days" hint="A whole number from 30 to 730.">
         <Input id="retention-days" type="number" min={30} max={730} value={value} onChange={(event) => setValue(event.target.value)} />
         {error ? <p className="text-xs text-destructive">{error}</p> : null}
-      </div>
+      </SettingRow>
     </SettingsSection>
   );
 }
