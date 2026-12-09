@@ -35,7 +35,7 @@ export const createBookingInput = z.object({
   role: z.string().trim().max(120).optional(),
   teamSize: z.string().trim().max(20).optional(),
   prompt: z.string().trim().min(1, "Tell us briefly what is going on.").max(1000),
-  privacyAccepted: z.literal(true, { errorMap: () => ({ message: "Please confirm this to continue." }) }),
+  privacyAccepted: z.literal(true, { error: "Please confirm this to continue." }),
   idempotencyKey: z.string().trim().min(8).max(200),
   turnstileToken: z.string().max(4096).optional(),
 });
