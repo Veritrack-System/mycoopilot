@@ -18,6 +18,7 @@ import { Route as ApiBookingRouteImport } from './routes/api/booking'
 import { Route as ApiCollectRouteImport } from './routes/api/collect'
 import { Route as BookIndexRouteImport } from './routes/book/index'
 import { Route as AdminAppIndexRouteImport } from './routes/admin/_app/index'
+import { Route as AdminAppAccountRouteImport } from './routes/admin/_app/account'
 import { Route as AdminAppAnalyticsRouteImport } from './routes/admin/_app/analytics'
 import { Route as AdminAppAuditRouteImport } from './routes/admin/_app/audit'
 import { Route as AdminAppAvailabilityRouteImport } from './routes/admin/_app/availability'
@@ -87,6 +88,11 @@ const BookIndexRoute = BookIndexRouteImport.update({
 const AdminAppIndexRoute = AdminAppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminAppRouteRoute,
+} as any)
+const AdminAppAccountRoute = AdminAppAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => AdminAppRouteRoute,
 } as any)
 const AdminAppAnalyticsRoute = AdminAppAnalyticsRouteImport.update({
@@ -232,6 +238,7 @@ export interface FileRoutesByFullPath {
   '/api/booking': typeof ApiBookingRouteWithChildren
   '/api/collect': typeof ApiCollectRoute
   '/book/': typeof BookIndexRoute
+  '/admin/account': typeof AdminAppAccountRoute
   '/admin/analytics': typeof AdminAppAnalyticsRoute
   '/admin/audit': typeof AdminAppAuditRoute
   '/admin/availability': typeof AdminAppAvailabilityRoute
@@ -268,6 +275,7 @@ export interface FileRoutesByTo {
   '/api/booking': typeof ApiBookingRouteWithChildren
   '/api/collect': typeof ApiCollectRoute
   '/book': typeof BookIndexRoute
+  '/admin/account': typeof AdminAppAccountRoute
   '/admin/analytics': typeof AdminAppAnalyticsRoute
   '/admin/audit': typeof AdminAppAuditRoute
   '/admin/availability': typeof AdminAppAvailabilityRoute
@@ -302,6 +310,7 @@ export interface FileRoutesById {
   '/api/booking': typeof ApiBookingRouteWithChildren
   '/api/collect': typeof ApiCollectRoute
   '/book/': typeof BookIndexRoute
+  '/admin/_app/account': typeof AdminAppAccountRoute
   '/admin/_app/analytics': typeof AdminAppAnalyticsRoute
   '/admin/_app/audit': typeof AdminAppAuditRoute
   '/admin/_app/availability': typeof AdminAppAvailabilityRoute
@@ -340,6 +349,7 @@ export interface FileRouteTypes {
     | '/api/booking'
     | '/api/collect'
     | '/book/'
+    | '/admin/account'
     | '/admin/analytics'
     | '/admin/audit'
     | '/admin/availability'
@@ -376,6 +386,7 @@ export interface FileRouteTypes {
     | '/api/booking'
     | '/api/collect'
     | '/book'
+    | '/admin/account'
     | '/admin/analytics'
     | '/admin/audit'
     | '/admin/availability'
@@ -409,6 +420,7 @@ export interface FileRouteTypes {
     | '/api/booking'
     | '/api/collect'
     | '/book/'
+    | '/admin/_app/account'
     | '/admin/_app/analytics'
     | '/admin/_app/audit'
     | '/admin/_app/availability'
@@ -516,6 +528,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminAppIndexRouteImport
+      parentRoute: typeof AdminAppRouteRoute
+    }
+    '/admin/_app/account': {
+      id: '/admin/_app/account'
+      path: '/account'
+      fullPath: '/admin/account'
+      preLoaderRoute: typeof AdminAppAccountRouteImport
       parentRoute: typeof AdminAppRouteRoute
     }
     '/admin/_app/analytics': {
@@ -744,6 +763,7 @@ const AdminAppRolesRouteWithChildren = AdminAppRolesRoute._addFileChildren(
 )
 
 interface AdminAppRouteRouteChildren {
+  AdminAppAccountRoute: typeof AdminAppAccountRoute
   AdminAppAnalyticsRoute: typeof AdminAppAnalyticsRoute
   AdminAppAuditRoute: typeof AdminAppAuditRoute
   AdminAppAvailabilityRoute: typeof AdminAppAvailabilityRoute
@@ -760,6 +780,7 @@ interface AdminAppRouteRouteChildren {
 }
 
 const AdminAppRouteRouteChildren: AdminAppRouteRouteChildren = {
+  AdminAppAccountRoute: AdminAppAccountRoute,
   AdminAppAnalyticsRoute: AdminAppAnalyticsRoute,
   AdminAppAuditRoute: AdminAppAuditRoute,
   AdminAppAvailabilityRoute: AdminAppAvailabilityRoute,
