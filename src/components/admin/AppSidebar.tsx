@@ -48,16 +48,14 @@ export function AppSidebar({ admin }: { admin: AdminUser }) {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="COOPilot">
-              <Link to="/admin" onClick={close}>
-                <img src="/brand/coopilot-mark-blue.svg" alt="" className="size-6 shrink-0" />
-                <span className="truncate font-semibold tracking-tight">COOPilot</span>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+        <Link
+          to="/admin"
+          onClick={close}
+          className="flex min-w-0 items-center gap-2 px-2 py-1.5 text-sm font-semibold tracking-tight text-sidebar-foreground outline-hidden hover:bg-transparent active:bg-transparent focus-visible:ring-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+        >
+          <img src="/brand/coopilot-mark-blue.svg" alt="" className="size-6 shrink-0" />
+          <span className="truncate group-data-[collapsible=icon]:sr-only">COOPilot</span>
+        </Link>
       </SidebarHeader>
       <SidebarContent className="gap-1">
         {items.some((item) => item.group === null) ? (

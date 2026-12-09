@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { PageColumn } from "@/components/admin/kit/PageColumn";
 import { SettingsSection } from "@/components/admin/kit/SettingsSection";
 import { LoadError } from "@/components/admin/kit/states";
 import { PageHeader } from "@/components/admin/PageHeader";
@@ -41,17 +42,17 @@ export function AccountPage() {
   }
   if (profile.isPending && !data) {
     return (
-      <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-6">
+      <PageColumn>
         <Skeleton className="h-10 w-40" />
         <Skeleton className="h-48" />
         <Skeleton className="h-32" />
-      </div>
+      </PageColumn>
     );
   }
   if (!data) return null;
 
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-6">
+    <PageColumn>
       <PageHeader title="Account" description="Your photo, name and the email this login uses." />
       <ProfileSection
         name={data.name}
@@ -84,7 +85,7 @@ export function AccountPage() {
           </FramePanel>
         </Frame>
       </div>
-    </div>
+    </PageColumn>
   );
 }
 
