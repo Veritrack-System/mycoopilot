@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { PageColumn } from "@/components/admin/kit/PageColumn";
 import { SettingsSection } from "@/components/admin/kit/SettingsSection";
 import { LoadError } from "@/components/admin/kit/states";
 import { PageHeader } from "@/components/admin/PageHeader";
@@ -35,19 +36,19 @@ export function SettingsPage() {
   }
   if (settings.isPending && !data) {
     return (
-      <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-6">
+      <PageColumn>
         <Skeleton className="h-10 w-48" />
         <Skeleton className="h-32" />
         <Skeleton className="h-32" />
         <Skeleton className="h-48" />
         <Skeleton className="h-32" />
-      </div>
+      </PageColumn>
     );
   }
   if (!data) return null;
 
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-6">
+    <PageColumn>
       <PageHeader
         title="Settings"
         description="Organisation, website, analytics and how long data is kept."
@@ -82,7 +83,7 @@ export function SettingsPage() {
           saved(await updateRetention({ data: { rawRetentionDays } }), "Retention saved")
         }
       />
-    </div>
+    </PageColumn>
   );
 }
 

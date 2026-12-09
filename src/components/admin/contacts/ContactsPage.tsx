@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { toast } from "sonner";
 
@@ -41,10 +41,14 @@ export function ContactsPage({ search }: { search: ContactsSearch }) {
         header: "Name",
         size: 220,
         cell: ({ row }) => (
-          <span className="flex min-w-0 flex-col">
+          <Link
+            to="/admin/contacts/$contactId"
+            params={{ contactId: row.original.id }}
+            className="flex min-w-0 flex-col"
+          >
             <span className="truncate font-medium">{row.original.name}</span>
             <span className="truncate text-xs text-muted-foreground">{row.original.company || "No company"}</span>
-          </span>
+          </Link>
         ),
       },
       { accessorKey: "email", header: "Email", size: 220 },

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { ConfirmAction } from "@/components/admin/kit/ConfirmAction";
+import { PageColumn } from "@/components/admin/kit/PageColumn";
 import { EmptyState, LoadError } from "@/components/admin/kit/states";
 import { useStep } from "@/components/admin/kit/useStep";
 import { PageHeader } from "@/components/admin/PageHeader";
@@ -71,7 +72,7 @@ export function IntegrationsPage({
   }
 
   return (
-    <div className="flex max-w-3xl min-w-0 flex-col gap-6">
+    <PageColumn>
       <PageHeader title="Integrations" description="Calendar, email and background jobs." />
       <Frame spacing="sm">
         <FrameHeader className="flex-row flex-wrap items-start justify-between gap-3">
@@ -208,6 +209,6 @@ export function IntegrationsPage({
         destructive
         onConfirm={async () => refresh(await disconnectGoogle(), "Calendar disconnected")}
       />
-    </div>
+    </PageColumn>
   );
 }
