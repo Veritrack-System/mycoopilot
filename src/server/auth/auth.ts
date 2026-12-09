@@ -56,9 +56,14 @@ function buildAuth() {
         expiresIn: 60 * 10,
         storeOTP: "hashed",
         disableSignUp: false,
-        async sendVerificationOTP({ email, otp, type }) {
-          if (type !== "sign-in") return;
-          await sendSignInCode(email, otp);
+        sendVerificationOTP({ email, otp, type }) {
+          if (type !== "sign-in") return Promise.resolve();
+          const env = getServerEnv();
+          // Thrown here, before the promise, so Better Auth does not swallow it.
+          if (env.NODE_ENV === "production" && (!env.RESEND_API_KEY || !env.EMAIL_FROM)) {
+            throw new APIError("INTERNAL_SERVER_ERROR", { message: "Email is not configured." });
+          }
+          return sendSignInCode(email, otp);
         },
       }),
       tanstackStartCookies(),

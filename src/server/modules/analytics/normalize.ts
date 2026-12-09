@@ -53,7 +53,7 @@ const rawEvent = z.object({
     })
     .partial()
     .optional(),
-  props: z.record(z.unknown()).optional(),
+  props: z.record(z.string(), z.unknown()).optional(),
 });
 
 const envelope = z.object({

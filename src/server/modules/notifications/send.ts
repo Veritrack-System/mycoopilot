@@ -17,6 +17,9 @@ export async function sendEmail(input: {
   const to =
     env.NODE_ENV !== "production" && env.EMAIL_DEV_REDIRECT ? env.EMAIL_DEV_REDIRECT : input.to;
   if (!env.RESEND_API_KEY || !env.EMAIL_FROM) {
+    if (env.NODE_ENV === "production") {
+      throw new Error("Email is not configured.");
+    }
     console.info(`[email] to=${to} subject=${input.subject}\n${input.text}`);
     return { id: "console" };
   }
@@ -25,7 +28,7 @@ export async function sendEmail(input: {
   const replyTo = input.replyTo ?? env.EMAIL_REPLY_TO;
   const result = await client.emails.send(
     {
-      from: env.EMAIL_FROM,
+      from: fromAddress(env.EMAIL_FROM),
       to,
       subject: input.subject,
       text: input.text,
@@ -37,6 +40,11 @@ export async function sendEmail(input: {
   );
   if (result.error) throw new Error(result.error.message);
   return { id: result.data?.id ?? "sent" };
+}
+
+/** Resend accepts a bare address, and a named sender is what the inbox shows. */
+function fromAddress(from: string): string {
+  return from.includes("<") ? from : `COOPilot <${from}>`;
 }
 
 export async function sendSignInCode(email: string, otp: string): Promise<void> {
