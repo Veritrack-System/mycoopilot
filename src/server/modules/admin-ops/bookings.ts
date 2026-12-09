@@ -17,6 +17,7 @@ import {
 } from "../../db/schema";
 import { writeAudit } from "../../lib/audit";
 import { AppError } from "../../lib/errors";
+import { deliverNow } from "../../jobs/runner";
 import { ACTIVE_STATUSES, cancelBooking, rescheduleBooking } from "../scheduling/lifecycle";
 import { loadPublicSlots } from "../scheduling/availability";
 import { addDays, zonedLocalToUtc } from "../scheduling/time";
@@ -173,7 +174,7 @@ export async function cancelBookingAdmin(
 ) {
   need(actor, "bookings.cancel");
   await inOrg(actor, input.id);
-  await cancelBooking({
+  const jobIds = await cancelBooking({
     bookingId: input.id,
     by: "admin",
     reason: input.reason,
@@ -181,6 +182,7 @@ export async function cancelBookingAdmin(
     notifyAttendee: input.notifyAttendee,
     actorMembershipId: actor.membershipId,
   });
+  await deliverNow(jobIds, "Booking cancel jobs");
   return { ok: true as const };
 }
 
@@ -189,8 +191,9 @@ export async function rescheduleBookingAdmin(actor: Actor, input: { id: string; 
   await inOrg(actor, input.id);
   const start = new Date(input.start);
   if (Number.isNaN(start.getTime())) throw new AppError("validation", "That time isn't valid.");
+  let jobIds: string[];
   try {
-    await rescheduleBooking({
+    jobIds = await rescheduleBooking({
       bookingId: input.id,
       start,
       by: "admin",
@@ -203,6 +206,7 @@ export async function rescheduleBookingAdmin(actor: Actor, input: { id: string; 
     }
     throw error;
   }
+  await deliverNow(jobIds, "Booking reschedule jobs");
   return { ok: true as const };
 }
 
@@ -297,7 +301,7 @@ export async function resolveNeedsReview(actor: Actor, input: { id: string; reso
     if (current?.status !== "needs_review") {
       throw new AppError("policy_violation", "This booking isn't waiting for review.");
     }
-    await cancelBooking({
+    const jobIds = await cancelBooking({
       bookingId: input.id,
       by: "admin",
       reason: "Cancelled after review",
@@ -305,6 +309,7 @@ export async function resolveNeedsReview(actor: Actor, input: { id: string; reso
       notifyAttendee: true,
       actorMembershipId: actor.membershipId,
     });
+    await deliverNow(jobIds, "Review cancel jobs");
     return { ok: true as const };
   }
   return getDb().transaction(async (tx) => {

@@ -177,6 +177,16 @@ export async function runJobsNow(ids: string[]): Promise<void> {
   await Promise.all(claimed.map((row) => execute(row)));
 }
 
+/**
+ * Runs just-queued jobs inside the request so emails go out now. Never throws: if it
+ * fails, the job stays queued and the tick retries it. Skipped in tests.
+ */
+export async function deliverNow(ids: Array<string | null | undefined>, label: string): Promise<void> {
+  const ready = ids.filter((id): id is string => Boolean(id));
+  if (ready.length === 0 || process.env["NODE_ENV"] === "test") return;
+  await runJobsNow(ready).catch((error: unknown) => console.error(`${label} failed`, error));
+}
+
 /** Queues the recurring jobs: the calendar check every 5 minutes, analytics housekeeping daily. */
 export async function scheduleRecurringJobs(now = new Date()): Promise<void> {
   const bucket = new Date(Math.floor(now.getTime() / 300_000) * 300_000).toISOString();

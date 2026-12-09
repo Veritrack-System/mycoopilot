@@ -4,6 +4,7 @@ import type { Actor } from "../../authz/resolve";
 import { getDb } from "../../db/client";
 import { bookings, calendarConnections, calendarSelections, emailDeliveries, jobs } from "../../db/schema";
 import { getServerEnv } from "../../env";
+import { deliverNow } from "../../jobs/runner";
 import { writeAudit } from "../../lib/audit";
 import { decryptSecret } from "../../lib/crypto";
 import { enqueueEmail } from "../notifications/outbox";
@@ -191,8 +192,8 @@ export async function sendTestEmail(actor: Actor): Promise<{ ok: true } | Refusa
     )
     .limit(1);
   if (recent) return refuse("rate_limited", "Wait a minute before sending another test email.");
-  await db.transaction(async (tx) => {
-    await enqueueEmail(tx, {
+  const jobId = await db.transaction(async (tx) => {
+    const queued = await enqueueEmail(tx, {
       orgId: actor.orgId,
       template: "test",
       dedupeKey: `email-test:${actor.membershipId}:${Date.now()}`,
@@ -205,7 +206,9 @@ export async function sendTestEmail(actor: Actor): Promise<{ ok: true } | Refusa
       targetId: actor.membershipId,
       summary: `Sent a test email to ${actor.email}.`,
     });
+    return queued;
   });
+  await deliverNow([jobId], "Test email");
   return { ok: true };
 }
 
@@ -232,5 +235,6 @@ export async function retryDeadJob(actor: Actor, id: string): Promise<{ ok: true
       summary: `Queued ${job.kind} to run again.`,
     });
   });
+  await deliverNow([job.id], "Job retry");
   return { ok: true };
 }
