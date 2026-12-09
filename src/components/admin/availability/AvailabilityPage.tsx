@@ -4,9 +4,10 @@ import { toast } from "sonner";
 
 import { PageHeader } from "@/components/admin/PageHeader";
 import { ConfirmAction } from "@/components/admin/kit/ConfirmAction";
+import { PageColumn } from "@/components/admin/kit/PageColumn";
 import { EmptyState, LoadError } from "@/components/admin/kit/states";
 import { SettingsSection } from "@/components/admin/kit/SettingsSection";
-import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame";
 import { Button } from "@/components/ui/button";
 import {
@@ -77,17 +78,19 @@ export function AvailabilityPage() {
 
   if (!hydrated || query.isPending) {
     return (
-      <div className="flex flex-col gap-6">
+      <PageColumn>
         <Skeleton className="h-10" />
         <Skeleton className="h-48" />
         <Skeleton className="h-32" />
         <Skeleton className="h-48" />
-      </div>
+      </PageColumn>
     );
   }
   if (query.isError || !data) {
     return (
-      <LoadError title="Availability didn't load" onRetry={() => void query.refetch()} retrying={query.isRefetching} />
+      <PageColumn>
+        <LoadError title="Availability didn't load" onRetry={() => void query.refetch()} retrying={query.isRefetching} />
+      </PageColumn>
     );
   }
 
@@ -95,15 +98,17 @@ export function AvailabilityPage() {
   const event = eventDraft ?? toDraft(data.eventType);
 
   return (
-    <div className="flex flex-col gap-6">
+    <PageColumn>
       <PageHeader title="Availability" description="Hours, days off, and the discovery call. Existing bookings stay put." />
       {data.calendar.status !== "connected" ? (
         <Alert variant="warning">
           <AlertTitle>Bookings can't check your calendar</AlertTitle>
           <AlertDescription>Connect Google Calendar so busy time is blocked out.</AlertDescription>
-          <Button type="button" size="sm" variant="outline" asChild>
-            <a href="/connect">Connect</a>
-          </Button>
+          <AlertAction>
+            <Button type="button" size="sm" variant="outline" asChild>
+              <a href="/connect">Connect</a>
+            </Button>
+          </AlertAction>
         </Alert>
       ) : null}
 
@@ -132,8 +137,8 @@ export function AvailabilityPage() {
             const windows = currentRules.filter((rule) => rule.weekday === day.weekday);
             const on = windows.length > 0;
             return (
-              <div key={day.weekday} className="flex flex-col gap-2">
-                <div className="flex items-center gap-2">
+              <div key={day.weekday} className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+                <div className="flex items-center gap-2 sm:w-36 sm:shrink-0 sm:pt-1">
                   <Switch
                     checked={on}
                     onCheckedChange={(checked) => {
@@ -142,45 +147,50 @@ export function AvailabilityPage() {
                     }}
                     aria-label={day.label}
                   />
-                  <span className="text-sm">{day.label}</span>
+                  <span className="text-sm font-medium">{day.label}</span>
                 </div>
-                {windows.map((window, index) => (
-                  <div key={`${day.weekday}-${index}`} className="flex flex-wrap items-center gap-2">
-                    <Input
-                      type="time"
-                      className="w-36"
-                      value={window.startLocal}
-                      aria-label={`${day.label} start ${index + 1}`}
-                      onChange={(event) => replaceWindow(currentRules, day.weekday, index, { startLocal: event.target.value }, setRules)}
-                    />
-                    <Input
-                      type="time"
-                      className="w-36"
-                      value={window.endLocal}
-                      aria-label={`${day.label} end ${index + 1}`}
-                      onChange={(event) => replaceWindow(currentRules, day.weekday, index, { endLocal: event.target.value }, setRules)}
-                    />
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        setRules(currentRules.filter((rule, ruleIndex) => ruleIndex !== indexOfWindow(currentRules, day.weekday, index)))
-                      }
-                    >
-                      Remove
-                    </Button>
+                {on ? (
+                  <div className="flex min-w-0 flex-col gap-2">
+                    {windows.map((window, index) => (
+                      <div key={`${day.weekday}-${index}`} className="flex flex-wrap items-center gap-2">
+                        <Input
+                          type="time"
+                          className="w-36"
+                          value={window.startLocal}
+                          aria-label={`${day.label} start ${index + 1}`}
+                          onChange={(event) => replaceWindow(currentRules, day.weekday, index, { startLocal: event.target.value }, setRules)}
+                        />
+                        <Input
+                          type="time"
+                          className="w-36"
+                          value={window.endLocal}
+                          aria-label={`${day.label} end ${index + 1}`}
+                          onChange={(event) => replaceWindow(currentRules, day.weekday, index, { endLocal: event.target.value }, setRules)}
+                        />
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            setRules(currentRules.filter((rule, ruleIndex) => ruleIndex !== indexOfWindow(currentRules, day.weekday, index)))
+                          }
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    ))}
+                    {windows.length < 3 ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="self-start"
+                        onClick={() => setRules([...currentRules, { weekday: day.weekday, startLocal: "13:00", endLocal: "17:00" }])}
+                      >
+                        Add window
+                      </Button>
+                    ) : null}
                   </div>
-                ))}
-                {on && windows.length < 3 ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setRules([...currentRules, { weekday: day.weekday, startLocal: "13:00", endLocal: "17:00" }])}
-                  >
-                    Add window
-                  </Button>
                 ) : null}
               </div>
             );
@@ -375,7 +385,7 @@ export function AvailabilityPage() {
           return true;
         }}
       />
-    </div>
+    </PageColumn>
   );
 }
 
