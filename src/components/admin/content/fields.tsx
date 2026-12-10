@@ -62,9 +62,16 @@ export function TextField({
   const error = issueFor(name, issueByPath);
   const id = useId();
   return (
-    <Field data-invalid={error ? true : undefined}>
+    <Field className="min-w-0" data-invalid={error ? true : undefined}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Input id={id} maxLength={max} aria-invalid={Boolean(error)} {...register(name)} />
+      <Input
+        id={id}
+        className="min-w-0"
+        maxLength={max}
+        aria-invalid={Boolean(error)}
+        {...register(name)}
+        defaultValue={value}
+      />
       {value.length > max * 0.8 ? <FieldDescription>{value.length}/{max}</FieldDescription> : null}
       {description ? <FieldDescription>{description}</FieldDescription> : null}
       {error ? <FieldError>{error}</FieldError> : null}
@@ -91,9 +98,17 @@ export function TextAreaField({
   const error = issueFor(name, issueByPath);
   const id = useId();
   return (
-    <Field data-invalid={error ? true : undefined}>
+    <Field className="min-w-0" data-invalid={error ? true : undefined}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Textarea id={id} rows={rows} maxLength={max} aria-invalid={Boolean(error)} {...register(name)} />
+      <Textarea
+        id={id}
+        className="min-w-0 break-words"
+        rows={rows}
+        maxLength={max}
+        aria-invalid={Boolean(error)}
+        {...register(name)}
+        defaultValue={value}
+      />
       {value.length > max * 0.8 ? <FieldDescription>{value.length}/{max}</FieldDescription> : null}
       {description ? <FieldDescription>{description}</FieldDescription> : null}
       {error ? <FieldError>{error}</FieldError> : null}
@@ -179,13 +194,14 @@ export function StringListField({
               className="flex flex-col gap-2"
             >
               {rows.map((row, index) => (
-                <SortableItem key={row.id} value={row.id} className="flex items-start gap-2">
+                <SortableItem key={row.id} value={row.id} className="flex min-w-0 items-start gap-2">
                   <SortableItemHandle className="mt-2">
                     <GripVerticalIcon className="size-4" aria-hidden="true" />
                     <span className="sr-only">Reorder</span>
                   </SortableItemHandle>
                   {multiline ? (
                     <Textarea
+                      className="min-w-0 flex-1 break-words"
                       rows={3}
                       maxLength={itemMax}
                       value={row.value}
@@ -197,6 +213,7 @@ export function StringListField({
                     />
                   ) : (
                     <Input
+                      className="min-w-0 flex-1"
                       maxLength={itemMax}
                       value={row.value}
                       onChange={(event) => {
@@ -283,14 +300,14 @@ export function CollectionField<Name extends ArrayPath<HomeSnapshot>>({
               className="flex flex-col gap-4"
             >
         {fields.map((field, index) => (
-          <SortableItem key={field.key} value={field.key}>
-            <FieldSet>
-              <div className="flex items-center gap-2">
+          <SortableItem key={field.key} value={field.key} className="min-w-0">
+            <FieldSet className="min-w-0">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <SortableItemHandle>
                   <GripVerticalIcon className="size-4" aria-hidden="true" />
                   <span className="sr-only">Reorder</span>
                 </SortableItemHandle>
-                <FieldLegend className="flex-1">
+                <FieldLegend className="min-w-0 flex-1 truncate">
                   {(values[index] as { title?: string; question?: string; name?: string; lead?: string } | undefined)
                     ?.title ||
                     (values[index] as { question?: string } | undefined)?.question ||

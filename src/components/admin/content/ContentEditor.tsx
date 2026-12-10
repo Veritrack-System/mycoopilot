@@ -1,10 +1,18 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 
 import { EmptyState, LoadError } from "@/components/admin/kit/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { contentIssues } from "@/content/issues";
 import type { HomeSnapshot } from "@/content/schema";
@@ -20,10 +28,15 @@ import { contentEditorQuery } from "./queries";
 import { RevisionRail } from "./RevisionRail";
 import { SaveStatus } from "./SaveStatus";
 import { SectionNav } from "./SectionNav";
+import { StatusBadge } from "./StatusBadge";
 import { useAutosave } from "./useAutosave";
 import { WorkflowActions } from "./WorkflowActions";
 
-const noSubscribe = () => () => {};
+const PAGE_TITLE = "Website content";
+const PAGE_DESCRIPTION = "Homepage copy, reviewed before it goes live.";
+
+const workspaceGrid =
+  "grid min-w-0 items-start gap-6 lg:grid-cols-[12.5rem_minmax(0,1fr)] xl:grid-cols-[12.5rem_minmax(0,1fr)_16rem]";
 
 export function ContentEditor({
   admin,
@@ -36,20 +49,16 @@ export function ContentEditor({
 }) {
   const query = useQuery(contentEditorQuery);
   const queryClient = useQueryClient();
-  // The form's inputs only get their text in the browser, so the server (and the browser's
-  // first render, to match it) shows the skeleton. The data is already loaded, so the
-  // editor appears right after.
-  const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
 
-  if (!hydrated || query.isPending) return <EditorSkeleton />;
-  if (query.isError || !query.data) {
+  if (query.isError) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title="Website" description="Edit the homepage, then send it for approval." />
+        <PageHeader title={PAGE_TITLE} description={PAGE_DESCRIPTION} />
         <LoadError title="Content didn't load" onRetry={() => void query.refetch()} retrying={query.isRefetching} />
       </div>
     );
   }
+  if (query.isPending || !query.data) return <EditorSkeleton />;
 
   const state = query.data;
   if (!state.working) {
@@ -93,7 +102,7 @@ function EmptyEditor({
   const canEdit = admin.permissions.includes("content.edit");
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Website" description="Edit the homepage, then send it for approval." />
+      <PageHeader title={PAGE_TITLE} description={PAGE_DESCRIPTION} />
       <EmptyState
         title={liveVersion ? `The live page is version ${liveVersion}.` : "Nothing is live yet."}
         description={
@@ -145,18 +154,25 @@ function DraftEditor({
   return (
     <FormProvider {...form}>
       <IssuesProvider value={{ issues, issueByPath, section, setSection: onSection }}>
-        <div className="flex flex-col gap-6">
-          <PageHeader
-            title="Website"
-            description="Edit the homepage, then send it for approval."
-            actions={
-              <>
+        <div className="flex min-w-0 flex-col gap-6">
+          <PageHeader title={PAGE_TITLE} description={PAGE_DESCRIPTION} />
+          <div className="sticky top-12 z-10 -mx-4 border-b bg-background px-4 py-2 md:-mx-6 md:px-6">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+              {state.working ? (
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span className="text-sm font-medium">Homepage</span>
+                  <span className="text-xs text-muted-foreground tabular-nums">Version {state.working.version}</span>
+                  <StatusBadge status={state.working.status} />
+                </div>
+              ) : null}
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <SaveStatus state={autosave.state} onRetry={() => void autosave.flush()} />
                 <PreviewButton
                   revisionId={revisionId}
                   savedSeq={autosave.savedSeq}
                   onOpen={() => autosave.flush()}
                 />
+                <VersionSheet state={state} canRestore={admin.permissions.includes("content.rollback")} />
                 <WorkflowActions
                   state={state}
                   admin={admin}
@@ -164,9 +180,9 @@ function DraftEditor({
                   flush={autosave.flush}
                   editSeq={autosave.editSeq}
                 />
-              </>
-            }
-          />
+              </div>
+            </div>
+          </div>
           {autosave.state.kind === "conflict" ? (
             <LoadError title="Someone else saved changes to this draft." description={autosave.state.message} onRetry={() => autosave.reload()} />
           ) : null}
@@ -185,14 +201,16 @@ function DraftEditor({
               </AlertTitle>
             </Alert>
           ) : null}
-          <div className="grid min-w-0 gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[13rem_minmax(0,1fr)_18rem]">
+          <div className={workspaceGrid}>
             <SectionNav />
             <form className="min-w-0">
               <fieldset disabled={readOnly} className="contents">
                 <SectionForm section={section} />
               </fieldset>
             </form>
-            <RevisionRail state={state} canRestore={admin.permissions.includes("content.rollback")} />
+            <div className="hidden min-w-0 xl:block">
+              <RevisionRail state={state} canRestore={admin.permissions.includes("content.rollback")} />
+            </div>
           </div>
         </div>
       </IssuesProvider>
@@ -200,25 +218,46 @@ function DraftEditor({
   );
 }
 
+function VersionSheet({ state, canRestore }: { state: ContentEditorState; canRestore: boolean }) {
+  return (
+    <Sheet>
+      <SheetTrigger asChild>
+        <Button type="button" variant="outline" size="sm" className="xl:hidden">
+          Versions
+        </Button>
+      </SheetTrigger>
+      <SheetContent side="right" className="w-full min-h-0 overflow-y-auto sm:max-w-sm">
+        <SheetHeader>
+          <SheetTitle>Versions</SheetTitle>
+          <SheetDescription>The open version and earlier homepage versions.</SheetDescription>
+        </SheetHeader>
+        <div className="min-w-0 px-4 pb-4">
+          <RevisionRail state={state} canRestore={canRestore} />
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 function EditorSkeleton() {
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Website" description="Edit the homepage, then send it for approval." />
-      <div className="grid min-w-0 gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[13rem_minmax(0,1fr)_18rem]">
-        <div className="hidden flex-col gap-2 lg:flex">
+      <PageHeader title={PAGE_TITLE} description={PAGE_DESCRIPTION} />
+      <div className={workspaceGrid}>
+        <div className="hidden flex-col gap-1 lg:flex">
           {Array.from({ length: 10 }, (_, index) => (
             <Skeleton key={index} className="h-8" />
           ))}
         </div>
         <div className="flex flex-col gap-3">
-          <Skeleton className="h-9" />
-          <Skeleton className="h-9" />
-          <Skeleton className="h-9" />
-          <Skeleton className="h-9" />
+          <Skeleton className="h-8" />
+          <Skeleton className="h-8" />
+          <Skeleton className="h-24" />
+          <Skeleton className="h-8" />
         </div>
-        <div className="flex flex-col gap-6">
-          <Skeleton className="h-32" />
-          <Skeleton className="h-32" />
+        <div className="hidden flex-col gap-3 xl:flex">
+          <Skeleton className="h-28" />
+          <Skeleton className="h-40" />
         </div>
       </div>
     </div>
