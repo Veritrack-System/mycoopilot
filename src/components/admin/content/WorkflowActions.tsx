@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { MoreHorizontalIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/reui/badge";
@@ -14,6 +15,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogContent,
@@ -124,16 +131,25 @@ export function WorkflowActions({ state, admin, flush, editSeq }: Props) {
   const send = (
     <>
       {working.status === "draft" && canEdit ? (
-        <Button type="button" variant="ghost" size="sm" onClick={() => setDiscardOpen(true)}>
-          Discard
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label="More actions">
+              <MoreHorizontalIcon aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem variant="destructive" onSelect={() => setDiscardOpen(true)}>
+              Discard draft
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       ) : null}
       {working.status === "draft" && state.requireApproval && canEdit ? (
         issues.length > 0 ? (
           <Tooltip>
             <TooltipTrigger asChild>
-              <span>
-                <Button type="button" size="sm" disabled>
+              <span className="flex min-w-0 max-sm:flex-1">
+                <Button type="button" size="sm" className="max-sm:w-full" disabled>
                   Send for approval
                 </Button>
               </span>
@@ -141,13 +157,13 @@ export function WorkflowActions({ state, admin, flush, editSeq }: Props) {
             <TooltipContent>Fix {issues.length} issues first</TooltipContent>
           </Tooltip>
         ) : (
-          <Button type="button" size="sm" onClick={() => setSubmitOpen(true)}>
+          <Button type="button" size="sm" className="max-sm:min-w-0 max-sm:flex-1" onClick={() => setSubmitOpen(true)}>
             Send for approval
           </Button>
         )
       ) : null}
       {working.status === "draft" && !state.requireApproval && canPublish ? (
-        <Button type="button" size="sm" onClick={() => setPublishOpen(true)}>
+        <Button type="button" size="sm" className="max-sm:min-w-0 max-sm:flex-1" onClick={() => setPublishOpen(true)}>
           Publish
         </Button>
       ) : null}
@@ -156,12 +172,13 @@ export function WorkflowActions({ state, admin, flush, editSeq }: Props) {
           <Badge variant="warning-light">Waiting for approval</Badge>
         ) : (
           <>
-            <Button type="button" variant="outline" size="sm" onClick={() => setChangesOpen(true)}>
+            <Button type="button" variant="outline" size="sm" className="max-sm:min-w-0 max-sm:flex-1" onClick={() => setChangesOpen(true)}>
               Request changes
             </Button>
             <Button
               type="button"
               size="sm"
+              className="max-sm:min-w-0 max-sm:flex-1"
               disabled={busy}
               onClick={() =>
                 void step(async () => {
@@ -177,12 +194,12 @@ export function WorkflowActions({ state, admin, flush, editSeq }: Props) {
         )
       ) : null}
       {working.status === "approved" && canReview ? (
-        <Button type="button" variant="outline" size="sm" onClick={() => setChangesOpen(true)}>
+        <Button type="button" variant="outline" size="sm" className="max-sm:min-w-0 max-sm:flex-1" onClick={() => setChangesOpen(true)}>
           Request changes
         </Button>
       ) : null}
       {working.status === "approved" && canPublish ? (
-        <Button type="button" size="sm" onClick={() => setPublishOpen(true)}>
+        <Button type="button" size="sm" className="max-sm:min-w-0 max-sm:flex-1" onClick={() => setPublishOpen(true)}>
           Publish
         </Button>
       ) : null}
@@ -190,7 +207,7 @@ export function WorkflowActions({ state, admin, flush, editSeq }: Props) {
   );
 
   return (
-    <>
+    <div className="col-span-2 flex w-full min-w-0 items-center gap-2 sm:w-auto">
       {send}
       <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
         <AlertDialogContent>
@@ -310,6 +327,6 @@ export function WorkflowActions({ state, admin, flush, editSeq }: Props) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </div>
   );
 }

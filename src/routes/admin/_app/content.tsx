@@ -22,7 +22,7 @@ export const Route = createFileRoute("/admin/_app/content")({
   loader: async ({ context }) => {
     await context.queryClient.ensureQueryData(contentEditorQuery).catch(() => undefined);
   },
-  staticData: { adminTitle: "Content" },
+  staticData: { adminTitle: "Website content" },
   component: ContentRoute,
 });
 

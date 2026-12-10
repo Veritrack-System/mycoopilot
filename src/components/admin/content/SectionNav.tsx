@@ -1,8 +1,7 @@
-import { Badge } from "@/components/reui/badge";
-import { Frame, FramePanel } from "@/components/reui/frame";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CONTENT_SECTIONS, sectionForPath, type ContentSectionId } from "@/content/sections";
+import { cn } from "@/lib/utils";
 import { useEditorIssues } from "./issues-context";
 
 export function SectionNav() {
@@ -15,45 +14,55 @@ export function SectionNav() {
 
   return (
     <>
-      <div className="lg:hidden">
+      <div className="min-w-0 lg:hidden">
         <Select value={section} onValueChange={(value) => setSection(value as ContentSectionId)}>
-          <SelectTrigger size="sm" aria-label="Sections">
+          <SelectTrigger size="sm" aria-label="Sections" className="w-full min-w-0">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {CONTENT_SECTIONS.map((item) => (
-              <SelectItem key={item.id} value={item.id}>
-                {item.label}
-                {(counts.get(item.id) ?? 0) > 0 ? ` (${counts.get(item.id)})` : ""}
-              </SelectItem>
-            ))}
+            {CONTENT_SECTIONS.map((item, index) => {
+              const count = counts.get(item.id) ?? 0;
+              return (
+                <SelectItem key={item.id} value={item.id}>
+                  {String(index + 1).padStart(2, "0")} {item.label}
+                  {count > 0 ? ` (${count})` : ""}
+                </SelectItem>
+              );
+            })}
           </SelectContent>
         </Select>
       </div>
-      <Frame className="hidden lg:flex">
-        <FramePanel>
-          <nav aria-label="Sections" className="flex flex-col gap-1">
-            {CONTENT_SECTIONS.map((item) => {
-              const count = counts.get(item.id) ?? 0;
-              const current = item.id === section;
-              return (
-                <Button
-                  key={item.id}
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="w-full justify-between"
-                  aria-current={current ? "true" : undefined}
-                  onClick={() => setSection(item.id)}
-                >
-                  <span>{item.label}</span>
-                  {count > 0 ? <Badge variant="warning-light">{count}</Badge> : null}
-                </Button>
-              );
-            })}
-          </nav>
-        </FramePanel>
-      </Frame>
+      <nav aria-label="Sections" className="sticky top-32 hidden min-w-0 flex-col gap-0.5 self-start lg:flex">
+        {CONTENT_SECTIONS.map((item, index) => {
+          const count = counts.get(item.id) ?? 0;
+          const current = item.id === section;
+          return (
+            <Button
+              key={item.id}
+              type="button"
+              variant="ghost"
+              size="sm"
+              className={cn(
+                "w-full justify-start",
+                current ? "bg-muted font-medium text-foreground" : "font-normal text-muted-foreground",
+              )}
+              aria-current={current ? "location" : undefined}
+              onClick={() => setSection(item.id)}
+            >
+              <span
+                className={cn(
+                  "w-5 shrink-0 text-xs tabular-nums",
+                  current ? "text-primary" : "text-muted-foreground",
+                )}
+              >
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-left">{item.label}</span>
+              {count > 0 ? <span className="text-xs tabular-nums text-muted-foreground">{count}</span> : null}
+            </Button>
+          );
+        })}
+      </nav>
     </>
   );
 }
