@@ -10,6 +10,7 @@ import { bookings, calendarConnections, calendarSelections, eventTypes } from ".
 import { allowUnverifiedSlots, getServerEnv, googleConfigured } from "../../env";
 import { encryptSecret, randomToken } from "../../lib/crypto";
 import { runDueJobs } from "../../jobs/runner";
+import { MEET_SCOPE } from "./attendance";
 import { syncGoogleBooking } from "./sync-google";
 
 const COOKIE = "cp_google_oauth";
@@ -41,6 +42,9 @@ const SCOPES = [
   "https://www.googleapis.com/auth/calendar.events",
   "https://www.googleapis.com/auth/calendar.freebusy",
   "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+  // Optional: lets the after-call check read who joined the booking's Meet. A host can
+  // untick it on Google's consent screen; booking still works, outcomes stay manual.
+  MEET_SCOPE,
 ];
 
 export async function beginGoogleConnect(request: Request): Promise<Response> {
