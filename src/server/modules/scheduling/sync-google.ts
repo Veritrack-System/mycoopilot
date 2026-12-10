@@ -1,4 +1,4 @@
-import { and, eq, gt, lt, sql } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
 
 import { allowUnverifiedSlots } from "../../env";
 import { getDb } from "../../db/client";
@@ -20,6 +20,8 @@ import {
   failBooking,
   flagForReview,
   loadBookingContext,
+  recordAttendeeResponse,
+  type AttendeeResponse,
   type BookingContext,
 } from "./lifecycle";
 
@@ -28,6 +30,7 @@ type GoogleEvent = {
   hangoutLink?: string;
   start?: { dateTime?: string };
   end?: { dateTime?: string };
+  attendees?: { email?: string; responseStatus?: string; self?: boolean; organizer?: boolean }[];
   conferenceData?: {
     entryPoints?: { entryPointType?: string; uri?: string }[];
     createRequest?: { status?: { statusCode?: string } };
@@ -140,18 +143,16 @@ export async function deleteGoogleEvent(bookingId: string): Promise<void> {
 }
 
 /**
- * Brings bookings in line with the host calendar:
- *  - finished confirmed calls become `completed`,
+ * Brings upcoming bookings in line with the host calendar:
  *  - an event the host deleted cancels the booking (both sides are told),
- *  - an event the host moved moves the booking (or flags it when the new time clashes).
+ *  - an event the host moved moves the booking (or flags it when the new time clashes),
+ *  - the guest's answer to the invite is stored; accepted and declined tell the host.
+ *
+ * Finished calls are not touched here. Time passing proves nothing: see attendance.ts,
+ * which closes a call from its Meet record, or the host marks it by hand.
  */
 export async function reconcileUpcoming(now = new Date()): Promise<string[]> {
   const db = getDb();
-  await db
-    .update(bookings)
-    .set({ status: "completed", version: sql`${bookings.version} + 1` })
-    .where(and(eq(bookings.status, "confirmed"), lt(bookings.endAt, new Date(now.getTime() - 15 * 60_000))));
-
   const upcoming = await db
     .select({ id: bookings.id })
     .from(bookings)
@@ -187,6 +188,9 @@ export async function reconcileUpcoming(now = new Date()): Promise<string[]> {
       );
       continue;
     }
+    const response = guestResponse(event, context.contact.emailNormalized);
+    if (response) jobIds.push(...(await recordAttendeeResponse(id, response, now)));
+
     const start = event.start?.dateTime ? new Date(event.start.dateTime) : null;
     const end = event.end?.dateTime ? new Date(event.end.dateTime) : null;
     if (
@@ -200,6 +204,13 @@ export async function reconcileUpcoming(now = new Date()): Promise<string[]> {
   }
   if (jobIds.length > 0) clearBusyCache();
   return jobIds;
+}
+
+/** The guest's RSVP on the Google event, if Google reports one we know. */
+export function guestResponse(event: { attendees?: GoogleEvent["attendees"] }, guestEmail: string): AttendeeResponse | null {
+  const guest = event.attendees?.find((person) => person.email?.toLowerCase() === guestEmail.toLowerCase());
+  const value = guest?.responseStatus;
+  return value === "needsAction" || value === "accepted" || value === "tentative" || value === "declined" ? value : null;
 }
 
 /* ── Internals ──────────────────────────────────────────────────────────── */
