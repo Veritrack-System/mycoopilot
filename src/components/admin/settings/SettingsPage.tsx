@@ -7,12 +7,19 @@ import { PageColumn } from "@/components/admin/kit/PageColumn";
 import { SettingsSection } from "@/components/admin/kit/SettingsSection";
 import { LoadError } from "@/components/admin/kit/states";
 import { PageHeader } from "@/components/admin/PageHeader";
+import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { updateAnalyticsSettings, updateOrganisation, updateRetention, updateWebsiteSettings } from "@/functions/settings";
+import {
+  updateAnalyticsSettings,
+  updateMeetingSettings,
+  updateOrganisation,
+  updateRetention,
+  updateWebsiteSettings,
+} from "@/functions/settings";
 import { settingsQuery } from "./queries";
 
 export function SettingsPage() {
@@ -51,7 +58,7 @@ export function SettingsPage() {
     <PageColumn>
       <PageHeader
         title="Settings"
-        description="Organisation, website, analytics and how long data is kept."
+        description="Organisation, website, bookings, analytics and how long data is kept."
         actions={
           <Button variant="outline" size="sm" asChild>
             <Link to="/admin/account">Account settings</Link>
@@ -68,6 +75,14 @@ export function SettingsPage() {
         readOnly={!data.canUpdate}
         onSave={async (requireApproval) =>
           saved(await updateWebsiteSettings({ data: { requireApproval } }), "Website settings saved")
+        }
+      />
+      <MeetingOutcomesSection
+        value={data.autoOutcomes}
+        meetAccess={data.meetAccess}
+        readOnly={!data.canUpdate}
+        onSave={async (autoOutcomes) =>
+          saved(await updateMeetingSettings({ data: { autoOutcomes } }), "Meeting outcomes saved")
         }
       />
       <AnalyticsSection
@@ -180,6 +195,87 @@ function ApprovalSection({
       <SettingRow label="Approval" hint="Changes need approval before they go live." align="end">
         <Switch checked={next} onCheckedChange={setNext} aria-label="Changes need approval before they go live" />
       </SettingRow>
+    </SettingsSection>
+  );
+}
+
+const OUTCOME_RULES = [
+  { when: "You and the guest joined the Meet", then: "Completed" },
+  { when: "Only you joined, or no one opened the Meet", then: "No-show" },
+  { when: "Only the guest joined, or Meet couldn't be read", then: "Needs review, and you get an email" },
+] as const;
+
+function MeetingOutcomesSection({
+  value,
+  meetAccess,
+  readOnly,
+  onSave,
+}: {
+  value: boolean;
+  meetAccess: "granted" | "missing" | "disconnected";
+  readOnly: boolean;
+  onSave: (value: boolean) => Promise<boolean>;
+}) {
+  const [next, setNext] = useState(value);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => setNext(value), [value]);
+  const blocked = meetAccess !== "granted";
+  return (
+    <SettingsSection
+      title="Meeting outcomes"
+      description="Close finished discovery calls from the Google Meet record instead of by hand."
+      note={next ? "Calls that end from now on close themselves." : "Finished calls stay Confirmed until you mark them."}
+      dirty={next !== value}
+      saving={saving}
+      readOnly={readOnly}
+      onReset={() => setNext(value)}
+      onSave={() => {
+        setSaving(true);
+        void onSave(next).then((ok) => {
+          setSaving(false);
+          if (!ok) setNext(value);
+        });
+      }}
+    >
+      <SettingRow
+        label="Automatic outcomes"
+        hint="About 20 minutes after a call's scheduled end, COOPilot checks who joined its Meet."
+        align="end"
+      >
+        <Switch
+          checked={next}
+          disabled={blocked && !value}
+          onCheckedChange={setNext}
+          aria-label="Close finished calls from the Google Meet record"
+        />
+      </SettingRow>
+      <dl className="flex flex-col gap-2">
+        {OUTCOME_RULES.map((rule) => (
+          <div key={rule.then} className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-6">
+            <dt className="text-sm text-muted-foreground">{rule.when}</dt>
+            <dd className="text-sm font-medium">{rule.then}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-xs text-muted-foreground">
+        Joining is the proof, not the time passing or the invite reply. If no record shows up, COOPilot looks again
+        and decides about 3 hours after the end. You can change any outcome on the booking afterwards.
+      </p>
+      {blocked ? (
+        <Alert variant="warning">
+          <AlertTitle>
+            {meetAccess === "disconnected" ? "Google Calendar isn't connected" : "Meet permission is missing"}
+          </AlertTitle>
+          <AlertDescription>
+            {meetAccess === "disconnected"
+              ? "Connect Google Calendar and allow Meet when Google asks. Then you can turn this on."
+              : "Reconnect Google Calendar and tick the Meet permission on Google's screen. Then you can turn this on."}
+          </AlertDescription>
+          <Button variant="outline" size="sm" className="self-start" asChild>
+            <Link to="/admin/integrations">Open Integrations</Link>
+          </Button>
+        </Alert>
+      ) : null}
     </SettingsSection>
   );
 }
