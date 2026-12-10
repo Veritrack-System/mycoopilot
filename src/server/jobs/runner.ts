@@ -113,6 +113,13 @@ const handlers: Record<string, JobHandler> = {
       await runAnalyticsHousekeeping();
     },
   },
+  "booking.settle_calls": {
+    run: async () => {
+      const { settleFinishedCalls } = await import("../modules/scheduling/attendance");
+      const ids = await settleFinishedCalls();
+      if (ids.length > 0) await runJobsNow(ids);
+    },
+  },
   "calendar.reconcile": {
     run: async () => {
       const { reconcileUpcoming } = await import("../modules/scheduling/sync-google");
@@ -187,7 +194,11 @@ export async function deliverNow(ids: Array<string | null | undefined>, label: s
   await runJobsNow(ready).catch((error: unknown) => console.error(`${label} failed`, error));
 }
 
-/** Queues the recurring jobs: the calendar check every 5 minutes, analytics housekeeping daily. */
+/**
+ * Queues the recurring jobs: the calendar check and the after-call Meet check every
+ * 5 minutes, analytics housekeeping daily. Each tick (about every minute) calls this;
+ * the dedupe key keeps one job per 5-minute bucket.
+ */
 export async function scheduleRecurringJobs(now = new Date()): Promise<void> {
   const bucket = new Date(Math.floor(now.getTime() / 300_000) * 300_000).toISOString();
   const day = now.toISOString().slice(0, 10);
@@ -195,6 +206,7 @@ export async function scheduleRecurringJobs(now = new Date()): Promise<void> {
     .insert(jobs)
     .values([
       { kind: "calendar.reconcile", payload: {}, dedupeKey: `recon:${bucket}` },
+      { kind: "booking.settle_calls", payload: {}, dedupeKey: `settle:${bucket}` },
       { kind: "analytics.housekeeping", payload: {}, dedupeKey: `analytics:housekeeping:${day}` },
     ])
     .onConflictDoNothing();
