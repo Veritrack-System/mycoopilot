@@ -69,7 +69,7 @@ export function BookingDetail({ id }: { id: string }) {
       );
     }
     return (
-      <LoadError title="This booking didn't load" onRetry={() => void query.refetch()} retrying={query.isRefetching} />
+      <LoadError title="We couldn't load this booking." onRetry={() => void query.refetch()} retrying={query.isRefetching} />
     );
   }
 
@@ -437,7 +437,7 @@ function RescheduleSheet({
             <p className="text-sm font-medium">{day ? dayLabel(day) : "Choose a day"}</p>
             {pending ? <Skeleton className="h-24" /> : null}
             {failed ? (
-              <LoadError title="Open times didn't load" description="Your availability is unchanged." onRetry={onRetry} />
+              <LoadError title="We couldn't load the open times." description="Your availability is unchanged." onRetry={onRetry} />
             ) : null}
             {slots && !day ? (
               <p className="text-sm text-muted-foreground">Highlighted days have an open time. Pick one.</p>

@@ -102,7 +102,7 @@ export function AvailabilityPage() {
   if (query.isError) {
     return (
       <PageColumn>
-        <LoadError title="Availability didn't load" onRetry={() => void query.refetch()} retrying={query.isRefetching} />
+        <LoadError title="We couldn't load availability." onRetry={() => void query.refetch()} retrying={query.isRefetching} />
       </PageColumn>
     );
   }
@@ -507,7 +507,7 @@ export function AvailabilityPage() {
           {preview.isPending ? <Skeleton className="h-24" /> : null}
           {preview.isError ? (
             <LoadError
-              title="Preview didn't load"
+              title="We couldn't load the preview."
               description="The saved hours are unchanged."
               onRetry={() => void preview.refetch()}
               retrying={preview.isRefetching}

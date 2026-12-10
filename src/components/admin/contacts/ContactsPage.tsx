@@ -83,7 +83,7 @@ export function ContactsPage({ search }: { search: ContactsSearch }) {
         onChange={(event) => update({ q: event.target.value, page: 1 })}
       />
       {list.isError && !list.data ? (
-        <LoadError title="Contacts didn't load" onRetry={() => void list.refetch()} retrying={list.isFetching} />
+        <LoadError title="We couldn't load contacts." onRetry={() => void list.refetch()} retrying={list.isFetching} />
       ) : (
         <AdminTable
           label="Contacts"

@@ -32,7 +32,7 @@ export function SettingsPage() {
   }
 
   if (settings.isError) {
-    return <LoadError title="Settings didn't load" onRetry={() => void settings.refetch()} retrying={settings.isRefetching} />;
+    return <LoadError title="We couldn't load settings." onRetry={() => void settings.refetch()} retrying={settings.isRefetching} />;
   }
   if (settings.isPending && !data) {
     return (

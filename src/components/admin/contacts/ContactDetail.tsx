@@ -52,7 +52,7 @@ export function ContactDetail({ contactId }: { contactId: string }) {
   if (contact.isError) {
     return (
       <PageColumn>
-        <LoadError title="Contact didn't load" onRetry={() => void contact.refetch()} retrying={contact.isRefetching} />
+        <LoadError title="We couldn't load this contact." onRetry={() => void contact.refetch()} retrying={contact.isRefetching} />
       </PageColumn>
     );
   }

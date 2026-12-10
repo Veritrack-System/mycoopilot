@@ -55,7 +55,7 @@ export function IntegrationsPage({
   }, [data]);
 
   if (integrations.isError) {
-    return <LoadError title="Integrations didn't load" onRetry={() => void integrations.refetch()} retrying={integrations.isRefetching} />;
+    return <LoadError title="We couldn't load integrations." onRetry={() => void integrations.refetch()} retrying={integrations.isRefetching} />;
   }
   if (!data) return null;
   const saved = data.google.calendars.filter((item) => item.checkConflicts).map((item) => item.id).sort().join();

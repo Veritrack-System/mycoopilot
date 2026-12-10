@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -11,31 +10,33 @@ import {
 } from "@/components/ui/empty";
 
 /**
- * The one error box for a data region that failed to load.
- * Every query-backed region uses this, so errors look and read the same everywhere.
+ * The one error for a data region that failed to load.
+ * Every query-backed region uses this, so the message and the retry read the same everywhere.
  */
 export function LoadError({
   title,
-  description = "Check your connection and try again.",
+  description = "Try again in a moment.",
   onRetry,
   retrying = false,
 }: {
-  /** What failed, in a few words: "Bookings didn't load". */
+  /** One sentence for what failed: "We couldn't load bookings." */
   title: string;
   description?: string;
   onRetry: () => void;
   retrying?: boolean;
 }) {
   return (
-    <Alert variant="destructive">
-      <AlertTitle>{title}</AlertTitle>
-      <AlertDescription>{description}</AlertDescription>
-      <AlertAction>
-        <Button type="button" size="sm" variant="outline" disabled={retrying} onClick={onRetry}>
-          Retry
+    <Empty role="alert" aria-busy={retrying} className="flex-none">
+      <EmptyHeader>
+        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyDescription>{description}</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button type="button" className="w-full" disabled={retrying} onClick={onRetry}>
+          {retrying ? "Trying again…" : "Try again"}
         </Button>
-      </AlertAction>
-    </Alert>
+      </EmptyContent>
+    </Empty>
   );
 }
 

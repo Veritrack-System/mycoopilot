@@ -153,7 +153,7 @@ export function BookingsPage({ search, canExport = false }: { search: BookingsSe
       />
       {list.isError && !list.data ? (
         <LoadError
-          title="Bookings didn't load"
+          title="We couldn't load bookings."
           onRetry={() => void list.refetch()}
           retrying={list.isFetching}
         />

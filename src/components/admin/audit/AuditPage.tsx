@@ -111,7 +111,7 @@ export function AuditPage({ search }: { search: AuditSearch }) {
         </div>
       </div>
       {list.isError && !list.data ? (
-        <LoadError title="Audit log didn't load" onRetry={() => void list.refetch()} retrying={list.isFetching} />
+        <LoadError title="We couldn't load the audit log." onRetry={() => void list.refetch()} retrying={list.isFetching} />
       ) : (
         <AdminTable
           label="Audit log"

@@ -69,7 +69,7 @@ export function RoleEditor({ roleId }: { roleId: string }) {
   }
 
   if (role.isError) {
-    return <LoadError title="Role didn't load" onRetry={() => void role.refetch()} retrying={role.isRefetching} />;
+    return <LoadError title="We couldn't load this role." onRetry={() => void role.refetch()} retrying={role.isRefetching} />;
   }
   if (role.data === null) {
     return (
