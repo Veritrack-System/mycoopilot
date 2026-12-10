@@ -11,7 +11,7 @@ export const Route = createFileRoute("/admin/_app/roles/$roleId")({
       context.queryClient.ensureQueryData(catalogueQuery()).catch(() => undefined),
     ]);
   },
-  staticData: { adminTitle: "Role" },
+  staticData: { adminTitle: "Role details" },
   component: RoleRoute,
 });
 

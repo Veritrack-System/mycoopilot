@@ -15,6 +15,7 @@ import {
   invitations,
   membershipRoles,
   memberships,
+  organisations,
   rolePermissions,
   roles,
   user,
@@ -80,26 +81,38 @@ export async function getRole(actor: Actor, id: string) {
     .where(and(eq(roles.id, id), eq(roles.orgId, actor.orgId)))
     .limit(1);
   if (!role) return null;
-  const [perms, members] = await Promise.all([
+  const [perms, members, owner] = await Promise.all([
     db
       .select({ permissionKey: rolePermissions.permissionKey })
       .from(rolePermissions)
       .where(eq(rolePermissions.roleId, id)),
     db
-      .select({ id: memberships.id, name: user.name, email: user.email })
+      .select({
+        id: memberships.id,
+        name: user.name,
+        email: user.email,
+        image: user.image,
+        status: memberships.status,
+      })
       .from(membershipRoles)
       .innerJoin(memberships, eq(memberships.id, membershipRoles.membershipId))
       .innerJoin(user, eq(user.id, memberships.userId))
       .where(eq(membershipRoles.roleId, id))
       .orderBy(asc(user.name)),
+    db
+      .select({ ownerMembershipId: organisations.ownerMembershipId })
+      .from(organisations)
+      .where(eq(organisations.id, actor.orgId))
+      .limit(1),
   ]);
+  const ownerId = owner[0]?.ownerMembershipId;
   return {
     id: role.id,
     name: role.name,
     description: role.description,
     isTemplate: role.isTemplate,
     permissions: expandPermissions(perms.map((row) => row.permissionKey)),
-    members,
+    members: members.map((member) => ({ ...member, isOwner: member.id === ownerId })),
     canManage: actor.permissions.has("roles.manage"),
   };
 }
