@@ -455,6 +455,23 @@ export function hostAlertEmail(input: {
   return { subject: `Action needed: ${input.heading}`, ...content };
 }
 
+/** A heads-up for the host that needs no action (e.g. the guest accepted the invite). */
+export function hostNoticeEmail(input: {
+  heading: string;
+  paragraphs: string[];
+  facts?: BookingFacts;
+}): RenderedEmail {
+  const content = layout({
+    audience: "member",
+    preheader: input.heading,
+    eyebrow: "Booking update",
+    heading: input.heading,
+    paragraphs: input.paragraphs,
+    ...(input.facts ? { details: [...hostWhen(input.facts), ...intakeDetails(input.facts)] } : {}),
+  });
+  return { subject: input.heading, ...content };
+}
+
 /* ── Account emails ─────────────────────────────────────────────────────── */
 
 export function testInboxEmail(name: string): RenderedEmail {
