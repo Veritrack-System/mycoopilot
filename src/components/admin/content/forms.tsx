@@ -1,5 +1,7 @@
-import { Frame, FrameDescription, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame";
+import type { ReactNode } from "react";
+
 import { FieldDescription, FieldGroup, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Separator } from "@/components/ui/separator";
 import { newItemId, type HomeSnapshot } from "@/content/schema";
 import type { ContentSectionId } from "@/content/sections";
 import {
@@ -40,37 +42,49 @@ const TITLE: Record<ContentSectionId, string> = {
 
 export function SectionForm({ section }: { section: ContentSectionId }) {
   return (
-    <Frame>
-      <FrameHeader>
-        <FrameTitle>{TITLE[section]}</FrameTitle>
-        <FrameDescription>{HELP[section]}</FrameDescription>
-      </FrameHeader>
-      <FramePanel>
-        <FieldGroup>
-          {section === "seo" ? <SeoFields /> : null}
-          {section === "hero" ? <HeroFields /> : null}
-          {section === "trust" ? <TrustFields /> : null}
-          {section === "problem" ? <ProblemFields /> : null}
-          {section === "outcomes" ? <OutcomesFields /> : null}
-          {section === "ways-to-work" ? <WaysFields /> : null}
-          {section === "proof" ? <ProofFields /> : null}
-          {section === "founder" ? <FounderFields /> : null}
-          {section === "faq" ? <FaqFields /> : null}
-          {section === "final-cta" ? <CtaFields /> : null}
-        </FieldGroup>
-      </FramePanel>
-    </Frame>
+    <div className="flex min-w-0 flex-col gap-6">
+      <div className="flex flex-col gap-0.5">
+        <h2 className="text-base font-semibold tracking-tight">{TITLE[section]}</h2>
+        <p className="text-sm text-muted-foreground">{HELP[section]}</p>
+      </div>
+      <FieldGroup className="min-w-0">
+        {section === "seo" ? <SeoFields /> : null}
+        {section === "hero" ? <HeroFields /> : null}
+        {section === "trust" ? <TrustFields /> : null}
+        {section === "problem" ? <ProblemFields /> : null}
+        {section === "outcomes" ? <OutcomesFields /> : null}
+        {section === "ways-to-work" ? <WaysFields /> : null}
+        {section === "proof" ? <ProofFields /> : null}
+        {section === "founder" ? <FounderFields /> : null}
+        {section === "faq" ? <FaqFields /> : null}
+        {section === "final-cta" ? <CtaFields /> : null}
+      </FieldGroup>
+    </div>
+  );
+}
+
+function Cluster({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      {children}
+    </div>
   );
 }
 
 function SeoFields() {
   return (
     <>
-      <TextField name="seo.title" label="Title" max={70} />
-      <TextAreaField name="seo.description" label="Description" max={200} rows={3} />
-      <TextField name="seo.ogTitle" label="Share title" max={100} />
-      <TextAreaField name="seo.ogDescription" label="Share description" max={200} rows={3} />
-      <TextField name="seo.ogImageAlt" label="Share image alt" max={160} />
+      <Cluster label="Page">
+        <TextField name="seo.title" label="Title" max={70} />
+        <TextAreaField name="seo.description" label="Description" max={200} rows={3} />
+      </Cluster>
+      <Separator />
+      <Cluster label="Sharing">
+        <TextField name="seo.ogTitle" label="Share title" max={100} />
+        <TextAreaField name="seo.ogDescription" label="Share description" max={200} rows={3} />
+        <TextField name="seo.ogImageAlt" label="Share image alt" max={160} />
+      </Cluster>
     </>
   );
 }
@@ -78,11 +92,16 @@ function SeoFields() {
 function HeroFields() {
   return (
     <>
-      <TextField name="hero.eyebrow" label="Eyebrow" max={120} />
-      <LinesField name="hero.title" label="Title" />
-      <TextAreaField name="hero.intro" label="Intro" max={800} rows={6} />
-      <TextField name="hero.note" label="Note under the button" max={200} />
-      <TextField name="hero.qualifier" label="Qualifier" max={200} />
+      <Cluster label="Headline and positioning">
+        <TextField name="hero.eyebrow" label="Eyebrow" max={120} />
+        <LinesField name="hero.title" label="Title" />
+        <TextAreaField name="hero.intro" label="Intro" max={800} rows={6} />
+      </Cluster>
+      <Separator />
+      <Cluster label="Conversion content">
+        <TextAreaField name="hero.note" label="Note under the button" max={200} rows={3} />
+        <TextAreaField name="hero.qualifier" label="Qualifier" max={200} rows={3} />
+      </Cluster>
     </>
   );
 }
@@ -100,23 +119,26 @@ function TrustFields() {
 function ProblemFields() {
   return (
     <>
-      <TextField name="problem.kicker" label="Kicker" max={40} />
-      <LinesField name="problem.heading" label="Heading" />
-      <CollectionField
-        name="problem.statements"
-        label="Statements"
-        max={8}
-        factory={() => ({ id: newItemId(), lead: "", detail: "", published: true })}
-      >
-        {(index) => (
-          <>
-            <TextField name={`problem.statements.${index}.lead`} label="Lead" max={200} />
-            <TextField name={`problem.statements.${index}.detail`} label="Detail (optional)" max={240} />
-          </>
-        )}
-      </CollectionField>
-      <LinesField name="problem.closing" label="Closing" />
-      <FieldSet>
+      <Cluster label="Opening">
+        <TextField name="problem.kicker" label="Kicker" max={40} />
+        <LinesField name="problem.heading" label="Heading" />
+        <CollectionField
+          name="problem.statements"
+          label="Statements"
+          max={8}
+          factory={() => ({ id: newItemId(), lead: "", detail: "", published: true })}
+        >
+          {(index) => (
+            <>
+              <TextField name={`problem.statements.${index}.lead`} label="Lead" max={200} />
+              <TextField name={`problem.statements.${index}.detail`} label="Detail (optional)" max={240} />
+            </>
+          )}
+        </CollectionField>
+        <LinesField name="problem.closing" label="Closing" />
+      </Cluster>
+      <Separator />
+      <FieldSet className="min-w-0">
         <FieldLegend>Who it's for</FieldLegend>
         <TextField name="audience.fit.title" label="A good fit — title" max={60} />
         <TextAreaField name="audience.fit.body" label="A good fit — body" max={700} rows={5} />
@@ -131,9 +153,12 @@ function ProblemFields() {
 function OutcomesFields() {
   return (
     <>
-      <TextField name="outcomes.kicker" label="Kicker" max={40} />
-      <LinesField name="outcomes.heading" label="Heading" />
-      <TextAreaField name="outcomes.intro" label="Intro" max={400} rows={3} />
+      <Cluster label="Opening">
+        <TextField name="outcomes.kicker" label="Kicker" max={40} />
+        <LinesField name="outcomes.heading" label="Heading" />
+        <TextAreaField name="outcomes.intro" label="Intro" max={400} rows={4} />
+      </Cluster>
+      <Separator />
       <CollectionField
         name="outcomes.items"
         label="Items"
@@ -155,9 +180,12 @@ function OutcomesFields() {
 function WaysFields() {
   return (
     <>
-      <TextField name="waysToWork.kicker" label="Kicker" max={40} />
-      <LinesField name="waysToWork.heading" label="Heading" />
-      <TextField name="waysToWork.lead" label="Lead" max={200} />
+      <Cluster label="Opening">
+        <TextField name="waysToWork.kicker" label="Kicker" max={40} />
+        <LinesField name="waysToWork.heading" label="Heading" />
+        <TextField name="waysToWork.lead" label="Lead" max={200} />
+      </Cluster>
+      <Separator />
       <CollectionField
         name="waysToWork.offers"
         label="Offers"
@@ -192,8 +220,11 @@ function WaysFields() {
 function ProofFields() {
   return (
     <>
-      <TextField name="proof.kicker" label="Kicker" max={40} />
-      <TextField name="proof.heading" label="Heading" max={90} />
+      <Cluster label="Opening">
+        <TextField name="proof.kicker" label="Kicker" max={40} />
+        <TextField name="proof.heading" label="Heading" max={90} />
+      </Cluster>
+      <Separator />
       <CollectionField
         name="proof.cases"
         label="Case studies"
@@ -220,7 +251,8 @@ function ProofFields() {
         Named organisations and figures need Chantel's sign-off before publishing.
       </FieldDescription>
       <StringListField name="proof.clients" label="Clients" max={12} itemMax={60} />
-      <FieldSet>
+      <Separator />
+      <FieldSet className="min-w-0">
         <FieldLegend>Testimonials</FieldLegend>
         <TextField name="testimonials.label" label="Label" max={80} />
         <CollectionField
@@ -259,25 +291,33 @@ function ProofFields() {
 function FounderFields() {
   return (
     <>
-      <TextField name="founder.kicker" label="Kicker" max={40} />
-      <TextField name="founder.heading" label="Heading" max={120} />
-      <ImageField name="founder.portrait" />
-      <StringListField
-        name="founder.paragraphs"
-        label="Paragraphs"
-        max={6}
-        itemMax={800}
-        multiline
-      />
-      <TextAreaField name="founder.teaching" label="Teaching" max={600} rows={4} />
-      <StringListField
-        name="founder.path"
-        label="Experience path"
-        max={10}
-        itemMax={60}
-        description="Oldest first; the last is highlighted."
-      />
-      <TextField name="founder.education" label="Education" max={300} />
+      <Cluster label="Opening">
+        <TextField name="founder.kicker" label="Kicker" max={40} />
+        <TextField name="founder.heading" label="Heading" max={120} />
+        <ImageField name="founder.portrait" />
+      </Cluster>
+      <Separator />
+      <Cluster label="Biography">
+        <StringListField
+          name="founder.paragraphs"
+          label="Paragraphs"
+          max={6}
+          itemMax={800}
+          multiline
+        />
+        <TextAreaField name="founder.teaching" label="Teaching" max={600} rows={4} />
+      </Cluster>
+      <Separator />
+      <Cluster label="Path">
+        <StringListField
+          name="founder.path"
+          label="Experience path"
+          max={10}
+          itemMax={60}
+          description="Oldest first; the last is highlighted."
+        />
+        <TextField name="founder.education" label="Education" max={300} />
+      </Cluster>
     </>
   );
 }
@@ -285,8 +325,11 @@ function FounderFields() {
 function FaqFields() {
   return (
     <>
-      <TextField name="faq.kicker" label="Kicker" max={40} />
-      <TextField name="faq.heading" label="Heading" max={90} />
+      <Cluster label="Opening">
+        <TextField name="faq.kicker" label="Kicker" max={40} />
+        <TextField name="faq.heading" label="Heading" max={90} />
+      </Cluster>
+      <Separator />
       <CollectionField
         name="faq.items"
         label="Questions"
@@ -308,7 +351,7 @@ function CtaFields() {
   return (
     <>
       <TextField name="finalCta.heading" label="Heading" max={90} />
-      <TextAreaField name="finalCta.body" label="Body" max={400} rows={4} />
+      <TextAreaField name="finalCta.body" label="Body" max={400} rows={5} />
     </>
   );
 }

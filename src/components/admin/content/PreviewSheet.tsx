@@ -78,6 +78,7 @@ export function PreviewButton({
         type="button"
         variant="outline"
         size="sm"
+        className="w-full sm:w-auto"
         onClick={() => {
           setOpen(true);
           void onOpen();
