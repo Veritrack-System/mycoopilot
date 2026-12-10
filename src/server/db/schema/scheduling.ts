@@ -26,6 +26,30 @@ export type IntakeQuestion = {
   maxLength?: number;
 };
 
+/** One person the Meet record saw in the call. */
+export type AttendanceParticipant = {
+  name: string;
+  role: "host" | "guest";
+  /** signed_in: a Google account; anonymous: joined from the link; phone: dialled in. */
+  kind: "signed_in" | "anonymous" | "phone";
+  firstJoin: string;
+  lastLeave: string | null;
+};
+
+/** The after-call check, stored on the booking (ISO strings). */
+export type Attendance = {
+  checkedAt: string;
+  /** How many times the check looked; the no-record verdict waits for a later look. */
+  checks: number;
+  /** found: a Meet record exists. missing: none yet. unreadable: Google refused or failed. */
+  record: "found" | "missing" | "unreadable";
+  startedAt: string | null;
+  endedAt: string | null;
+  participants: AttendanceParticipant[];
+  verdict: "completed" | "no_show" | "needs_review" | "waiting";
+  reason: string;
+};
+
 export const BOOKING_STATUSES = [
   "pending_sync",
   "confirmed",
@@ -154,6 +178,11 @@ export const bookings = pgTable(
     googleCalendarId: text("google_calendar_id"),
     meetUrl: text("meet_url"),
     idempotencyKey: text("idempotency_key").notNull(),
+    /** The guest's answer to the Google invite: needsAction, accepted, tentative or declined. */
+    attendeeResponse: text("attendee_response"),
+    attendeeResponseAt: timestamp("attendee_response_at", { withTimezone: true, mode: "date" }),
+    /** What the Meet record showed after the call (see scheduling/attendance.ts). */
+    attendance: jsonb("attendance").$type<Attendance>(),
     cancelReason: text("cancel_reason"),
     cancelledBy: text("cancelled_by"),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
