@@ -154,19 +154,23 @@ function DraftEditor({
   return (
     <FormProvider {...form}>
       <IssuesProvider value={{ issues, issueByPath, section, setSection: onSection }}>
-        <div className="flex min-w-0 flex-col gap-6">
-          <PageHeader title={PAGE_TITLE} description={PAGE_DESCRIPTION} />
-          <div className="sticky top-12 z-10 -mx-4 border-b bg-background px-4 py-2 md:-mx-6 md:px-6">
-            <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
-              {state.working ? (
-                <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  <span className="text-sm font-medium">Homepage</span>
-                  <span className="text-xs text-muted-foreground tabular-nums">Version {state.working.version}</span>
-                  <StatusBadge status={state.working.status} />
-                </div>
-              ) : null}
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 max-w-full flex-col gap-6">
+          <div className="flex min-w-0 flex-col gap-3">
+            <PageHeader title={PAGE_TITLE} description={PAGE_DESCRIPTION} />
+            <div className="sticky top-12 z-10 -mx-4 flex min-w-0 flex-col gap-2 border-b bg-background px-4 py-2 md:-mx-6 md:px-6">
+              <div className="flex min-w-0 items-center justify-between gap-2">
+                {state.working ? (
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="text-sm font-medium">Homepage</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">Version {state.working.version}</span>
+                    <StatusBadge status={state.working.status} />
+                  </div>
+                ) : (
+                  <span />
+                )}
                 <SaveStatus state={autosave.state} onRetry={() => void autosave.flush()} />
+              </div>
+              <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:self-end">
                 <PreviewButton
                   revisionId={revisionId}
                   savedSeq={autosave.savedSeq}
@@ -203,7 +207,7 @@ function DraftEditor({
           ) : null}
           <div className={workspaceGrid}>
             <SectionNav />
-            <form className="min-w-0">
+            <form className="min-w-0 max-w-full overflow-x-clip [&_*]:min-w-0">
               <fieldset disabled={readOnly} className="contents">
                 <SectionForm section={section} />
               </fieldset>
@@ -222,7 +226,7 @@ function VersionSheet({ state, canRestore }: { state: ContentEditorState; canRes
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button type="button" variant="outline" size="sm" className="xl:hidden">
+        <Button type="button" variant="outline" size="sm" className="w-full sm:w-auto xl:hidden">
           Versions
         </Button>
       </SheetTrigger>

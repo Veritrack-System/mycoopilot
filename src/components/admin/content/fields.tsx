@@ -102,7 +102,7 @@ export function TextAreaField({
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Textarea
         id={id}
-        className="min-w-0 break-words"
+        className="w-full min-w-0 max-w-full break-words"
         rows={rows}
         maxLength={max}
         aria-invalid={Boolean(error)}
@@ -136,7 +136,7 @@ export function SwitchField({ name, label }: { name: FieldPath<HomeSnapshot>; la
       control={control}
       name={name}
       render={({ field }) => (
-        <Field orientation="horizontal">
+        <Field orientation="horizontal" className="w-auto shrink-0">
           <Switch
             checked={Boolean(field.value)}
             onCheckedChange={field.onChange}
@@ -201,7 +201,7 @@ export function StringListField({
                   </SortableItemHandle>
                   {multiline ? (
                     <Textarea
-                      className="min-w-0 flex-1 break-words"
+                      className="min-w-0 max-w-full flex-1 break-words"
                       rows={3}
                       maxLength={itemMax}
                       value={row.value}
@@ -227,6 +227,7 @@ export function StringListField({
                     type="button"
                     variant="ghost"
                     size="icon-sm"
+                    className="shrink-0"
                     aria-label="Remove"
                     onClick={() => field.onChange(items.filter((_, i) => i !== index))}
                   >
@@ -297,29 +298,30 @@ export function CollectionField<Name extends ArrayPath<HomeSnapshot>>({
               getItemValue={(item) => item.key}
               onValueChange={() => undefined}
               onMove={({ activeIndex, overIndex }) => move(activeIndex, overIndex)}
-              className="flex flex-col gap-4"
+              className="flex w-full min-w-0 max-w-full flex-col gap-4"
             >
         {fields.map((field, index) => (
           <SortableItem key={field.key} value={field.key} className="min-w-0">
             <FieldSet className="min-w-0">
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <div className="flex min-w-0 items-center gap-2">
                 <SortableItemHandle>
                   <GripVerticalIcon className="size-4" aria-hidden="true" />
                   <span className="sr-only">Reorder</span>
                 </SortableItemHandle>
-                <FieldLegend className="min-w-0 flex-1 truncate">
+                <p className="min-w-0 flex-1 truncate text-sm font-medium">
                   {(values[index] as { title?: string; question?: string; name?: string; lead?: string } | undefined)
                     ?.title ||
                     (values[index] as { question?: string } | undefined)?.question ||
                     (values[index] as { name?: string } | undefined)?.name ||
                     (values[index] as { lead?: string } | undefined)?.lead ||
                     "New item"}
-                </FieldLegend>
+                </p>
                 <SwitchField name={`${name}.${index}.published` as Path<HomeSnapshot>} label="Published" />
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-sm"
+                  className="shrink-0"
                   aria-label="Remove"
                   onClick={() => (itemHasContent(index) ? setPendingRemove(index) : remove(index))}
                 >
