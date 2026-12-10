@@ -104,6 +104,10 @@ export type CalendarAccess = {
   writeCalendarId: string;
   conflictCalendarIds: string[];
   connectionId: string;
+  /** The Google account id (OIDC sub). Meet names a signed-in person `users/{this id}`. */
+  googleSub: string;
+  /** OAuth scopes the host granted when connecting. */
+  scopes: string[];
 };
 
 export async function calendarAccess(membershipId: string): Promise<CalendarAccess | null> {
@@ -131,6 +135,8 @@ export async function calendarAccess(membershipId: string): Promise<CalendarAcce
     writeCalendarId: write,
     conflictCalendarIds: conflicts.length > 0 ? conflicts : [write],
     connectionId: connection.id,
+    googleSub: connection.googleSub,
+    scopes: connection.scopes,
   };
 }
 
