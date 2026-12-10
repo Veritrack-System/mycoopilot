@@ -11,6 +11,8 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant data-horizontal (&:where([data-orientation="horizontal"]));
+@custom-variant data-vertical (&:where([data-orientation="vertical"]));
 
 @theme inline {
   --font-sans: "Eudoxus Sans", ui-sans-serif, system-ui, sans-serif;
@@ -65,8 +67,8 @@
 
 :root[data-app="admin"] {
   color-scheme: light;
-  --radius: 0.625rem;
-  --background: oklch(0.989 0.003 90); /* warm white, a breath of Paper */
+  --radius: 0.5rem; /* 8px on controls; frames sit one step wider */
+  --background: oklch(0.965 0.008 258); /* cool canvas, so white panels lift off it */
   --foreground: oklch(0.187 0.011 268.1); /* Ink #111318 */
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.187 0.011 268.1);
@@ -98,11 +100,11 @@
   --chart-3: oklch(0.631 0.106 182.7); /* teal #1f9e8f */
   --chart-4: oklch(0.711 0.14 69.6); /* amber #d9902b */
   --chart-5: oklch(0.569 0.18 291.8); /* violet #7c5cd6 */
-  --sidebar: oklch(0.964 0.007 88.6); /* Paper #f5f3ee */
+  --sidebar: oklch(0.992 0.003 90); /* Paper, lighter than the canvas */
   --sidebar-foreground: oklch(0.187 0.011 268.1);
   --sidebar-primary: oklch(0.54 0.218 265.7);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.93 0.008 88); /* Paper, one step darker */
+  --sidebar-accent: oklch(0.94 0.014 258); /* cool tint, so the current item reads */
   --sidebar-accent-foreground: oklch(0.187 0.011 268.1);
   --sidebar-border: oklch(0.914 0.014 258.3);
   --sidebar-ring: oklch(0.63 0.175 267.6);
@@ -110,19 +112,19 @@
 
 :root[data-app="admin"].dark {
   color-scheme: dark;
-  --background: oklch(0.2 0.036 259.5); /* #0c1626 */
+  --background: oklch(0.205 0.034 259); /* workspace, between the nav and the panels */
   --foreground: oklch(0.975 0.004 88);
-  --card: oklch(0.263 0.051 257.2); /* Navy */
+  --card: oklch(0.255 0.046 257.5); /* content surface */
   --card-foreground: oklch(0.975 0.004 88);
-  --popover: oklch(0.263 0.051 257.2);
+  --popover: oklch(0.255 0.046 257.5);
   --popover-foreground: oklch(0.975 0.004 88);
-  --primary: oklch(0.54 0.218 265.7); /* white text stays ≥ 4.5:1 */
+  --primary: oklch(0.54 0.218 265.7); /* Signal blue, white text stays ≥ 4.5:1 */
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.316 0.064 257.7); /* Navy-2 */
+  --secondary: oklch(0.31 0.05 257.5); /* control fill, a step above the panel */
   --secondary-foreground: oklch(0.975 0.004 88);
-  --muted: oklch(0.316 0.064 257.7);
-  --muted-foreground: oklch(0.745 0.026 259.8); /* #a3adbd */
-  --accent: oklch(0.316 0.064 257.7);
+  --muted: oklch(0.31 0.05 257.5);
+  --muted-foreground: oklch(0.76 0.022 259.8);
+  --accent: oklch(0.31 0.05 257.5);
   --accent-foreground: oklch(0.975 0.004 88);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: var(--color-red-600);
@@ -134,21 +136,21 @@
   --warning-foreground: var(--color-yellow-600);
   --invert: var(--color-zinc-700);
   --invert-foreground: var(--color-zinc-50);
-  --border: oklch(0.346 0.057 257.6); /* #263a57 */
-  --input: oklch(0.346 0.057 257.6);
+  --border: oklch(0.38 0.046 257.5);
+  --input: oklch(0.32 0.048 257.5);
   --ring: oklch(0.63 0.175 267.6);
   --chart-1: oklch(0.63 0.175 267.6); /* blue-line reads better on navy */
   --chart-2: oklch(0.811 0.079 271); /* blue-soft */
   --chart-3: oklch(0.7 0.11 182.7);
   --chart-4: oklch(0.76 0.14 69.6);
   --chart-5: oklch(0.66 0.16 291.8);
-  --sidebar: oklch(0.225 0.042 258);
+  --sidebar: oklch(0.16 0.028 259); /* recessed nav, darker than the workspace */
   --sidebar-foreground: oklch(0.975 0.004 88);
   --sidebar-primary: oklch(0.63 0.175 267.6);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.316 0.064 257.7);
+  --sidebar-accent: oklch(0.26 0.044 258);
   --sidebar-accent-foreground: oklch(0.975 0.004 88);
-  --sidebar-border: oklch(0.346 0.057 257.6);
+  --sidebar-border: oklch(0.32 0.04 258);
   --sidebar-ring: oklch(0.63 0.175 267.6);
 }
 
