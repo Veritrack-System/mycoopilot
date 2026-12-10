@@ -6,8 +6,7 @@ import type { SaveState } from "./useAutosave";
 function savedText(at: string | null): string {
   if (!at) return "Saved";
   const date = new Date(at);
-  // Date.now() is safe here: the editor renders only in the browser (see ContentEditor),
-  // so there is no server HTML for this to disagree with.
+  // `at` is set only after a save in the browser, so this clock read never runs in server HTML.
   if (Date.now() - date.getTime() < 60_000) return "Saved just now";
   return `Saved ${formatDistanceToNow(date, { addSuffix: true })}`;
 }
