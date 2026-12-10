@@ -23,6 +23,8 @@ import { loadPublicSlots } from "../scheduling/availability";
 import { addDays, zonedLocalToUtc } from "../scheduling/time";
 
 const ACTIVE = [...ACTIVE_STATUSES];
+/** A finished call can be marked from these, so an automatic close can always be corrected. */
+const OUTCOME_FROM = ["confirmed", "needs_review", "completed", "no_show"] as const;
 
 export type BookingListInput = {
   status?: BookingStatus[] | undefined;
@@ -137,6 +139,9 @@ export async function getBooking(actor: Actor, input: { id: string }, now = new 
   ]);
   if (!contact || !event) throw new AppError("not_found", "This booking doesn't exist.");
   const active = (ACTIVE as readonly string[]).includes(booking.status);
+  const ended = booking.endAt.getTime() < now.getTime();
+  // needs_review after the call (from the Meet check) is decided with an outcome, not kept or cancelled.
+  const reviewAfterCall = booking.status === "needs_review" && booking.attendance !== null;
   return {
     booking: {
       ...booking,
@@ -145,7 +150,10 @@ export async function getBooking(actor: Actor, input: { id: string }, now = new 
       createdAt: booking.createdAt.toISOString(),
       confirmedAt: booking.confirmedAt?.toISOString() ?? null,
       cancelledAt: booking.cancelledAt?.toISOString() ?? null,
+      attendeeResponseAt: booking.attendeeResponseAt?.toISOString() ?? null,
     },
+    reviewAfterCall,
+    ended,
     contact,
     eventType: { id: event.id, title: event.title, slug: event.slug, intakeQuestions: event.intakeQuestions },
     events: events.map((eventRow) => ({
@@ -159,12 +167,12 @@ export async function getBooking(actor: Actor, input: { id: string }, now = new 
       data: plainData(eventRow.data),
     })),
     hostTimezone: zone,
-    canCancel: actor.permissions.has("bookings.cancel") && active,
+    canCancel: actor.permissions.has("bookings.cancel") && active && !reviewAfterCall,
     canReschedule: actor.permissions.has("bookings.reschedule") && booking.status === "confirmed",
     canSetOutcome:
       actor.permissions.has("bookings.update") &&
-      booking.status === "confirmed" &&
-      booking.endAt.getTime() < now.getTime(),
+      ended &&
+      (OUTCOME_FROM as readonly string[]).includes(booking.status),
   };
 }
 
@@ -173,7 +181,10 @@ export async function cancelBookingAdmin(
   input: { id: string; reason: string; notifyAttendee: boolean },
 ) {
   need(actor, "bookings.cancel");
-  await inOrg(actor, input.id);
+  const row = await inOrg(actor, input.id);
+  if (row.status === "needs_review" && row.attendance) {
+    throw new AppError("policy_violation", "This call has ended. Mark it completed or a no-show.");
+  }
   const jobIds = await cancelBooking({
     bookingId: input.id,
     by: "admin",
@@ -244,12 +255,14 @@ export async function setBookingOutcome(
       .where(and(eq(bookings.id, input.id), eq(bookings.orgId, actor.orgId)))
       .for("update");
     if (!current) throw new AppError("not_found", "This booking doesn't exist.");
-    if (current.status !== "confirmed") {
-      throw new AppError("policy_violation", "Only a confirmed call can be marked.");
+    if (!(OUTCOME_FROM as readonly string[]).includes(current.status)) {
+      throw new AppError("policy_violation", "Only a confirmed or finished call can be marked.");
     }
     if (current.endAt.getTime() >= now.getTime()) {
       throw new AppError("policy_violation", "The call hasn't ended yet.");
     }
+    if (current.status === input.outcome) return { ok: true as const }; // a repeat click is fine
+    const correction = current.status === "completed" || current.status === "no_show";
     await tx
       .update(bookings)
       .set({ status: input.outcome, active: false, version: sql`${bookings.version} + 1` })
@@ -258,8 +271,8 @@ export async function setBookingOutcome(
       type: "outcome",
       from: current.status,
       to: input.outcome,
-      summary: `Marked discovery call ${current.reference} as ${input.outcome === "no_show" ? "a no-show" : "completed"}.`,
-      data: { outcome: input.outcome },
+      summary: `${correction ? "Corrected" : "Marked"} discovery call ${current.reference} as ${input.outcome === "no_show" ? "a no-show" : "completed"}.`,
+      data: { outcome: input.outcome, source: "manual", ...(correction ? { correctedFrom: current.status } : {}) },
     });
     return { ok: true as const };
   });
@@ -294,12 +307,15 @@ export async function resolveNeedsReview(actor: Actor, input: { id: string; reso
   if (input.resolution === "cancel") {
     await inOrg(actor, input.id);
     const [current] = await getDb()
-      .select({ status: bookings.status })
+      .select({ status: bookings.status, attendance: bookings.attendance })
       .from(bookings)
       .where(and(eq(bookings.id, input.id), eq(bookings.orgId, actor.orgId)))
       .limit(1);
     if (current?.status !== "needs_review") {
       throw new AppError("policy_violation", "This booking isn't waiting for review.");
+    }
+    if (current.attendance) {
+      throw new AppError("policy_violation", "This call has ended. Mark it completed or a no-show.");
     }
     const jobIds = await cancelBooking({
       bookingId: input.id,
@@ -321,6 +337,9 @@ export async function resolveNeedsReview(actor: Actor, input: { id: string; reso
     if (!current) throw new AppError("not_found", "This booking doesn't exist.");
     if (current.status !== "needs_review") {
       throw new AppError("policy_violation", "This booking isn't waiting for review.");
+    }
+    if (current.attendance) {
+      throw new AppError("policy_violation", "This call has ended. Mark it completed or a no-show.");
     }
     if (!current.googleCalendarId) {
       throw new AppError(

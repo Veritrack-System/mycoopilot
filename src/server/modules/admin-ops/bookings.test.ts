@@ -200,7 +200,7 @@ describe.skipIf(!enabled)("admin bookings", () => {
   }, 60_000);
 
   it("refuses an outcome before the call ends or after it is cancelled", async () => {
-    const future = await addBooking({ start: london("2026-12-10", "10:00"), reference: "CP-FUTURE" });
+    const future = await addBooking({ start: new Date(Date.now() + 2 * 86_400_000), reference: "CP-FUTURE" });
     await expect(
       ops.setBookingOutcome(fixture.operator, { id: future.id, outcome: "completed" }),
     ).rejects.toMatchObject({ code: "policy_violation" });
@@ -260,4 +260,170 @@ describe.skipIf(!enabled)("admin bookings", () => {
     const [row] = await db.select({ startAt: bookings.startAt }).from(bookings).where(eq(bookings.id, kept.id));
     expect(row?.startAt.toISOString()).toBe(kept.startAt.toISOString());
   }, 20_000);
+  /* ── Meeting outcomes ─────────────────────────────────────────────────── */
+
+  async function pastCall(reference: string, minutesAgo = 60) {
+    const end = new Date(Date.now() - minutesAgo * 60_000);
+    const row = await addBooking({ start: new Date(end.getTime() - 30 * 60_000), end, reference, calendar: true });
+    const { bookings } = await import("../../db/schema");
+    const { eq } = await import("drizzle-orm");
+    await db.update(bookings).set({ meetUrl: "https://meet.google.com/abc-defg-hij" }).where(eq(bookings.id, row.id));
+    return row;
+  }
+
+  async function read(id: string) {
+    const { bookings, bookingEvents } = await import("../../db/schema");
+    const { eq } = await import("drizzle-orm");
+    const [row] = await db.select().from(bookings).where(eq(bookings.id, id));
+    const events = await db.select().from(bookingEvents).where(eq(bookingEvents.bookingId, id));
+    return { row: row!, events };
+  }
+
+  function attendance(verdict: "completed" | "no_show" | "needs_review" | "waiting") {
+    return {
+      checkedAt: new Date().toISOString(),
+      checks: 1,
+      record: "found" as const,
+      startedAt: new Date(Date.now() - 80 * 60_000).toISOString(),
+      endedAt: new Date(Date.now() - 62 * 60_000).toISOString(),
+      participants: [],
+      verdict,
+      reason: `Test ${verdict}.`,
+    };
+  }
+
+  async function setAutoOutcomes(on: boolean) {
+    const { organisations } = await import("../../db/schema");
+    const { eq } = await import("drizzle-orm");
+    await db.update(organisations).set({ settings: { bookings: { autoOutcomes: on } } }).where(eq(organisations.id, fixture.orgId));
+  }
+
+  it("leaves a finished call confirmed: time passing is not proof", async () => {
+    const call = await pastCall("CP-PASSED", 120);
+    const { reconcileUpcoming } = await import("../scheduling/sync-google");
+    await reconcileUpcoming();
+    expect((await read(call.id)).row.status).toBe("confirmed");
+  });
+
+  it("closes a call from the Meet record, ignores a stale read, and lets a person correct it", async () => {
+    const { applyAttendance } = await import("../scheduling/lifecycle");
+    const call = await pastCall("CP-MET");
+    const before = (await read(call.id)).row;
+
+    await applyAttendance(call.id, before.version, attendance("waiting"));
+    const waiting = (await read(call.id)).row;
+    expect(waiting.status).toBe("confirmed");
+    expect(waiting.attendance?.verdict).toBe("waiting");
+    expect(waiting.version).toBe(before.version);
+
+    await applyAttendance(call.id, before.version + 5, attendance("completed"));
+    expect((await read(call.id)).row.status).toBe("confirmed");
+
+    await applyAttendance(call.id, before.version, attendance("completed"));
+    const closed = await read(call.id);
+    expect(closed.row.status).toBe("completed");
+    expect(closed.row.active).toBe(false);
+    expect(closed.events.find((event) => event.type === "outcome")?.data).toMatchObject({ source: "meet", outcome: "completed" });
+
+    const view = await ops.getBooking(fixture.operator, { id: call.id });
+    expect(view.canSetOutcome).toBe(true);
+    await ops.setBookingOutcome(fixture.operator, { id: call.id, outcome: "no_show" });
+    const corrected = await read(call.id);
+    expect(corrected.row.status).toBe("no_show");
+    expect(corrected.events.some((event) => event.data?.["correctedFrom"] === "completed")).toBe(true);
+  });
+
+  it("asks for an outcome, not keep or cancel, when the Meet check needs review", async () => {
+    const { applyAttendance } = await import("../scheduling/lifecycle");
+    const call = await pastCall("CP-UNSURE");
+    const jobIds = await applyAttendance(call.id, (await read(call.id)).row.version, attendance("needs_review"));
+    expect(jobIds).toHaveLength(1);
+    expect((await read(call.id)).row.status).toBe("needs_review");
+
+    const view = await ops.getBooking(fixture.operator, { id: call.id });
+    expect(view.reviewAfterCall).toBe(true);
+    expect(view.canCancel).toBe(false);
+    expect(view.canSetOutcome).toBe(true);
+    await expect(ops.resolveNeedsReview(fixture.operator, { id: call.id, resolution: "keep" })).rejects.toMatchObject({
+      code: "policy_violation",
+    });
+    await expect(ops.resolveNeedsReview(fixture.operator, { id: call.id, resolution: "cancel" })).rejects.toMatchObject({
+      code: "policy_violation",
+    });
+    await ops.setBookingOutcome(fixture.operator, { id: call.id, outcome: "completed" });
+    expect((await read(call.id)).row.status).toBe("completed");
+  });
+
+  it("sweeps finished calls only when meeting outcomes are on, and never guesses without Meet", async () => {
+    const { settleFinishedCalls } = await import("../scheduling/attendance");
+    const call = await pastCall("CP-SWEEP", 40);
+    await setAutoOutcomes(false);
+    await settleFinishedCalls();
+    expect((await read(call.id)).row.status).toBe("confirmed");
+
+    await setAutoOutcomes(true);
+    try {
+      await settleFinishedCalls();
+      const swept = (await read(call.id)).row;
+      expect(swept.status).toBe("needs_review");
+      expect(swept.attendance?.reason).toMatch(/not connected/i);
+    } finally {
+      await setAutoOutcomes(false);
+    }
+  });
+
+  it("stores the invite answer and tells the host about accepted and declined", async () => {
+    const { recordAttendeeResponse } = await import("../scheduling/lifecycle");
+    const call = await addBooking({ start: new Date(Date.now() + 3 * 86_400_000), reference: "CP-RSVP" });
+    expect(await recordAttendeeResponse(call.id, "needsAction")).toEqual([]);
+    let state = await read(call.id);
+    expect(state.row.attendeeResponse).toBe("needsAction");
+    expect(state.events.filter((event) => event.type === "rsvp")).toHaveLength(0);
+
+    expect(await recordAttendeeResponse(call.id, "accepted")).toHaveLength(1);
+    expect(await recordAttendeeResponse(call.id, "accepted")).toEqual([]);
+    expect(await recordAttendeeResponse(call.id, "declined")).toHaveLength(1);
+    state = await read(call.id);
+    expect(state.row.status).toBe("confirmed");
+    expect(state.row.attendeeResponse).toBe("declined");
+    expect(state.events.filter((event) => event.type === "rsvp")).toHaveLength(2);
+  });
+
+  it("turns meeting outcomes on only when Google allowed Meet", async () => {
+    const settingsApi = await import("../admin/settings");
+    const { calendarConnections } = await import("../../db/schema");
+    const { eq } = await import("drizzle-orm");
+    const { MEET_SCOPE } = await import("../scheduling/attendance");
+    expect((await settingsApi.getSettings(fixture.owner)).meetAccess).toBe("disconnected");
+    expect(await settingsApi.updateMeetingSettings(fixture.owner, { autoOutcomes: true })).toMatchObject({ ok: false });
+    expect(await settingsApi.updateMeetingSettings(fixture.reader, { autoOutcomes: false })).toMatchObject({ ok: false });
+
+    const [connection] = await db
+      .insert(calendarConnections)
+      .values({
+        orgId: fixture.orgId,
+        membershipId: fixture.hostMembershipId,
+        googleSub: "123",
+        googleEmail: "host@example.test",
+        scopes: ["https://www.googleapis.com/auth/calendar.events"],
+        refreshTokenCt: Buffer.from("x"),
+        refreshTokenIv: Buffer.from("y"),
+        keyVersion: 1,
+      })
+      .returning({ id: calendarConnections.id });
+    try {
+      expect((await settingsApi.getSettings(fixture.owner)).meetAccess).toBe("missing");
+      expect(await settingsApi.updateMeetingSettings(fixture.owner, { autoOutcomes: true })).toMatchObject({ ok: false });
+      await db
+        .update(calendarConnections)
+        .set({ scopes: ["https://www.googleapis.com/auth/calendar.events", MEET_SCOPE] })
+        .where(eq(calendarConnections.id, connection!.id));
+      expect(await settingsApi.updateMeetingSettings(fixture.owner, { autoOutcomes: true })).toEqual({ ok: true });
+      const saved = await settingsApi.getSettings(fixture.owner);
+      expect(saved).toMatchObject({ autoOutcomes: true, meetAccess: "granted" });
+      expect(await settingsApi.updateMeetingSettings(fixture.owner, { autoOutcomes: false })).toEqual({ ok: true });
+    } finally {
+      await db.delete(calendarConnections).where(eq(calendarConnections.id, connection!.id));
+    }
+  });
 });
