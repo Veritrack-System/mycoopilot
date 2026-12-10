@@ -31,6 +31,9 @@ export function SettingsSection({
   readOnly = false,
   readOnlyReason = "You can view these settings but not change them.",
   action,
+  footer = true,
+  resetLabel = "Reset",
+  saveLabel = "Save",
 }: {
   title: string;
   description: string;
@@ -45,6 +48,10 @@ export function SettingsSection({
   readOnlyReason?: string;
   /** Optional control in the header's right corner, e.g. a status Badge. */
   action?: ReactNode;
+  /** False when each change saves on its own, so Reset and Save would never apply. */
+  footer?: boolean;
+  resetLabel?: string;
+  saveLabel?: string;
 }) {
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -67,6 +74,7 @@ export function SettingsSection({
             {children}
           </fieldset>
         </FramePanel>
+        {footer ? (
         <FrameFooter className="flex-row flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">
             {readOnly ? readOnlyReason : (note ?? "")}
@@ -80,14 +88,15 @@ export function SettingsSection({
                 disabled={!dirty || saving}
                 onClick={onReset}
               >
-                Reset
+                {resetLabel}
               </Button>
               <Button type="submit" size="sm" disabled={!dirty || saving}>
-                {saving ? "Saving…" : "Save"}
+                {saving ? "Saving…" : saveLabel}
               </Button>
             </div>
           )}
         </FrameFooter>
+        ) : null}
       </Frame>
     </form>
   );

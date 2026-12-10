@@ -60,7 +60,7 @@ export function AppSidebar({ admin }: { admin: AdminUser }) {
       <SidebarContent className="gap-1">
         {items.some((item) => item.group === null) ? (
           <SidebarGroup>
-            <SidebarMenu className="gap-2">
+            <SidebarMenu className="gap-1">
               {items
                 .filter((item) => item.group === null)
                 .map((item) => (
@@ -75,7 +75,7 @@ export function AppSidebar({ admin }: { admin: AdminUser }) {
           return (
             <SidebarGroup key={group}>
               <SidebarGroupLabel>{group}</SidebarGroupLabel>
-              <SidebarMenu className="gap-2">
+              <SidebarMenu className="gap-1">
                 {grouped.map((item) => (
                   <NavItem key={item.to} item={item} active={Boolean(matchRoute({ to: item.to, fuzzy: true }))} onNavigate={close} />
                 ))}
@@ -102,7 +102,12 @@ function NavItem({
 }) {
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={active} tooltip={item.label}>
+      <SidebarMenuButton
+        asChild
+        isActive={active}
+        tooltip={item.label}
+        className="[&_svg]:text-sidebar-foreground/70 data-active:[&_svg]:text-sidebar-primary"
+      >
         <Link to={item.to} aria-current={active ? "page" : undefined} onClick={onNavigate}>
           <item.icon aria-hidden="true" />
           <span>{item.label}</span>
