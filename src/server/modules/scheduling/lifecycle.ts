@@ -24,6 +24,7 @@ import {
   memberships,
   schedules,
   user,
+  type Attendance,
   type BookingStatus,
 } from "../../db/schema";
 import { AppError } from "../../lib/errors";
@@ -45,6 +46,7 @@ import {
   hostAlertEmail,
   hostCancelledEmail,
   hostNewBookingEmail,
+  hostNoticeEmail,
   hostRescheduledEmail,
   type BookingFacts,
 } from "../notifications/templates";
@@ -662,6 +664,138 @@ export async function adoptHostMove(bookingId: string, start: Date, end: Date): 
     }
     throw error;
   }
+}
+
+/* ── After the call: Meet attendance ───────────────────────────────────── */
+
+/**
+ * Stores the after-call Meet check and, unless it is still waiting, moves a confirmed
+ * call to completed, no_show or needs_review. Only applies to the version that was read,
+ * so a reschedule or a manual mark in between wins.
+ */
+export async function applyAttendance(
+  bookingId: string,
+  version: number,
+  attendance: Attendance,
+): Promise<string[]> {
+  return getDb().transaction(async (tx) => {
+    const match = and(eq(bookings.id, bookingId), eq(bookings.status, "confirmed"), eq(bookings.version, version));
+    if (attendance.verdict === "waiting") {
+      await tx.update(bookings).set({ attendance }).where(match);
+      return [];
+    }
+    const to = attendance.verdict;
+    const [updated] = await tx
+      .update(bookings)
+      .set({ status: to, active: false, attendance, version: sql`${bookings.version} + 1` })
+      .where(match)
+      .returning({ orgId: bookings.orgId, reference: bookings.reference });
+    if (!updated) return [];
+    await cancelQueuedJobs(tx, [`reminder:${bookingId}:`]);
+    const label = to === "completed" ? "completed" : to === "no_show" ? "a no-show" : "needing review";
+    await recordEvent(tx, {
+      bookingId,
+      orgId: updated.orgId,
+      type: to === "needs_review" ? "needs_review" : "outcome",
+      from: "confirmed",
+      to,
+      actor: "system",
+      summary: `Discovery call ${updated.reference} marked ${label} from the Meet record. ${attendance.reason}`,
+      data: { outcome: to, source: "meet", reason: attendance.reason },
+    });
+    if (to !== "needs_review") return [];
+    const context = await loadBookingContext(tx, bookingId);
+    if (!context) return [];
+    const facts = bookingFacts(context, null);
+    const id = await enqueueEmail(tx, {
+      orgId: updated.orgId,
+      template: "host-alert",
+      dedupeKey: `email:host-attendance:${bookingId}`,
+      to: context.hostEmail,
+      email: hostAlertEmail({
+        heading: `Did your call with ${facts.attendeeName} happen?`,
+        paragraphs: [
+          "COOPilot could not tell from Google Meet whether this call took place, so it was not closed automatically.",
+          attendance.reason,
+          "Open the booking and mark it Completed or No-show.",
+        ],
+        facts,
+      }),
+    });
+    return id ? [id] : [];
+  });
+}
+
+/* ── Before the call: the guest's answer to the invite ──────────────────── */
+
+export type AttendeeResponse = "needsAction" | "accepted" | "tentative" | "declined";
+
+/**
+ * Stores a changed RSVP. Accepted and declined tell the host; declined is a warning only.
+ * It never cancels: the cancel link in the guest's email is the real cancel.
+ */
+export async function recordAttendeeResponse(
+  bookingId: string,
+  response: AttendeeResponse,
+  now = new Date(),
+): Promise<string[]> {
+  return getDb().transaction(async (tx) => {
+    const [current] = await tx
+      .select({
+        status: bookings.status,
+        orgId: bookings.orgId,
+        reference: bookings.reference,
+        attendeeResponse: bookings.attendeeResponse,
+      })
+      .from(bookings)
+      .where(eq(bookings.id, bookingId))
+      .for("update");
+    if (!current || current.status !== "confirmed" || current.attendeeResponse === response) return [];
+    await tx
+      .update(bookings)
+      .set({ attendeeResponse: response, attendeeResponseAt: now })
+      .where(eq(bookings.id, bookingId));
+    // The first reading is just the starting point: nobody has answered yet.
+    if (response === "needsAction") return [];
+    const words = { accepted: "accepted", tentative: "said maybe to", declined: "declined" } as const;
+    await recordEvent(tx, {
+      bookingId,
+      orgId: current.orgId,
+      type: "rsvp",
+      from: null,
+      to: null,
+      actor: "system",
+      summary: `The guest ${words[response]} the invite for ${current.reference}.`,
+      data: { response },
+    });
+    if (response === "tentative") return [];
+    const context = await loadBookingContext(tx, bookingId);
+    if (!context) return [];
+    const facts = bookingFacts(context, null);
+    const id = await enqueueEmail(tx, {
+      orgId: current.orgId,
+      template: response === "declined" ? "host-alert" : "host-notice",
+      dedupeKey: `email:rsvp:${bookingId}:${response}:${context.booking.version}`,
+      to: context.hostEmail,
+      replyTo: facts.attendeeEmail,
+      email:
+        response === "declined"
+          ? hostAlertEmail({
+              heading: `${facts.attendeeName} declined the calendar invite`,
+              paragraphs: [
+                "The booking is still confirmed and the time is still held. Declining the invite does not cancel the call.",
+                "Reply to this email to check whether they still plan to join, or cancel the booking from the dashboard.",
+              ],
+              facts,
+            })
+          : hostNoticeEmail({
+              heading: `${facts.attendeeName} accepted the calendar invite`,
+              paragraphs: ["They said yes to the Google Calendar invite. Nothing to do."],
+              facts,
+            }),
+    });
+    return id ? [id] : [];
+  });
 }
 
 /* ── Re-send for "already booked" ───────────────────────────────────────── */
