@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
@@ -7,6 +8,7 @@ import { ConfirmAction } from "@/components/admin/kit/ConfirmAction";
 import { useStep } from "@/components/admin/kit/useStep";
 import { EmptyState, LoadError } from "@/components/admin/kit/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
+import { Badge } from "@/components/reui/badge";
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame";
 import { Timeline, TimelineContent, TimelineHeader, TimelineItem, TimelineTitle } from "@/components/reui/timeline";
 import { Button } from "@/components/ui/button";
@@ -33,6 +35,8 @@ import { dayKey, formatDay, zoneCity } from "@/lib/date-format";
 import { formatHostClock, formatHostTime, hostDayKey } from "./format";
 import { bookingDetailQuery, rescheduleSlotsQuery } from "./queries";
 import { StatusBadge } from "./status";
+
+type Outcome = "completed" | "no_show";
 
 export function BookingDetail({ id }: { id: string }) {
   const query = useQuery(bookingDetailQuery(id));
@@ -95,41 +99,38 @@ export function BookingDetail({ id }: { id: string }) {
               Cancel
             </Button>
           ) : null}
-          {data.canSetOutcome ? (
-            <>
-              <Button
-                type="button"
-                size="sm"
-                disabled={busy}
-                onClick={() =>
-                  void step(async () => {
-                    await setBookingOutcome({ data: { id, outcome: "completed" } });
-                    toast.success("Marked completed");
-                  })
-                }
-              >
-                Completed
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={busy}
-                onClick={() =>
-                  void step(async () => {
-                    await setBookingOutcome({ data: { id, outcome: "no_show" } });
-                    toast.success("Marked as a no-show");
-                  })
-                }
-              >
-                No-show
-              </Button>
-            </>
-          ) : null}
+          {data.canSetOutcome
+            ? (["completed", "no_show"] as const)
+                .filter((outcome) => outcome !== booking.status)
+                .map((outcome) => (
+                  <Button
+                    key={outcome}
+                    type="button"
+                    size="sm"
+                    variant={outcome === "completed" && booking.status !== "no_show" ? "default" : "outline"}
+                    disabled={busy}
+                    onClick={() =>
+                      void step(async () => {
+                        await setBookingOutcome({ data: { id, outcome } });
+                        toast.success(outcome === "completed" ? "Marked completed" : "Marked as a no-show");
+                      })
+                    }
+                  >
+                    {outcomeLabel(outcome, booking.status)}
+                  </Button>
+                ))
+            : null}
         </div>
       </div>
 
-      {booking.status === "needs_review" ? (
+      {data.reviewAfterCall ? (
+        <Alert variant="warning">
+          <AlertTitle>Did this call happen?</AlertTitle>
+          <AlertDescription>
+            {booking.attendance?.reason ?? "The Meet record didn't settle it."} Mark it Completed or No-show above.
+          </AlertDescription>
+        </Alert>
+      ) : booking.status === "needs_review" ? (
         <Alert variant="warning">
           <AlertTitle>This booking needs a decision</AlertTitle>
           <AlertDescription>Keep it if the calendar event is still there, or cancel it.</AlertDescription>
@@ -167,6 +168,13 @@ export function BookingDetail({ id }: { id: string }) {
 
       <div className="flex flex-col gap-6 lg:flex-row">
         <div className="flex min-w-0 flex-1 flex-col gap-6">
+          {data.ended || booking.attendance ? (
+            <AttendanceFrame
+              attendance={booking.attendance}
+              status={booking.status}
+              zone={data.hostTimezone}
+            />
+          ) : null}
           <Frame spacing="sm">
             <FrameHeader>
               <FrameTitle>Answers</FrameTitle>
@@ -218,10 +226,13 @@ export function BookingDetail({ id }: { id: string }) {
                 {data.events.map((event, index) => (
                   <TimelineItem key={event.id} step={index + 1}>
                     <TimelineHeader>
-                      <TimelineTitle>{event.type}</TimelineTitle>
+                      <TimelineTitle>{eventLabel(event)}</TimelineTitle>
                     </TimelineHeader>
                     <TimelineContent>
                       <p className="text-xs text-muted-foreground">{formatHostTime(event.createdAt, data.hostTimezone)}</p>
+                      {event.data && typeof event.data["reason"] === "string" ? (
+                        <p className="text-sm text-muted-foreground">{event.data["reason"]}</p>
+                      ) : null}
                       {event.data && "note" in event.data && typeof event.data["note"] === "string" ? (
                         <p className="text-sm">{event.data["note"]}</p>
                       ) : null}
@@ -255,6 +266,12 @@ export function BookingDetail({ id }: { id: string }) {
                   ) : (
                     "No link yet"
                   )}
+                </dd>
+              </div>
+              <div className="flex flex-col gap-1">
+                <dt className="text-xs text-muted-foreground">Invite</dt>
+                <dd>
+                  <InviteBadge response={booking.attendeeResponse} />
                 </dd>
               </div>
               <Fact label="Reference" value={booking.reference} />
@@ -519,4 +536,139 @@ function toDayKey(date: Date) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function outcomeLabel(outcome: Outcome, status: string) {
+  const correcting = status === "completed" || status === "no_show";
+  if (outcome === "completed") return correcting ? "Change to Completed" : "Completed";
+  return correcting ? "Change to No-show" : "No-show";
+}
+
+const INVITE = {
+  accepted: { label: "Accepted", variant: "success-light" },
+  tentative: { label: "Maybe", variant: "info-light" },
+  declined: { label: "Declined", variant: "destructive-light" },
+  needsAction: { label: "Not answered yet", variant: "outline" },
+} as const;
+
+function InviteBadge({ response }: { response: string | null }) {
+  const known = response ? INVITE[response as keyof typeof INVITE] : undefined;
+  if (!known) return <span className="text-muted-foreground">Not read yet</span>;
+  return <Badge variant={known.variant}>{known.label}</Badge>;
+}
+
+const EVENT_LABELS: Record<string, string> = {
+  confirmed: "Confirmed",
+  failed: "Could not be confirmed",
+  needs_review: "Needs review",
+  cancelled: "Cancelled",
+  rescheduled: "Moved",
+  review_kept: "Kept after review",
+  note: "Note",
+  rsvp: "Invite answered",
+};
+
+function eventLabel(event: { type: string; toStatus: string | null; data: Record<string, unknown> | null }) {
+  if (event.type === "outcome") {
+    const fromMeet = event.data?.["source"] === "meet";
+    const corrected = typeof event.data?.["correctedFrom"] === "string";
+    const outcome = event.toStatus === "no_show" ? "No-show" : "Completed";
+    return fromMeet ? `${outcome} from the Meet record` : corrected ? `Changed to ${outcome}` : `Marked ${outcome}`;
+  }
+  if (event.type === "rsvp") {
+    const response = event.data?.["response"];
+    return response === "accepted"
+      ? "Guest accepted the invite"
+      : response === "declined"
+        ? "Guest declined the invite"
+        : "Guest said maybe";
+  }
+  return EVENT_LABELS[event.type] ?? event.type;
+}
+
+type AttendanceView = {
+  checkedAt: string;
+  record: "found" | "missing" | "unreadable";
+  startedAt: string | null;
+  endedAt: string | null;
+  participants: { name: string; role: "host" | "guest"; kind: string; firstJoin: string; lastLeave: string | null }[];
+  verdict: "completed" | "no_show" | "needs_review" | "waiting";
+  reason: string;
+};
+
+const VERDICT = {
+  completed: { label: "Met", variant: "success-light" },
+  no_show: { label: "Guest didn't join", variant: "warning-light" },
+  needs_review: { label: "Needs review", variant: "warning-light" },
+  waiting: { label: "Waiting for Meet", variant: "info-light" },
+} as const;
+
+function AttendanceFrame({
+  attendance,
+  status,
+  zone,
+}: {
+  attendance: AttendanceView | null;
+  status: string;
+  zone: string;
+}) {
+  return (
+    <Frame spacing="sm">
+      <FrameHeader className="flex-row flex-wrap items-center justify-between gap-3">
+        <FrameTitle>Attendance</FrameTitle>
+        {attendance ? <Badge variant={VERDICT[attendance.verdict].variant}>{VERDICT[attendance.verdict].label}</Badge> : null}
+      </FrameHeader>
+      <FramePanel className="flex flex-col gap-4">
+        {!attendance ? (
+          <EmptyState
+            title={status === "confirmed" ? "Not checked" : "Marked by hand"}
+            description={
+              status === "confirmed"
+                ? "Turn on Meeting outcomes in Settings and COOPilot will check who joined the Meet about 20 minutes after a call ends."
+                : "This call was closed without a Meet check."
+            }
+            action={
+              status === "confirmed" ? (
+                <Button variant="outline" size="sm" asChild>
+                  <Link to="/admin/settings">Open Settings</Link>
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <>
+            <p className="text-sm text-muted-foreground">{attendance.reason}</p>
+            {attendance.startedAt ? (
+              <dl className="flex flex-wrap gap-6 text-sm">
+                <Fact label="Meet opened" value={formatHostClock(attendance.startedAt, zone)} />
+                <Fact label="Meet closed" value={attendance.endedAt ? formatHostClock(attendance.endedAt, zone) : "Still open"} />
+                <Fact label="Length" value={attendance.endedAt ? minutesBetween(attendance.startedAt, attendance.endedAt) : "—"} />
+              </dl>
+            ) : null}
+            {attendance.participants.length > 0 ? (
+              <ul className="flex flex-col gap-2">
+                {attendance.participants.map((person) => (
+                  <li key={`${person.name}-${person.firstJoin}`} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span className="flex items-center gap-2">
+                      {person.name}
+                      <Badge variant="outline">{person.role === "host" ? "Host" : "Guest"}</Badge>
+                    </span>
+                    <span className="text-muted-foreground tabular-nums">
+                      {formatHostClock(person.firstJoin, zone)}–{person.lastLeave ? formatHostClock(person.lastLeave, zone) : "still in"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <p className="text-xs text-muted-foreground">Last checked {formatHostTime(attendance.checkedAt, zone)}</p>
+          </>
+        )}
+      </FramePanel>
+    </Frame>
+  );
+}
+
+function minutesBetween(from: string, to: string) {
+  const minutes = Math.max(0, Math.round((new Date(to).getTime() - new Date(from).getTime()) / 60_000));
+  return `${minutes} min`;
 }
