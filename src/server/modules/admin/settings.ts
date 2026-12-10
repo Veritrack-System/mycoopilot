@@ -1,14 +1,29 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import type { Actor } from "../../authz/resolve";
 import { getDb } from "../../db/client";
-import { analyticsProperties, organisations } from "../../db/schema";
+import { analyticsProperties, calendarConnections, organisations } from "../../db/schema";
+import { MEET_SCOPE, autoOutcomesFrom } from "../scheduling/attendance";
 import { writeAudit } from "../../lib/audit";
 import { need, refuse, type Refusal } from "./access";
 
 type OrgSettings = {
   content?: { requireApproval?: boolean };
+  bookings?: { autoOutcomes?: boolean };
 } & Record<string, unknown>;
+
+export type MeetAccess = "granted" | "missing" | "disconnected";
+
+/** Whether the connected Google account allowed COOPilot to read Meet attendance. */
+async function meetAccess(orgId: string): Promise<MeetAccess> {
+  const [connection] = await getDb()
+    .select({ scopes: calendarConnections.scopes })
+    .from(calendarConnections)
+    .where(and(eq(calendarConnections.orgId, orgId), eq(calendarConnections.status, "connected")))
+    .limit(1);
+  if (!connection) return "disconnected";
+  return connection.scopes.includes(MEET_SCOPE) ? "granted" : "missing";
+}
 
 async function organisation(orgId: string) {
   const [org] = await getDb()
@@ -36,6 +51,8 @@ export async function getSettings(actor: Actor) {
   return {
     name: org?.name ?? "",
     requireApproval: settings.content?.requireApproval !== false,
+    autoOutcomes: autoOutcomesFrom(settings),
+    meetAccess: await meetAccess(actor.orgId),
     trackingEnabled: analytics?.trackingEnabled ?? false,
     allowedHosts: analytics?.allowedHosts ?? [],
     rawRetentionDays: analytics?.rawRetentionDays ?? 90,
@@ -90,6 +107,48 @@ export async function updateWebsiteSettings(
         ? "Website changes now need approval."
         : "Editors with Publish can publish straight away.",
       diff: { before: { requireApproval: settings.content?.requireApproval !== false }, after: { requireApproval: input.requireApproval } },
+    });
+  });
+  return { ok: true };
+}
+
+/**
+ * Meeting outcomes: when on, finished calls close themselves from the Meet record.
+ * Turning it on needs the Meet permission on the Google connection; turning it off never does.
+ */
+export async function updateMeetingSettings(
+  actor: Actor,
+  input: { autoOutcomes: boolean },
+): Promise<{ ok: true } | Refusal> {
+  if (!actor.permissions.has("settings.update")) {
+    return refuse("forbidden", "You don't have permission to update settings.");
+  }
+  const current = await organisation(actor.orgId);
+  if (!current) return refuse("not_found", "The organisation doesn't exist.");
+  if (input.autoOutcomes) {
+    const access = await meetAccess(actor.orgId);
+    if (access !== "granted") {
+      return refuse(
+        "validation",
+        access === "disconnected"
+          ? "Connect Google Calendar first, and allow Meet when Google asks."
+          : "Reconnect Google Calendar and allow Meet, then turn this on.",
+      );
+    }
+  }
+  const settings = (current.settings ?? {}) as OrgSettings;
+  const before = autoOutcomesFrom(settings);
+  const next: OrgSettings = { ...settings, bookings: { ...(settings.bookings ?? {}), autoOutcomes: input.autoOutcomes } };
+  await getDb().transaction(async (tx) => {
+    await tx.update(organisations).set({ settings: next }).where(eq(organisations.id, actor.orgId));
+    await writeAudit(tx, actor, {
+      action: "settings.meeting_outcomes",
+      targetType: "organisation",
+      targetId: actor.orgId,
+      summary: input.autoOutcomes
+        ? "Finished calls now close themselves from the Google Meet record."
+        : "Finished calls are now marked by hand.",
+      diff: { before: { autoOutcomes: before }, after: { autoOutcomes: input.autoOutcomes } },
     });
   });
   return { ok: true };

@@ -43,3 +43,11 @@ export const updateRetention = createServerFn({ method: "POST" })
     const { updateRetention: update } = await import("@/server/modules/admin/settings");
     return update(context.actor, data);
   });
+
+export const updateMeetingSettings = createServerFn({ method: "POST" })
+  .middleware([requireActor])
+  .validator((input: unknown) => z.object({ autoOutcomes: z.boolean() }).parse(input))
+  .handler(async ({ context, data }) => {
+    const { updateMeetingSettings: update } = await import("@/server/modules/admin/settings");
+    return update(context.actor, data);
+  });
