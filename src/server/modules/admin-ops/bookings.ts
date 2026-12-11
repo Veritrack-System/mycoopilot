@@ -9,6 +9,7 @@ import { getDb } from "../../db/client";
 import {
   auditLogs,
   bookingEvents,
+  organisations,
   bookings,
   contacts,
   eventTypes,
@@ -18,7 +19,14 @@ import {
 import { writeAudit } from "../../lib/audit";
 import { AppError } from "../../lib/errors";
 import { deliverNow } from "../../jobs/runner";
-import { ACTIVE_STATUSES, cancelBooking, rescheduleBooking } from "../scheduling/lifecycle";
+import {
+  ACTIVE_STATUSES,
+  applyAttendance,
+  cancelBooking,
+  rescheduleBooking,
+  storeAttendance,
+} from "../scheduling/lifecycle";
+import { autoOutcomesFrom, decideAttendance, readingFor } from "../scheduling/attendance";
 import { loadPublicSlots } from "../scheduling/availability";
 import { addDays, zonedLocalToUtc } from "../scheduling/time";
 
@@ -169,6 +177,11 @@ export async function getBooking(actor: Actor, input: { id: string }, now = new 
     hostTimezone: zone,
     canCancel: actor.permissions.has("bookings.cancel") && active && !reviewAfterCall,
     canReschedule: actor.permissions.has("bookings.reschedule") && booking.status === "confirmed",
+    canCheckMeet:
+      actor.permissions.has("bookings.update") &&
+      ended &&
+      Boolean(booking.meetUrl) &&
+      (OUTCOME_FROM as readonly string[]).includes(booking.status),
     canSetOutcome:
       actor.permissions.has("bookings.update") &&
       ended &&
@@ -276,6 +289,48 @@ export async function setBookingOutcome(
     });
     return { ok: true as const };
   });
+}
+
+/**
+ * Reads the Meet record for a finished call right now, instead of waiting for the
+ * after-call sweep. With Meeting outcomes on, a confirmed call is closed by the usual rule;
+ * otherwise the result is only saved on the booking so it can be seen.
+ */
+export async function checkMeetNow(actor: Actor, input: { id: string }, now = new Date()) {
+  need(actor, "bookings.update");
+  const booking = await inOrg(actor, input.id);
+  if (booking.endAt.getTime() >= now.getTime()) {
+    throw new AppError("policy_violation", "Check the Meet after the call's scheduled end.");
+  }
+  if (!booking.meetUrl) throw new AppError("policy_violation", "This booking has no Meet link.");
+  if (!(OUTCOME_FROM as readonly string[]).includes(booking.status)) {
+    throw new AppError("policy_violation", "This call was cancelled or never confirmed.");
+  }
+  const reading = await readingFor(booking, now);
+  const { verdict, reason } = decideAttendance(reading, booking.endAt, now);
+  const attendance = {
+    checkedAt: now.toISOString(),
+    checks: (booking.attendance?.checks ?? 0) + 1,
+    record: reading.record,
+    startedAt: reading.record === "found" ? reading.startedAt : null,
+    endedAt: reading.record === "found" ? reading.endedAt : null,
+    participants: reading.record === "found" ? reading.participants : [],
+    verdict,
+    reason,
+  };
+  const [org] = await getDb()
+    .select({ settings: organisations.settings })
+    .from(organisations)
+    .where(eq(organisations.id, actor.orgId))
+    .limit(1);
+  const automatic = autoOutcomesFrom(org?.settings) && booking.status === "confirmed";
+  if (automatic) {
+    await deliverNow(await applyAttendance(booking.id, booking.version, attendance), "Meet check jobs");
+  } else {
+    await storeAttendance(booking.id, attendance);
+  }
+  const [after] = await getDb().select({ status: bookings.status }).from(bookings).where(eq(bookings.id, booking.id));
+  return { verdict, reason, status: (after?.status ?? booking.status) as BookingStatus, automatic };
 }
 
 export async function addBookingNote(actor: Actor, input: { id: string; note: string }) {

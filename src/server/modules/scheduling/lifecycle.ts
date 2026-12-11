@@ -726,6 +726,11 @@ export async function applyAttendance(
   });
 }
 
+/** Saves a Meet check on the booking without changing its status (a manual check). */
+export async function storeAttendance(bookingId: string, attendance: Attendance): Promise<void> {
+  await getDb().update(bookings).set({ attendance }).where(eq(bookings.id, bookingId));
+}
+
 /* ── Before the call: the guest's answer to the invite ──────────────────── */
 
 export type AttendeeResponse = "needsAction" | "accepted" | "tentative" | "declined";

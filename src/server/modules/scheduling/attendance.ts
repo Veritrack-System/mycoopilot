@@ -265,7 +265,7 @@ export async function settleFinishedCalls(now = new Date()): Promise<string[]> {
   return jobIds;
 }
 
-async function readingFor(
+export async function readingFor(
   booking: { startAt: Date; endAt: Date; meetUrl: string | null; hostMembershipId: string },
   now: Date,
 ): Promise<MeetReading> {
