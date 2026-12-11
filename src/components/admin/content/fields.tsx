@@ -129,7 +129,15 @@ export function LinesField({ name, label }: { name: FieldPath<HomeSnapshot>; lab
   );
 }
 
-export function SwitchField({ name, label }: { name: FieldPath<HomeSnapshot>; label: string }) {
+export function SwitchField({
+  name,
+  label,
+  tone = "primary",
+}: {
+  name: FieldPath<HomeSnapshot>;
+  label: string;
+  tone?: "primary" | "success" | "warning" | "info";
+}) {
   const { control } = useFormContext<HomeSnapshot>();
   return (
     <Controller
@@ -138,6 +146,7 @@ export function SwitchField({ name, label }: { name: FieldPath<HomeSnapshot>; la
       render={({ field }) => (
         <Field orientation="horizontal" className="w-auto shrink-0">
           <Switch
+            tone={tone}
             checked={Boolean(field.value)}
             onCheckedChange={field.onChange}
             aria-label={label}
@@ -316,7 +325,7 @@ export function CollectionField<Name extends ArrayPath<HomeSnapshot>>({
                     (values[index] as { lead?: string } | undefined)?.lead ||
                     "New item"}
                 </p>
-                <SwitchField name={`${name}.${index}.published` as Path<HomeSnapshot>} label="Published" />
+                <SwitchField name={`${name}.${index}.published` as Path<HomeSnapshot>} label="Published" tone="success" />
                 <Button
                   type="button"
                   variant="ghost"

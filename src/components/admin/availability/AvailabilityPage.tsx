@@ -209,6 +209,7 @@ export function AvailabilityPage() {
                   <div className="flex h-8 items-center gap-2">
                     <Switch
                       id={`hours-${day.weekday}`}
+                      tone="success"
                       checked={on}
                       onCheckedChange={(checked) => {
                         const rest = currentRules.filter((rule) => rule.weekday !== day.weekday);
@@ -377,6 +378,7 @@ export function AvailabilityPage() {
             <SettingRow label="Open for booking" hint="Guests can book while this is on." inline>
               <Switch
                 size="sm"
+                tone="success"
                 checked={event.active}
                 disabled={!data.canEditEventType}
                 onCheckedChange={(checked) => setEventDraft({ ...event, active: checked })}
