@@ -209,7 +209,7 @@ function WaysFields() {
               max={240}
               description="Starts lower-case; the site capitalises it."
             />
-            <SwitchField name={`waysToWork.offers.${index}.recommended`} label="Recommended" />
+            <SwitchField name={`waysToWork.offers.${index}.recommended`} label="Recommended" tone="warning" />
           </>
         )}
       </CollectionField>

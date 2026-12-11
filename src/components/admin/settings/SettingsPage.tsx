@@ -39,7 +39,7 @@ export function SettingsPage() {
   }
 
   if (settings.isError) {
-    return <LoadError title="We couldn't load settings." onRetry={() => void settings.refetch()} retrying={settings.isRefetching} />;
+    return <LoadError onRetry={() => void settings.refetch()} retrying={settings.isRefetching} />;
   }
   if (settings.isPending && !data) {
     return (
@@ -193,16 +193,16 @@ function ApprovalSection({
       }}
     >
       <SettingRow label="Approval" hint="Changes need approval before they go live." align="end">
-        <Switch checked={next} onCheckedChange={setNext} aria-label="Changes need approval before they go live" />
+        <Switch tone="warning" checked={next} onCheckedChange={setNext} aria-label="Changes need approval before they go live" />
       </SettingRow>
     </SettingsSection>
   );
 }
 
 const OUTCOME_RULES = [
-  { when: "You and the guest joined the Meet", then: "Completed" },
-  { when: "Only you joined, or no one opened the Meet", then: "No-show" },
-  { when: "Only the guest joined, or Meet couldn't be read", then: "Needs review, and you get an email" },
+  { when: "You and the guest both joined", then: "Completed" },
+  { when: "The guest didn't join", then: "No-show" },
+  { when: "It isn't clear", then: "Needs review" },
 ] as const;
 
 function MeetingOutcomesSection({
@@ -223,8 +223,8 @@ function MeetingOutcomesSection({
   return (
     <SettingsSection
       title="Meeting outcomes"
-      description="Close finished discovery calls from the Google Meet record instead of by hand."
-      note={next ? "Calls that end from now on close themselves." : "Finished calls stay Confirmed until you mark them."}
+      description="Update the status of finished calls for you."
+      note="You can still change any call by hand."
       dirty={next !== value}
       saving={saving}
       readOnly={readOnly}
@@ -238,41 +238,36 @@ function MeetingOutcomesSection({
       }}
     >
       <SettingRow
-        label="Automatic outcomes"
-        hint="About 20 minutes after a call's scheduled end, COOPilot checks who joined its Meet."
+        label="Update calls automatically"
+        hint="After each call, COOPilot checks Google Meet to see who joined."
         align="end"
       >
         <Switch
+          tone="success"
           checked={next}
           disabled={blocked && !value}
           onCheckedChange={setNext}
-          aria-label="Close finished calls from the Google Meet record"
+          aria-label="Update calls automatically"
         />
       </SettingRow>
       <dl className="flex flex-col gap-2">
         {OUTCOME_RULES.map((rule) => (
-          <div key={rule.then} className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-6">
+          <div key={rule.then} className="flex flex-row items-center justify-between gap-3">
             <dt className="text-sm text-muted-foreground">{rule.when}</dt>
             <dd className="text-sm font-medium">{rule.then}</dd>
           </div>
         ))}
       </dl>
-      <p className="text-xs text-muted-foreground">
-        Joining is the proof, not the time passing or the invite reply. If no record shows up, COOPilot looks again
-        and decides about 3 hours after the end. You can change any outcome on the booking afterwards.
-      </p>
       {blocked ? (
         <Alert variant="warning">
-          <AlertTitle>
-            {meetAccess === "disconnected" ? "Google Calendar isn't connected" : "Meet permission is missing"}
-          </AlertTitle>
+          <AlertTitle>Google Meet access needed</AlertTitle>
           <AlertDescription>
             {meetAccess === "disconnected"
-              ? "Connect Google Calendar and allow Meet when Google asks. Then you can turn this on."
-              : "Reconnect Google Calendar and tick the Meet permission on Google's screen. Then you can turn this on."}
+              ? "Connect Google Calendar and allow Meet access."
+              : "Reconnect Google Calendar and allow Meet access."}
           </AlertDescription>
           <Button variant="outline" size="sm" className="self-start" asChild>
-            <Link to="/admin/integrations">Open Integrations</Link>
+            <Link to="/admin/integrations">Go to Integrations</Link>
           </Button>
         </Alert>
       ) : null}
@@ -324,7 +319,7 @@ function AnalyticsSection({
       }}
     >
       <SettingRow label="Tracking" hint="Record visits from the hosts below." align="end">
-        <Switch checked={enabled} onCheckedChange={setEnabled} aria-label="Tracking" />
+        <Switch tone="info" checked={enabled} onCheckedChange={setEnabled} aria-label="Tracking" />
       </SettingRow>
       <div className="flex flex-col gap-2">
         <Label>Allowed hosts</Label>
