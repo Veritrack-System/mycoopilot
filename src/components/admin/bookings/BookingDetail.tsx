@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { BackLink } from "@/components/admin/BackLink";
@@ -27,6 +27,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   addBookingNote,
   cancelBookingAdmin,
+  checkMeetNow,
   rescheduleBookingAdmin,
   resolveNeedsReview,
   setBookingOutcome,
@@ -184,6 +185,26 @@ export function BookingDetail({ id }: { id: string }) {
               attendance={booking.attendance}
               status={booking.status}
               zone={data.hostTimezone}
+              check={
+                data.canCheckMeet ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() =>
+                      void step(async () => {
+                        const result = await checkMeetNow({ data: { id } });
+                        if (result.verdict === "waiting") toast.info(result.reason);
+                        else if (result.automatic) toast.success(`Meet checked: ${result.reason}`);
+                        else toast.success("Meet checked. The status didn't change because Meeting outcomes is off.");
+                      })
+                    }
+                  >
+                    Check Meet now
+                  </Button>
+                ) : null
+              }
             />
           ) : null}
           <Frame spacing="sm">
@@ -618,10 +639,12 @@ function AttendanceFrame({
   attendance,
   status,
   zone,
+  check,
 }: {
   attendance: AttendanceView | null;
   status: string;
   zone: string;
+  check: ReactNode;
 }) {
   return (
     <Frame spacing="sm">
@@ -632,18 +655,18 @@ function AttendanceFrame({
       <FramePanel className="flex flex-col gap-4">
         {!attendance ? (
           <EmptyState
-            title={status === "confirmed" ? "Not checked" : "Marked by hand"}
+            title={status === "confirmed" ? "Not checked yet" : "Marked by hand"}
             description={
               status === "confirmed"
-                ? "Turn on Meeting outcomes in Settings and COOPilot will check who joined the Meet about 20 minutes after a call ends."
-                : "This call was closed without a Meet check."
+                ? "Check the Meet now, or turn on Meeting outcomes in Settings to have it checked for you."
+                : "This call was closed without a Meet check. You can still check who joined."
             }
             action={
-              status === "confirmed" ? (
+              check ?? (
                 <Button variant="outline" size="sm" asChild>
                   <Link to="/admin/settings">Open Settings</Link>
                 </Button>
-              ) : undefined
+              )
             }
           />
         ) : (
@@ -671,7 +694,10 @@ function AttendanceFrame({
                 ))}
               </ul>
             ) : null}
-            <p className="text-xs text-muted-foreground">Last checked {formatHostTime(attendance.checkedAt, zone)}</p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-muted-foreground">Last checked {formatHostTime(attendance.checkedAt, zone)}</p>
+              {check}
+            </div>
           </>
         )}
       </FramePanel>
