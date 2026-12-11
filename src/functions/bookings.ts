@@ -81,6 +81,14 @@ export const setBookingOutcome = createServerFn({ method: "POST" })
     return set(context.actor, data);
   });
 
+export const checkMeetNow = createServerFn({ method: "POST" })
+  .middleware([requireActor])
+  .validator((input: unknown) => idInput.parse(input))
+  .handler(async ({ context, data }) => {
+    const { checkMeetNow: check } = await import("@/server/modules/admin-ops/bookings");
+    return check(context.actor, data);
+  });
+
 export const addBookingNote = createServerFn({ method: "POST" })
   .middleware([requireActor])
   .validator((input: unknown) => idInput.extend({ note: z.string().trim().min(1).max(1000) }).parse(input))

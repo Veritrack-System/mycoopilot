@@ -426,4 +426,23 @@ describe.skipIf(!enabled)("admin bookings", () => {
       await db.delete(calendarConnections).where(eq(calendarConnections.id, connection!.id));
     }
   });
+  it("checks the Meet on demand: only after the end, and it changes status only when outcomes are on", async () => {
+    const future = await addBooking({ start: new Date(Date.now() + 86_400_000), reference: "CP-LATER" });
+    await expect(ops.checkMeetNow(fixture.operator, { id: future.id })).rejects.toMatchObject({ code: "policy_violation" });
+    await expect(ops.checkMeetNow(fixture.reader, { id: future.id })).rejects.toMatchObject({ code: "forbidden" });
+
+    const call = await pastCall("CP-CHECK");
+    expect((await ops.getBooking(fixture.operator, { id: call.id })).canCheckMeet).toBe(true);
+    const manual = await ops.checkMeetNow(fixture.operator, { id: call.id });
+    expect(manual).toMatchObject({ verdict: "needs_review", automatic: false, status: "confirmed" });
+    expect((await read(call.id)).row.attendance?.reason).toMatch(/not connected/i);
+
+    await setAutoOutcomes(true);
+    try {
+      const automatic = await ops.checkMeetNow(fixture.operator, { id: call.id });
+      expect(automatic).toMatchObject({ verdict: "needs_review", automatic: true, status: "needs_review" });
+    } finally {
+      await setAutoOutcomes(false);
+    }
+  });
 });
