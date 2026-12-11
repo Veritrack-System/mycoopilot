@@ -7,7 +7,7 @@ import { PageColumn } from "@/components/admin/kit/PageColumn";
 import { SettingsSection } from "@/components/admin/kit/SettingsSection";
 import { LoadError } from "@/components/admin/kit/states";
 import { PageHeader } from "@/components/admin/PageHeader";
-import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -266,9 +266,11 @@ function MeetingOutcomesSection({
               ? "Connect Google Calendar and allow Meet access."
               : "Reconnect Google Calendar and allow Meet access."}
           </AlertDescription>
-          <Button variant="outline" size="sm" className="self-start" asChild>
-            <Link to="/admin/integrations">Go to Integrations</Link>
-          </Button>
+          <AlertAction>
+            <Button type="button" variant="outline" size="sm" asChild>
+              <Link to="/admin/integrations">Integrations</Link>
+            </Button>
+          </AlertAction>
         </Alert>
       ) : null}
     </SettingsSection>
