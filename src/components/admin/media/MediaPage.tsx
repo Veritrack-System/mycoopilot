@@ -86,7 +86,7 @@ export function MediaPage({ admin }: { admin: AdminUser }) {
         </Alert>
       ) : null}
       {list.isError ? (
-        <LoadError title="We couldn't load the library." onRetry={() => void list.refetch()} retrying={list.isRefetching} />
+        <LoadError onRetry={() => void list.refetch()} retrying={list.isRefetching} />
       ) : null}
       {list.isPending ? (
         <Skeleton className="h-48" />

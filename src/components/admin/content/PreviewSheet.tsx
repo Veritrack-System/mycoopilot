@@ -136,7 +136,7 @@ export function PreviewButton({
               </div>
             </div>
             {failed && !html ? (
-              <LoadError title="We couldn't load the preview." onRetry={refresh} retrying={refreshing} />
+              <LoadError onRetry={refresh} retrying={refreshing} />
             ) : (
               <PreviewFrame html={html} designWidth={isMobile ? null : DEVICE_WIDTH[shown]} />
             )}

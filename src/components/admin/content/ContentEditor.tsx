@@ -54,7 +54,7 @@ export function ContentEditor({
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={PAGE_TITLE} description={PAGE_DESCRIPTION} />
-        <LoadError title="We couldn't load this content." onRetry={() => void query.refetch()} retrying={query.isRefetching} />
+        <LoadError onRetry={() => void query.refetch()} retrying={query.isRefetching} />
       </div>
     );
   }

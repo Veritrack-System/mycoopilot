@@ -32,11 +32,7 @@ export function OverviewPage() {
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title="Overview" description="What needs you today." />
-        <LoadError
-          title="We couldn't load the overview."
-          onRetry={() => void query.refetch()}
-          retrying={query.isFetching}
-        />
+        <LoadError onRetry={() => void query.refetch()} retrying={query.isFetching} />
       </div>
     );
   }

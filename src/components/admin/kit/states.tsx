@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -9,27 +10,44 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 
+function subscribeOnline(onStoreChange: () => void) {
+  window.addEventListener("online", onStoreChange);
+  window.addEventListener("offline", onStoreChange);
+  return () => {
+    window.removeEventListener("online", onStoreChange);
+    window.removeEventListener("offline", onStoreChange);
+  };
+}
+
+/** True only when the browser itself reports no network. The server render stays online. */
+function useOffline() {
+  return useSyncExternalStore(subscribeOnline, () => navigator.onLine === false, () => false);
+}
+
 /**
  * The one error for a data region that failed to load.
- * Every query-backed region uses this, so the message and the retry read the same everywhere.
+ * The sentence lives here. A caller passes title or description only when the failure is specific.
+ * A missing connection replaces both with the offline sentence.
  */
 export function LoadError({
-  title,
-  description = "Try again in a moment.",
+  title = "This didn't load.",
+  description = "The server didn't answer.",
   onRetry,
   retrying = false,
 }: {
-  /** One sentence for what failed: "We couldn't load bookings." */
-  title: string;
+  title?: string;
   description?: string;
   onRetry: () => void;
   retrying?: boolean;
 }) {
+  const offline = useOffline();
+  const heading = offline ? "You're offline." : title;
+  const detail = offline ? "Reconnect, then try again." : description;
   return (
     <Empty role="alert" aria-busy={retrying} className="flex-none">
       <EmptyHeader>
-        <EmptyTitle>{title}</EmptyTitle>
-        <EmptyDescription>{description}</EmptyDescription>
+        <EmptyTitle>{heading}</EmptyTitle>
+        <EmptyDescription>{detail}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button type="button" className="w-full" disabled={retrying} onClick={onRetry}>

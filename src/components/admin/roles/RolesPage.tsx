@@ -105,7 +105,7 @@ export function RolesPage({ admin }: { admin: AdminUser }) {
         }
       />
       {list.isError ? (
-        <LoadError title="We couldn't load roles." onRetry={() => void list.refetch()} retrying={list.isRefetching} />
+        <LoadError onRetry={() => void list.refetch()} retrying={list.isRefetching} />
       ) : (
         <AdminTable
           label="Roles"

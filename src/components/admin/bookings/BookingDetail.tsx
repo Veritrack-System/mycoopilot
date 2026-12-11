@@ -60,7 +60,18 @@ export function BookingDetail({ id }: { id: string }) {
     });
   }
 
-  if (query.isPending) return <Skeleton className="h-64" />;
+  if (query.isPending) {
+    return (
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-7 w-48" />
+          <Skeleton className="h-5 w-24" />
+        </div>
+        <Skeleton className="h-24" />
+        <Skeleton className="h-32" />
+      </div>
+    );
+  }
   if (query.isError) {
     const missing = query.error instanceof Error && /doesn't exist|not found/i.test(query.error.message);
     if (missing) {
@@ -73,7 +84,7 @@ export function BookingDetail({ id }: { id: string }) {
       );
     }
     return (
-      <LoadError title="We couldn't load this booking." onRetry={() => void query.refetch()} retrying={query.isRefetching} />
+      <LoadError onRetry={() => void query.refetch()} retrying={query.isRefetching} />
     );
   }
 
@@ -454,7 +465,7 @@ function RescheduleSheet({
             <p className="text-sm font-medium">{day ? dayLabel(day) : "Choose a day"}</p>
             {pending ? <Skeleton className="h-24" /> : null}
             {failed ? (
-              <LoadError title="We couldn't load the open times." description="Your availability is unchanged." onRetry={onRetry} />
+              <LoadError description="Your availability is unchanged." onRetry={onRetry} />
             ) : null}
             {slots && !day ? (
               <p className="text-sm text-muted-foreground">Highlighted days have an open time. Pick one.</p>

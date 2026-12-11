@@ -38,7 +38,7 @@ export function AccountPage() {
   }
 
   if (profile.isError) {
-    return <LoadError title="We couldn't load your account." onRetry={() => void profile.refetch()} retrying={profile.isRefetching} />;
+    return <LoadError onRetry={() => void profile.refetch()} retrying={profile.isRefetching} />;
   }
   if (profile.isPending && !data) {
     return (

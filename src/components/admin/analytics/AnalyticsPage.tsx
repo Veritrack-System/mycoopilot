@@ -72,7 +72,7 @@ export function AnalyticsPage({ search, input }: Props) {
       </div>
 
       {query.isError ? (
-        <LoadError title="We couldn't load analytics." onRetry={() => void query.refetch()} retrying={query.isRefetching} />
+        <LoadError onRetry={() => void query.refetch()} retrying={query.isRefetching} />
       ) : null}
 
       {report && !report.property.trackingEnabled ? (

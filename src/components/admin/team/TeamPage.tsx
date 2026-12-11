@@ -240,7 +240,7 @@ export function TeamPage({ search, admin }: { search: TeamSearch; admin: AdminUs
             onStatus={(status) => update({ status, page: 1 })}
           />
           {members.isError ? (
-            <LoadError title="We couldn't load members." onRetry={() => void members.refetch()} retrying={members.isRefetching} />
+            <LoadError onRetry={() => void members.refetch()} retrying={members.isRefetching} />
           ) : (
             <AdminTable
               label="Members"
@@ -287,7 +287,7 @@ export function TeamPage({ search, admin }: { search: TeamSearch; admin: AdminUs
             onStatus={(status) => update({ status, page: 1 })}
           />
           {invitations.isError ? (
-            <LoadError title="We couldn't load invitations." onRetry={() => void invitations.refetch()} retrying={invitations.isRefetching} />
+            <LoadError onRetry={() => void invitations.refetch()} retrying={invitations.isRefetching} />
           ) : (
             <AdminTable
               label="Invitations"

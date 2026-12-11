@@ -152,11 +152,7 @@ export function BookingsPage({ search, canExport = false }: { search: BookingsSe
         onRange={(range) => update(range)}
       />
       {list.isError && !list.data ? (
-        <LoadError
-          title="We couldn't load bookings."
-          onRetry={() => void list.refetch()}
-          retrying={list.isFetching}
-        />
+        <LoadError onRetry={() => void list.refetch()} retrying={list.isFetching} />
       ) : (
         <AdminTable
           label="Bookings"
