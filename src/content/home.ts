@@ -267,7 +267,7 @@ export const HOME_FIXTURE: HomeSnapshot = {
       "COOPilot",
     ],
     education:
-      "BSc Chemistry and Forensic Science, Queen Mary University of London. MSc Data Science and Analytics.",
+      "MSc Data Science and Analytics. BSc Chemistry with Forensic Science. Post Graduate Certificate in Education (Qualified Teacher Status).",
   },
   faq: {
     kicker: "FAQ",
