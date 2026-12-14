@@ -1,6 +1,16 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  CalendarClockIcon,
+  CalendarIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
+  MailIcon,
+  StickyNoteIcon,
+  UserXIcon,
+  XIcon,
+} from "lucide-react";
+import { useMemo, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { BackLink } from "@/components/admin/BackLink";
@@ -10,7 +20,16 @@ import { EmptyState, LoadError } from "@/components/admin/kit/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { Badge } from "@/components/reui/badge";
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame";
-import { Timeline, TimelineContent, TimelineHeader, TimelineItem, TimelineTitle } from "@/components/reui/timeline";
+import {
+  Timeline,
+  TimelineContent,
+  TimelineDate,
+  TimelineHeader,
+  TimelineIndicator,
+  TimelineItem,
+  TimelineSeparator,
+  TimelineTitle,
+} from "@/components/reui/timeline";
 import { Button } from "@/components/ui/button";
 import { Calendar, CalendarDayButton } from "@/components/ui/calendar";
 import {
@@ -254,24 +273,44 @@ export function BookingDetail({ id }: { id: string }) {
               >
                 Add note
               </Button>
-              <Timeline value={data.events.length}>
-                {data.events.map((event, index) => (
-                  <TimelineItem key={event.id} step={index + 1}>
-                    <TimelineHeader>
-                      <TimelineTitle>{eventLabel(event)}</TimelineTitle>
-                    </TimelineHeader>
-                    <TimelineContent>
-                      <p className="text-xs text-muted-foreground">{formatHostTime(event.createdAt, data.hostTimezone)}</p>
-                      {event.data && typeof event.data["reason"] === "string" ? (
-                        <p className="text-sm text-muted-foreground">{event.data["reason"]}</p>
-                      ) : null}
-                      {event.data && "note" in event.data && typeof event.data["note"] === "string" ? (
-                        <p className="text-sm">{event.data["note"]}</p>
-                      ) : null}
-                    </TimelineContent>
-                  </TimelineItem>
-                ))}
-              </Timeline>
+              {data.events.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nothing has happened on this booking yet.</p>
+              ) : (
+                <Timeline value={data.events.length} className="min-w-0">
+                  {data.events.map((event, index) => {
+                    const Icon = eventIcon(event);
+                    const reason = event.data && typeof event.data["reason"] === "string" ? event.data["reason"] : null;
+                    const noteText =
+                      event.data && "note" in event.data && typeof event.data["note"] === "string"
+                        ? event.data["note"]
+                        : null;
+                    return (
+                      <TimelineItem
+                        key={event.id}
+                        step={index + 1}
+                        className="group-data-[orientation=vertical]/timeline:ms-10"
+                      >
+                        <TimelineHeader className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
+                          <TimelineTitle className="min-w-0">{eventLabel(event)}</TimelineTitle>
+                          <TimelineDate dateTime={event.createdAt} className="mb-0 sm:shrink-0 sm:text-right">
+                            {formatHostTime(event.createdAt, data.hostTimezone)}
+                          </TimelineDate>
+                        </TimelineHeader>
+                        <TimelineIndicator className="flex size-6 items-center justify-center border-none bg-primary/10 group-data-completed/timeline-item:bg-primary group-data-completed/timeline-item:text-primary-foreground">
+                          <Icon aria-hidden="true" className="size-3.5" />
+                        </TimelineIndicator>
+                        <TimelineSeparator />
+                        {reason || noteText ? (
+                          <TimelineContent>
+                            {reason ? <p>{reason}</p> : null}
+                            {noteText ? <p>{noteText}</p> : null}
+                          </TimelineContent>
+                        ) : null}
+                      </TimelineItem>
+                    );
+                  })}
+                </Timeline>
+              )}
             </FramePanel>
           </Frame>
         </div>
@@ -590,6 +629,7 @@ function InviteBadge({ response }: { response: string | null }) {
 }
 
 const EVENT_LABELS: Record<string, string> = {
+  created: "Created",
   confirmed: "Confirmed",
   failed: "Could not be confirmed",
   needs_review: "Needs review",
@@ -600,7 +640,27 @@ const EVENT_LABELS: Record<string, string> = {
   rsvp: "Invite answered",
 };
 
-function eventLabel(event: { type: string; toStatus: string | null; data: Record<string, unknown> | null }) {
+type BookingEventView = { type: string; toStatus: string | null; data: Record<string, unknown> | null };
+
+const EVENT_ICONS: Record<string, ComponentType<{ className?: string }>> = {
+  confirmed: CircleCheckIcon,
+  failed: XIcon,
+  needs_review: CircleAlertIcon,
+  cancelled: XIcon,
+  rescheduled: CalendarClockIcon,
+  review_kept: CircleCheckIcon,
+  note: StickyNoteIcon,
+  rsvp: MailIcon,
+};
+
+function eventIcon(event: BookingEventView) {
+  if (event.type === "outcome") {
+    return event.toStatus === "no_show" ? UserXIcon : CircleCheckIcon;
+  }
+  return EVENT_ICONS[event.type] ?? CalendarIcon;
+}
+
+function eventLabel(event: BookingEventView) {
   if (event.type === "outcome") {
     const fromMeet = event.data?.["source"] === "meet";
     const corrected = typeof event.data?.["correctedFrom"] === "string";
