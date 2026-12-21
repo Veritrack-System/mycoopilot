@@ -24,12 +24,15 @@ export const LOGO = {
   alt: "COOPilot",
 } as const;
 
+// The privacy policy page (Draft 2 review: required because the booking form collects personal data).
+export const PRIVACY_HREF = "/privacy" as const;
+
 // Footer contact + legal. Leave as null until the client supplies the real value:
 // nothing renders for a null entry, so no placeholder text or dead link ships.
 export const CONTACT = {
-  email: null as string | null,
+  email: "yourcoopilot@gmail.com" as string | null,
   linkedin: null as string | null,
-  privacyHref: null as string | null,
+  privacyHref: PRIVACY_HREF as string | null,
   cookieHref: null as string | null,
   legalName: "COOPILOT LTD",
   // Companies Act 2006 / 2015 trading disclosure line, exactly as supplied by the client.
