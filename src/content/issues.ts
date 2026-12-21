@@ -3,14 +3,21 @@ import type { HomeSnapshot } from "./schema";
 export type ContentIssue = { path: string; message: string };
 
 /** Fields that may stay blank. Unpublished collection items are skipped entirely. */
-const OPTIONAL = [/^problem\.statements\.\d+\.detail$/];
+const OPTIONAL = [
+  /^problem\.statements\.\d+\.detail$/,
+  // Draft 2 review: these hide on the site when empty.
+  /^hero\.proof$/,
+  /^outcomes\.intro$/,
+  /^testimonials\.items\.\d+\.fullQuote$/,
+];
 
 export function contentIssues(content: HomeSnapshot): ContentIssue[] {
   const issues: ContentIssue[] = [];
   walk(content, "", issues);
 
   const needsOne = (path: string, items: { published: boolean }[], label: string) => {
-    if (!items.some((item) => item.published)) issues.push({ path, message: `Publish at least one ${label}.` });
+    if (!items.some((item) => item.published))
+      issues.push({ path, message: `Publish at least one ${label}.` });
   };
   needsOne("problem.statements", content.problem.statements, "statement");
   needsOne("outcomes.items", content.outcomes.items, "item");
@@ -18,9 +25,14 @@ export function contentIssues(content: HomeSnapshot): ContentIssue[] {
   needsOne("proof.cases", content.proof.cases, "case study");
   needsOne("faq.items", content.faq.items, "question");
 
-  const recommended = content.waysToWork.offers.filter((offer) => offer.published && offer.recommended);
+  const recommended = content.waysToWork.offers.filter(
+    (offer) => offer.published && offer.recommended,
+  );
   if (recommended.length > 1) {
-    issues.push({ path: "waysToWork.offers", message: "Only one offer can be marked recommended." });
+    issues.push({
+      path: "waysToWork.offers",
+      message: "Only one offer can be marked recommended.",
+    });
   }
   if (content.trust.credentials.length === 0) {
     issues.push({ path: "trust.credentials", message: "Add at least one name." });
