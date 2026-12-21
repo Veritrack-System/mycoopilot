@@ -107,6 +107,12 @@ const handlers: Record<string, JobHandler> = {
       await recordBookingConfirmed(job.payload);
     },
   },
+  "content.migrate": {
+    run: async () => {
+      const { applyContentMigrations } = await import("../modules/content/migrate");
+      await applyContentMigrations();
+    },
+  },
   "analytics.housekeeping": {
     run: async () => {
       const { runAnalyticsHousekeeping } = await import("../modules/analytics/housekeeping");
@@ -188,7 +194,10 @@ export async function runJobsNow(ids: string[]): Promise<void> {
  * Runs just-queued jobs inside the request so emails go out now. Never throws: if it
  * fails, the job stays queued and the tick retries it. Skipped in tests.
  */
-export async function deliverNow(ids: Array<string | null | undefined>, label: string): Promise<void> {
+export async function deliverNow(
+  ids: Array<string | null | undefined>,
+  label: string,
+): Promise<void> {
   const ready = ids.filter((id): id is string => Boolean(id));
   if (ready.length === 0 || process.env["NODE_ENV"] === "test") return;
   await runJobsNow(ready).catch((error: unknown) => console.error(`${label} failed`, error));
@@ -196,18 +205,21 @@ export async function deliverNow(ids: Array<string | null | undefined>, label: s
 
 /**
  * Queues the recurring jobs: the calendar check and the after-call Meet check every
- * 5 minutes, analytics housekeeping daily. Each tick (about every minute) calls this;
+ * 5 minutes, analytics housekeeping daily, and any content migrations shipped in a deploy
+ * (checked hourly; a no-op once applied). Each tick (about every minute) calls this;
  * the dedupe key keeps one job per 5-minute bucket.
  */
 export async function scheduleRecurringJobs(now = new Date()): Promise<void> {
   const bucket = new Date(Math.floor(now.getTime() / 300_000) * 300_000).toISOString();
   const day = now.toISOString().slice(0, 10);
+  const hour = now.toISOString().slice(0, 13);
   await getDb()
     .insert(jobs)
     .values([
       { kind: "calendar.reconcile", payload: {}, dedupeKey: `recon:${bucket}` },
       { kind: "booking.settle_calls", payload: {}, dedupeKey: `settle:${bucket}` },
       { kind: "analytics.housekeeping", payload: {}, dedupeKey: `analytics:housekeeping:${day}` },
+      { kind: "content.migrate", payload: {}, dedupeKey: `content:migrate:${hour}` },
     ])
     .onConflictDoNothing();
 }
@@ -250,8 +262,18 @@ async function execute(row: ClaimedRow): Promise<void> {
       .update(jobs)
       .set(
         dead
-          ? { status: "dead", lockedUntil: null, lastError: message.slice(0, 500), completedAt: new Date() }
-          : { status: "queued", runAt: nextRunAt(job.attempts, new Date()), lockedUntil: null, lastError: message.slice(0, 500) },
+          ? {
+              status: "dead",
+              lockedUntil: null,
+              lastError: message.slice(0, 500),
+              completedAt: new Date(),
+            }
+          : {
+              status: "queued",
+              runAt: nextRunAt(job.attempts, new Date()),
+              lockedUntil: null,
+              lastError: message.slice(0, 500),
+            },
       )
       .where(eq(jobs.id, job.id));
     if (dead && handler?.onDead) {
