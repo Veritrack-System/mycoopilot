@@ -83,6 +83,20 @@ describe.skipIf(!enabled)("admin bookings", () => {
     return instant;
   }
 
+  /** London calendar date (YYYY-MM-DD) of the first given weekday (0 = Sunday) at least `minDays` from now. */
+  function upcomingLondonDay(weekday: number, minDays = 7) {
+    const format = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" });
+    for (let offset = minDays; offset < minDays + 7; offset += 1) {
+      const date = format.format(new Date(Date.now() + offset * 86_400_000));
+      if (new Date(`${date}T12:00:00Z`).getUTCDay() === weekday) return date;
+    }
+    throw new Error(`No weekday ${weekday} found`);
+  }
+
+  function addDays(date: string, days: number) {
+    return new Date(Date.parse(`${date}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+  }
+
   it("refuses every call without its permission and hides another organisation", async () => {
     const start = london("2026-12-08", "10:00");
     const own = await addBooking({ start, reference: "CP-OWN1" });
@@ -180,15 +194,16 @@ describe.skipIf(!enabled)("admin bookings", () => {
   });
 
   it("moves a booking onto a free slot and rejects a taken one", async () => {
-    const start = london("2026-12-09", "10:00");
-    const taken = london("2026-12-09", "11:00");
+    const day = upcomingLondonDay(3);
+    const start = london(day, "10:00");
+    const taken = london(day, "11:00");
     const booking = await addBooking({ start, reference: "CP-MOVE" });
     await addBooking({ start: taken, reference: "CP-TAKEN" });
     await expect(
       ops.rescheduleBookingAdmin(fixture.operator, { id: booking.id, start: taken.toISOString() }),
     ).rejects.toMatchObject({ code: "conflict" });
 
-    const free = london("2026-12-09", "14:00");
+    const free = london(day, "14:00");
     await ops.rescheduleBookingAdmin(fixture.operator, { id: booking.id, start: free.toISOString() });
     const { bookings, bookingEvents } = await import("../../db/schema");
     const { eq } = await import("drizzle-orm");
@@ -244,16 +259,17 @@ describe.skipIf(!enabled)("admin bookings", () => {
       }),
     ).rejects.toMatchObject({ code: "validation" });
 
-    const kept = await addBooking({ start: london("2026-12-15", "10:00"), reference: "CP-STAY", active: false, status: "completed" });
+    const tuesday = upcomingLondonDay(2);
+    const kept = await addBooking({ start: london(addDays(tuesday, 7), "10:00"), reference: "CP-STAY", active: false, status: "completed" });
     await updateWeeklyHours(fixture.owner, {
       scheduleId: fixture.scheduleId,
       timezone: "Europe/London",
       rules: [{ weekday: 2, startLocal: "14:00", endLocal: "15:00" }],
     });
-    const preview = await previewSlots(fixture.owner, { from: "2026-12-08", to: "2026-12-08" });
+    const preview = await previewSlots(fixture.owner, { from: tuesday, to: tuesday });
     expect(preview.starts).toEqual([
-      london("2026-12-08", "14:00").toISOString(),
-      london("2026-12-08", "14:30").toISOString(),
+      london(tuesday, "14:00").toISOString(),
+      london(tuesday, "14:30").toISOString(),
     ]);
     const { bookings } = await import("../../db/schema");
     const { eq } = await import("drizzle-orm");
