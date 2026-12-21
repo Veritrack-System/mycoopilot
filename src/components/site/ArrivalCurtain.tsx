@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 
-// Arrival curtain: brand mark settles, then the curtain lifts. Unchanged from the original build.
+// Arrival curtain: brand mark settles, then the curtain lifts. Draft 2 review: kept under a
+// second (0.26 s hold + 0.52 s lift) and it no longer locks scrolling, so a slow script load
+// on a phone can never hold the page behind it.
 export function ArrivalCurtain() {
   const [gone, setGone] = useState(false);
   useEffect(() => {
@@ -20,7 +22,7 @@ export function ArrivalCurtain() {
       return;
     }
     curtain.addEventListener("animationend", finish);
-    const timer = window.setTimeout(finish, 1700);
+    const timer = window.setTimeout(finish, 900);
     return () => {
       curtain.removeEventListener("animationend", finish);
       window.clearTimeout(timer);
@@ -43,7 +45,7 @@ export function ArrivalCurtain() {
             rgb(var(--cp-glow) / 0.45) 0%,
             rgb(var(--cp-glow) / 0) 70%
           );
-          animation: coopilot-curtain-up 780ms cubic-bezier(0.76, 0, 0.24, 1) 560ms forwards;
+          animation: coopilot-curtain-up 520ms cubic-bezier(0.76, 0, 0.24, 1) 260ms forwards;
         }
         .coopilot-curtain-mark {
           perspective: 800px;
@@ -53,15 +55,11 @@ export function ArrivalCurtain() {
           width: 136px;
           height: 136px;
           transform-origin: center center;
-          animation: coopilot-mark-settle 640ms cubic-bezier(0.76, 0, 0.24, 1) both;
+          animation: coopilot-mark-settle 420ms cubic-bezier(0.76, 0, 0.24, 1) both;
         }
         @keyframes coopilot-mark-settle {
           from { transform: rotateX(14deg) rotateY(-18deg) scale(0.9); }
           to { transform: rotateX(0deg) rotateY(0deg) scale(1); }
-        }
-        html:has(.coopilot-curtain),
-        html:has(.coopilot-curtain) body {
-          overflow: hidden;
         }
         @keyframes coopilot-curtain-up {
           from { transform: translate3d(0, 0, 0); }
@@ -72,8 +70,6 @@ export function ArrivalCurtain() {
         }
         @media (prefers-reduced-motion: reduce) {
           .coopilot-curtain { display: none !important; animation: none; }
-          html:has(.coopilot-curtain),
-          html:has(.coopilot-curtain) body { overflow: auto; }
         }
       `}</style>
       <div className="coopilot-curtain-mark">
