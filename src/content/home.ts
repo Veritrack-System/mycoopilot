@@ -21,7 +21,9 @@ export const HOME_FIXTURE: HomeSnapshot = {
     eyebrow: "Operations for founder-led product and service businesses",
     title: ["Your business runs on you.", "That is the problem we fix."],
     intro:
-      "COOPilot is the operating partner founder-led companies bring in when growth has outrun the way the business was set up. Our founder, Chantel Bawuah, ran the US expansion of a UK brand into Sephora, first as its fractional Chief of Staff and then as its Head of Operations, and rebuilt a grant-dependent charity around two earned revenue engines and an operating model that no longer routes every decision through its founders.",
+      "The operating partner for founder-led companies that have outgrown the way they were set up.",
+    proof:
+      "Founded by Chantel Bawuah, who took a UK brand into Sephora US and rebuilt a grant-dependent charity around two earned revenue engines.",
     note: "30 minutes. You describe what is breaking, we tell you what we would look at first.",
     qualifier:
       "For organisations with a team of ten or more and revenue in the seven figures or heading there.",
@@ -68,7 +70,7 @@ export const HOME_FIXTURE: HomeSnapshot = {
   audience: {
     fit: {
       title: "A good fit",
-      body: "COOPilot works with founder-led product and service businesses that have paying customers, a team of around ten or more and revenue in the seven figures or heading there. The usual trigger is a new sales channel, more complex client delivery, a bigger team, a new market or a founder who can no longer carry every decision.",
+      body: "COOPilot works with founder-led product and service businesses that have paying customers, a team of around ten or more and revenue in the seven figures or heading there.",
     },
     notYet: {
       title: "Not yet",
@@ -80,8 +82,7 @@ export const HOME_FIXTURE: HomeSnapshot = {
   outcomes: {
     kicker: "What we fix",
     heading: ["We build the system,", "not a report about it."],
-    intro:
-      "We work inside the business as the operating layer and build what the company has outgrown. Then we write it down and hand it over, so it runs without us.",
+    intro: "",
     items: [
       {
         id: "outcome-1",
@@ -135,7 +136,8 @@ export const HOME_FIXTURE: HomeSnapshot = {
         recommended: false,
         published: true,
         body: "A fixed-scope project with a fixed end date. We build the specific systems the business needs, such as a reporting layer, operating rhythm, SOPs, finance operations or automated recurring admin. The project ends with your team running it without us.",
-        bestFor: "a business that knows what is broken and wants it fixed, not permanently managed.",
+        bestFor:
+          "a business that knows what is broken and wants it fixed, not permanently managed.",
       },
       {
         id: "offer-run",
@@ -162,7 +164,7 @@ export const HOME_FIXTURE: HomeSnapshot = {
         title: "A UK brand into US retail",
         engagement: "Fractional Chief of Staff, then Head of Operations",
         narrative:
-          "I led retail and channel operations across Selfridges in the UK and the Sephora US supply chain, from 3PL and EDI partner selection through DC compliance and order flow. I set up the US entity and financing paperwork, built the multi-currency pricing model, negotiated supplier terms and held finance at governance level until a finance director was hired.",
+          "I led retail and channel operations across Selfridges in the UK and the Sephora US supply chain, from partner selection through to order flow. I set up the US entity and financing paperwork, built the multi-currency pricing model, negotiated supplier terms and held finance at governance level until a finance director was hired.",
         outcome:
           "Orders ship whether or not Chantel is in the inbox. The Sephora order flow is written down with an owner and a cover for every step.",
         published: true,
@@ -172,7 +174,7 @@ export const HOME_FIXTURE: HomeSnapshot = {
         title: "From grant dependent to two revenue engines",
         engagement: "Six-week strategy and operating model sprint",
         narrative:
-          "I led a six-week strategy and operating model sprint for a cancer care charity that was more than 80 per cent grant funded and routed every decision through its two founders. The work included nine stakeholder interviews, a target operating model, delegated approvals, a founder transition plan, two priced training offers, a hospital advocacy package and a weekly operating rhythm the team now runs.",
+          "I led a six-week strategy and operating model sprint for a cancer care charity that was more than 80 per cent grant funded and routed every decision through its two founders. Nine stakeholder interviews, a target operating model with delegated approvals, a founder transition plan, two priced training offers and a weekly operating rhythm the team now runs.",
         outcome: "The confirmed pipeline at handover was six figures.",
         published: true,
       },
@@ -193,6 +195,7 @@ export const HOME_FIXTURE: HomeSnapshot = {
         role: "CEO",
         organisation: "Sorted Chale",
         quote: "",
+        fullQuote: "",
         published: false,
       },
       {
@@ -201,6 +204,7 @@ export const HOME_FIXTURE: HomeSnapshot = {
         role: "CEO",
         organisation: "RUKA",
         quote: "",
+        fullQuote: "",
         published: false,
       },
       {
@@ -209,6 +213,7 @@ export const HOME_FIXTURE: HomeSnapshot = {
         role: "CSO",
         organisation: "RUKA",
         quote: "",
+        fullQuote: "",
         published: false,
       },
       {
@@ -216,8 +221,12 @@ export const HOME_FIXTURE: HomeSnapshot = {
         name: "Ashleigh Neptial",
         role: "CEO",
         organisation: "From Me To You",
-        quote: "",
-        published: false,
+        // Approved by Ashleigh for the site, 15 December 2026, with the brand name corrected.
+        quote:
+          "Every document was written by someone who truly understood us, not a generic template with our name on it. For any founder looking for strategic support that is thoughtful, thorough and built to actually be used, I can't recommend COOPilot highly enough.",
+        fullQuote:
+          "As a small but fast-moving health equity organisation, we needed more than support. We needed a strategic partner who could translate our vision into structured, professional and actionable work. That is exactly what COOPilot delivered. They supported us across some of our most important internal work to date: a full 90-day implementation plan, role descriptions, operational workflows, team transition planning and an overarching strategy deck that captures who we are and where we are going. The quality of every deliverable was exceptional, not just in presentation but in the depth of thinking behind it. What stood out most was how well they understood our mission. This is not straightforward work. We operate at the intersection of health equity, community trust and institutional engagement, and COOPilot got it. Every document was written by someone who truly understood FM2U, not a generic template with our name on it. For any founder or organisation looking for strategic support that is thoughtful, thorough and built to actually be used, I can't recommend COOPilot highly enough.",
+        published: true,
       },
       {
         id: "testimonial-5",
@@ -225,14 +234,16 @@ export const HOME_FIXTURE: HomeSnapshot = {
         role: "Executive Director",
         organisation: "JPMorgan",
         quote: "",
+        fullQuote: "",
         published: false,
       },
       {
         id: "testimonial-6",
         name: "Esther Phillips",
-        role: "Strategic Business Partner",
+        role: "Strategic HR Business Partner",
         organisation: "St George's University Hospitals NHS Foundation Trust",
         quote: "",
+        fullQuote: "",
         published: false,
       },
       {
@@ -241,6 +252,7 @@ export const HOME_FIXTURE: HomeSnapshot = {
         role: "Vice President",
         organisation: "Deutsche Bank",
         quote: "",
+        fullQuote: "",
         published: false,
       },
     ],
@@ -250,9 +262,8 @@ export const HOME_FIXTURE: HomeSnapshot = {
     heading: "Chantel Bawuah, founder of COOPilot.",
     portrait: null,
     paragraphs: [
-      "Chantel has spent her career inside operations where the numbers had to be right: data visualisation at JPMorgan, advanced analytics and reporting at IAG Cargo, data analytics consulting at Forensic Risk Alliance, resource planning at British Airways and compliance at Deloitte.",
-      "She then moved into founder-led businesses and did the work itself, most recently as Head of Operations at RUKA Hair. That included the retail launch, operating model, pricing, cash plan and handover.",
-      "COOPilot is built around that standard of work. Chantel leads a team of operators who bring practical experience across operations, data, reporting, finance and delivery. Chantel leads every engagement, with other operators brought in where the work needs them.",
+      "Chantel spent her career in operations where the numbers had to be right, at JPMorgan, IAG Cargo and British Airways among others. She then moved into founder-led businesses and did the work itself, most recently as Head of Operations at RUKA Hair: the retail launch, the operating model, the pricing, the cash plan and the handover.",
+      "COOPilot is built around that standard of work. Chantel leads every engagement, with other operators brought in where the work needs them.",
     ],
     teaching:
       "Chantel is also a qualified teacher. That matters because a system only holds if the people running it understand it. The work is not finished until the report can be read quickly, the process can be followed and the team can run it without COOPilot.",
