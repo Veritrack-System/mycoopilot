@@ -22,7 +22,12 @@ type Pt = { x: number; y: number };
 /** Point `dist` along the line from `a` towards `b`. */
 function along(a: Pt, b: Pt, dist: number): Pt {
   const len = Math.hypot(b.x - a.x, b.y - a.y);
-  return { x: a.x + ((b.x - a.x) / len) * dist, y: a.y + ((b.y - a.y) / len) * dist };
+  return { x: round(a.x + ((b.x - a.x) / len) * dist), y: round(a.y + ((b.y - a.y) / len) * dist) };
+}
+
+/** Two decimals, so the server and the browser print identical numbers (no hydration mismatch). */
+function round(value: number): number {
+  return Math.round(value * 100) / 100;
 }
 
 // Presentation attributes below are a fallback only: the stylesheet overrides them, but they
@@ -35,7 +40,7 @@ const NAVY = "#14253d";
 
 function Arrow({ from, to, index, stroke }: { from: Pt; to: Pt; index: number; stroke: string }) {
   const angle = Math.atan2(to.y - from.y, to.x - from.x);
-  const head = (a: number) => `${to.x + Math.cos(a) * 6},${to.y + Math.sin(a) * 6}`;
+  const head = (a: number) => `${round(to.x + Math.cos(a) * 6)},${round(to.y + Math.sin(a) * 6)}`;
   return (
     <g
       className="cp-shift__arrow"
