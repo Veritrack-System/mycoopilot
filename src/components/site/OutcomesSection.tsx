@@ -23,7 +23,7 @@ export function OutcomesSection({ content }: { content: HomeContent["outcomes"] 
               kicker={content.kicker}
               heading={content.heading}
             >
-              <p className="cp-lead">{content.intro}</p>
+              {content.intro.trim() ? <p className="cp-lead">{content.intro}</p> : null}
             </SectionHeading>
           </div>
           <ol className="cp-outcomes">
