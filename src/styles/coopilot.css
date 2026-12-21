@@ -541,6 +541,17 @@ body[data-scroll-locked] .cp-header {
   text-wrap: pretty;
 }
 
+/* Proof line (Draft 2 review): a quieter line under the intro carrying the credentials. */
+.cp-hero__proof {
+  max-width: 54ch;
+  margin: 1rem 0 0;
+  color: var(--cp-on-dark-muted);
+  font-size: var(--cp-small);
+  font-weight: 500;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
 .cp-hero__action {
   display: flex;
   flex-wrap: wrap;
