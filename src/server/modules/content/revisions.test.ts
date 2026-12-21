@@ -16,7 +16,7 @@ describe.skipIf(!enabled)("content revisions", () => {
   let fixture: Awaited<ReturnType<typeof createContentFixture>>;
   let revisions: typeof import("./revisions");
   let published: typeof import("./published");
-  let db: Awaited<ReturnType<typeof import("../../db/client")["getDb"]>>;
+  let db: Awaited<ReturnType<(typeof import("../../db/client"))["getDb"]>>;
 
   beforeAll(async () => {
     fixture = await createContentFixture();
@@ -100,15 +100,21 @@ describe.skipIf(!enabled)("content revisions", () => {
       editSeq: saved.editSeq,
       changeNote: "copy",
     });
-    expect(await revisions.approveRevision(fixture.editorA, { revisionId: started.revisionId })).toMatchObject({
+    expect(
+      await revisions.approveRevision(fixture.editorA, { revisionId: started.revisionId }),
+    ).toMatchObject({
       ok: false,
       reason: "own_change",
     });
-    expect(await revisions.approveRevision(fixture.editorB, { revisionId: started.revisionId })).toMatchObject({
+    expect(
+      await revisions.approveRevision(fixture.editorB, { revisionId: started.revisionId }),
+    ).toMatchObject({
       ok: false,
       reason: "own_change",
     });
-    expect(await revisions.approveRevision(fixture.owner, { revisionId: started.revisionId })).toEqual({
+    expect(
+      await revisions.approveRevision(fixture.owner, { revisionId: started.revisionId }),
+    ).toEqual({
       ok: true,
     });
   });
@@ -146,7 +152,9 @@ describe.skipIf(!enabled)("content revisions", () => {
       changeNote: "v2",
     });
     await revisions.approveRevision(fixture.owner, { revisionId: v2.revisionId });
-    expect(await revisions.publishRevision(fixture.owner, { revisionId: v2.revisionId, force: false })).toEqual({
+    expect(
+      await revisions.publishRevision(fixture.owner, { revisionId: v2.revisionId, force: false }),
+    ).toEqual({
       ok: true,
       version: 2,
     });
@@ -180,11 +188,18 @@ describe.skipIf(!enabled)("content revisions", () => {
       changeNote: "stale",
     });
     await revisions.approveRevision(fixture.owner, { revisionId: draft.revisionId });
-    expect(await revisions.publishRevision(fixture.owner, { revisionId: draft.revisionId, force: false })).toMatchObject({
+    expect(
+      await revisions.publishRevision(fixture.owner, {
+        revisionId: draft.revisionId,
+        force: false,
+      }),
+    ).toMatchObject({
       ok: false,
       reason: "stale_base",
     });
-    expect(await revisions.publishRevision(fixture.owner, { revisionId: draft.revisionId, force: true })).toEqual({
+    expect(
+      await revisions.publishRevision(fixture.owner, { revisionId: draft.revisionId, force: true }),
+    ).toEqual({
       ok: true,
       version: 3,
     });
@@ -225,7 +240,9 @@ describe.skipIf(!enabled)("content revisions", () => {
       }),
     ).rejects.toBeInstanceOf(AppError);
     const otherDraft = await revisions.startDraft(fixture.other);
-    await expect(published.loadRevisionPreview(fixture.editorA, otherDraft.revisionId)).rejects.toMatchObject({
+    await expect(
+      published.loadRevisionPreview(fixture.editorA, otherDraft.revisionId),
+    ).rejects.toMatchObject({
       code: "not_found",
     });
     await revisions.discardDraft(fixture.editorA, { revisionId });
@@ -235,7 +252,8 @@ describe.skipIf(!enabled)("content revisions", () => {
   it("omits hidden items from the live page and serves the last good copy when the database fails", async () => {
     published.clearPublishedCache();
     const live = await published.loadPublishedHome();
-    expect(live.content.testimonials.items).toEqual([]);
+    expect(live.content.testimonials.items.length).toBeGreaterThan(0);
+    expect(live.content.testimonials.items.every((item) => item.published)).toBe(true);
     expect(live.content.faq.items.every((item) => item.published)).toBe(true);
 
     const client = await import("../../db/client");
