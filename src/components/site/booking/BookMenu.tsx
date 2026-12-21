@@ -58,7 +58,11 @@ export function BookMenu({
     >
       {name ? <input type="hidden" name={name} value={value === emptyValue ? "" : value} /> : null}
       <SelectPrimitive.Trigger id={id} className="cp-book__pick">
-        <SelectPrimitive.Value />
+        {/* The label is rendered directly, so the box is never blank: Radix only fills an empty
+            Value after the menu mounts in the browser (Draft 2 review: "blank until opened"). */}
+        <SelectPrimitive.Value>
+          {options.find((option) => option.value === value)?.label ?? value}
+        </SelectPrimitive.Value>
         <SelectPrimitive.Icon className="cp-book__pick-icon">
           <ChevronDown size={16} strokeWidth={1.75} aria-hidden />
         </SelectPrimitive.Icon>
@@ -73,7 +77,11 @@ export function BookMenu({
         >
           <SelectPrimitive.Viewport className="cp-book__pick-list">
             {options.map((option) => (
-              <SelectPrimitive.Item key={option.value} value={option.value} className="cp-book__pick-item">
+              <SelectPrimitive.Item
+                key={option.value}
+                value={option.value}
+                className="cp-book__pick-item"
+              >
                 <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
                 <SelectPrimitive.ItemIndicator className="cp-book__pick-check">
                   <Check size={16} strokeWidth={1.75} aria-hidden />
