@@ -401,7 +401,7 @@ function AccessInspector({
   );
 }
 
-function ChangeLine({ verb, label, risk }: { verb: string; label: string; risk?: PermissionItem["risk"] }) {
+function ChangeLine({ verb, label, risk }: { verb: string; label: string; risk?: PermissionItem["risk"] | undefined }) {
   return (
     <li className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
       <span className="text-muted-foreground">{verb}</span>
