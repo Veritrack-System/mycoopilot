@@ -20,6 +20,8 @@ const hero = z.object({
   eyebrow: text(120),
   title: twoLines(80),
   intro: text(800),
+  // Added after launch: older stored versions have no proof line, so it defaults to empty.
+  proof: text(240).default(""),
   note: text(200),
   qualifier: text(200),
 });
@@ -45,7 +47,9 @@ const outcomes = z.object({
   kicker,
   heading: twoLines(90),
   intro: text(400),
-  items: z.array(z.object({ id: itemId, title: text(90), body: text(500), published: z.boolean() })).max(8),
+  items: z
+    .array(z.object({ id: itemId, title: text(90), body: text(500), published: z.boolean() }))
+    .max(8),
   closing: twoLines(140),
 });
 
@@ -95,6 +99,8 @@ const testimonials = z.object({
         role: text(80),
         organisation: text(120),
         quote: text(600),
+        // Optional longer version shown behind "Read more". Older versions default to empty.
+        fullQuote: text(1600).default(""),
         published: z.boolean(),
       }),
     )
@@ -143,7 +149,12 @@ export const homeSnapshotSchema = z
 export type HomeSnapshot = z.infer<typeof homeSnapshotSchema>;
 
 /** What the site renders: media ids resolved to URLs. */
-export type ResolvedImage = { src: string; alt: string; width: number | null; height: number | null };
+export type ResolvedImage = {
+  src: string;
+  alt: string;
+  width: number | null;
+  height: number | null;
+};
 export type HomeContent = Omit<HomeSnapshot, "founder"> & {
   founder: Omit<HomeSnapshot["founder"], "portrait"> & { portrait: ResolvedImage | null };
 };
