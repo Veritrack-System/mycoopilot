@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 export const getBookingSlots = createServerFn({ method: "GET" })
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ token: z.string().min(1).max(200).optional() }).parse(input ?? {}),
   )
   .handler(async ({ data }) => {
@@ -11,7 +11,7 @@ export const getBookingSlots = createServerFn({ method: "GET" })
   });
 
 export const loadManagePage = createServerFn({ method: "GET" })
-  .inputValidator((input: unknown) => z.object({ token: z.string().min(1).max(200) }).parse(input))
+  .validator((input: unknown) => z.object({ token: z.string().min(1).max(200) }).parse(input))
   .handler(async ({ data }) => {
     const { loadManagedBooking } = await import("@/server/modules/scheduling/manage");
     try {
