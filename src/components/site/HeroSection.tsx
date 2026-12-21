@@ -24,8 +24,18 @@ export function HeroSection({ content }: { content: HomeContent["hero"] }) {
           <p className="cp-hero__intro cp-reveal" style={step(2)}>
             {content.intro}
           </p>
+          {content.proof.trim() ? (
+            <p className="cp-hero__proof cp-reveal" style={step(2)}>
+              {content.proof}
+            </p>
+          ) : null}
           <div className="cp-hero__action cp-reveal" style={step(3)}>
-            <Link className="cp-btn cp-btn--on-dark cp-btn--lg" to={BOOKING_HREF} preload="intent" data-cta="hero">
+            <Link
+              className="cp-btn cp-btn--on-dark cp-btn--lg"
+              to={BOOKING_HREF}
+              preload="intent"
+              data-cta="hero"
+            >
               {BOOKING_LABEL}
               <ArrowRight aria-hidden="true" size={18} strokeWidth={2} />
             </Link>
