@@ -593,6 +593,32 @@ body {
   line-height: 1.55;
   text-wrap: pretty;
 }
+.cp-quote__body {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+}
+.cp-quote__more {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cp-blue-soft);
+  font: inherit;
+  font-size: var(--cp-small);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+.cp-quote__more:hover {
+  color: var(--cp-on-dark);
+}
+.cp-quote__more:focus-visible {
+  outline: 2px solid var(--cp-blue-soft);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
 .cp-quote figcaption {
   display: grid;
   gap: 0.125rem;
@@ -831,6 +857,10 @@ body {
   background: var(--cp-navy);
   color: var(--cp-on-dark);
 }
+/* Footer-only band, for pages without the closing call to action (privacy policy). */
+.cp-close--plain {
+  padding-top: 0.5rem;
+}
 .cp-close__glow {
   background: radial-gradient(
     55% 60% at 15% 20%,
@@ -1001,4 +1031,72 @@ body {
   .cp-faq__icon::after {
     transition: none !important;
   }
+}
+
+/* ---------- Legal pages (privacy policy) ---------- */
+
+.cp-legal {
+  padding: calc(var(--cp-header-h) + 3rem) 0 clamp(4rem, 3rem + 4vw, 6rem);
+  background: var(--cp-paper);
+  color: var(--cp-ink);
+}
+.cp-legal__body {
+  max-width: 68ch;
+}
+.cp-legal__kicker {
+  color: var(--cp-blue);
+  font-size: var(--cp-small);
+  font-weight: 600;
+}
+.cp-legal__body h1 {
+  margin-top: 0.75rem;
+  font-size: var(--cp-h2);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.cp-legal__meta {
+  margin-top: 0.75rem;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-small);
+}
+.cp-legal__body .cp-legal__lead {
+  margin-top: 1.5rem;
+  color: var(--cp-ink);
+  font-size: var(--cp-body-lg);
+  line-height: 1.55;
+}
+.cp-legal__body strong {
+  color: var(--cp-ink);
+  font-weight: 600;
+}
+.cp-legal__body h2 {
+  margin-top: 2.5rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.cp-legal__body p,
+.cp-legal__body ul {
+  margin-top: 0.875rem;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-body);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+.cp-legal__body ul {
+  display: grid;
+  gap: 0.375rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+.cp-legal__body a {
+  color: var(--cp-blue);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.cp-legal__body a:focus-visible {
+  outline: 2px solid var(--cp-blue);
+  outline-offset: 2px;
+  border-radius: 2px;
 }
