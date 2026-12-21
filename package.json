@@ -21,7 +21,8 @@
     "booking:policy": "tsx src/server/scripts/booking-policy.ts",
     "db:test:prepare": "tsx src/server/scripts/test-db.ts",
     "analytics:property": "tsx src/server/scripts/analytics-property.ts",
-    "content:init": "tsx src/server/scripts/content-init.ts"
+    "content:init": "tsx src/server/scripts/content-init.ts",
+    "content:migrate": "tsx src/server/scripts/content-migrate.ts"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
