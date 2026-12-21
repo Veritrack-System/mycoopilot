@@ -17,10 +17,16 @@ import { SlotPicker } from "./SlotPicker";
 import { SLOTS_QUERY_ROOT, slotsQuery } from "./queries";
 import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from "./Turnstile";
 import { track } from "@/lib/analytics/collector";
+import { PRIVACY_HREF } from "@/lib/site";
 
-type FieldErrors = Partial<Record<"name" | "email" | "company" | "prompt" | "privacyAccepted" | "form", string>>;
+type FieldErrors = Partial<Record<"name" | "email" | "company" | "prompt" | "form", string>>;
 
-type ApiError = { code?: string; reason?: string; message?: string; fieldErrors?: Record<string, string> };
+type ApiError = {
+  code?: string;
+  reason?: string;
+  message?: string;
+  fieldErrors?: Record<string, string>;
+};
 
 const RETURN_MESSAGES: Record<string, string> = {
   slot_taken: "That time was just taken. Choose another one.",
@@ -58,12 +64,16 @@ export function BookingFlow({
   const result = query.data;
   const slots = result?.ok ? result.slots : null;
 
-  const [timezone, setTimezone] = useState(initialTimezone ?? slots?.hostTimezone ?? "Europe/London");
+  const [timezone, setTimezone] = useState(
+    initialTimezone ?? slots?.hostTimezone ?? "Europe/London",
+  );
   const [date, setDate] = useState(initialDate ?? "");
   const [start, setStart] = useState("");
   const [step, setStep] = useState<1 | 2>(1);
   const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState(returnedError ? (RETURN_MESSAGES[returnedError] ?? RETURN_MESSAGES["validation"]) : "");
+  const [notice, setNotice] = useState(
+    returnedError ? (RETURN_MESSAGES[returnedError] ?? RETURN_MESSAGES["validation"]) : "",
+  );
   const [errors, setErrors] = useState<FieldErrors>({});
   const [idempotencyKey, setIdempotencyKey] = useState(formKey);
   const [turnstileToken, setTurnstileToken] = useState("");
@@ -87,7 +97,9 @@ export function BookingFlow({
 
   const days = useMemo(() => (slots ? groupStarts(slots.starts, timezone) : []), [slots, timezone]);
   const selectedDate =
-    date && days.some((day) => day.date === date) ? date : (days[0]?.date ?? (date || todayKey(timezone)));
+    date && days.some((day) => day.date === date)
+      ? date
+      : (days[0]?.date ?? (date || todayKey(timezone)));
   const durationMin = slots?.event.durationMin ?? 30;
   const chosenEnd = start ? new Date(Date.parse(start) + durationMin * 60_000).toISOString() : "";
   const chosenWhen = start && chosenEnd ? formatAppointmentWhen(start, chosenEnd, timezone) : "";
@@ -124,14 +136,15 @@ export function BookingFlow({
     if (!/^\S+@\S+\.\S+$/.test(text("email"))) local.email = "Enter a valid email address.";
     if (!text("company")) local.company = "Enter your company.";
     if (!text("prompt")) local.prompt = "Tell us briefly what is going on.";
-    if (data.get("privacy") !== "yes") local.privacyAccepted = "Please confirm this to continue.";
     setErrors(local);
     if (Object.keys(local).length > 0) {
       focusFirstError(local);
       return;
     }
     if (TURNSTILE_SITE_KEY && !turnstileToken) {
-      setErrors({ form: "One moment, we're running a quick security check. Try again in a second." });
+      setErrors({
+        form: "One moment, we're running a quick security check. Try again in a second.",
+      });
       return;
     }
 
@@ -181,25 +194,35 @@ export function BookingFlow({
         setErrors(mapped);
         focusFirstError(mapped);
       } else {
-        setErrors({ form: failure.message ?? "Booking is temporarily unavailable. Please try again." });
+        setErrors({
+          form: failure.message ?? "Booking is temporarily unavailable. Please try again.",
+        });
       }
     } catch {
       // Network trouble: keep the same key so a retry cannot create a second booking.
-      setErrors({ form: "We couldn't reach the booking service. Check your connection and try again." });
+      setErrors({
+        form: "We couldn't reach the booking service. Check your connection and try again.",
+      });
     } finally {
       setPending(false);
     }
   }
 
   function focusFirstError(found: FieldErrors) {
-    const order = ["name", "email", "company", "prompt", "privacyAccepted"] as const;
+    const order = ["name", "email", "company", "prompt"] as const;
     const first = order.find((key) => found[key]);
     if (!first) return;
-    const id = first === "privacyAccepted" ? "booking-privacy" : `booking-${first}`;
+    const id = `booking-${first}`;
     requestAnimationFrame(() => document.getElementById(id)?.focus());
   }
 
-  const pickerStatus = !result ? (query.isError ? "error" : "loading") : result.ok ? "ready" : "error";
+  const pickerStatus = !result
+    ? query.isError
+      ? "error"
+      : "loading"
+    : result.ok
+      ? "ready"
+      : "error";
 
   return (
     <>
@@ -212,11 +235,18 @@ export function BookingFlow({
             : "A few details so the call is useful from the first minute."}
         </p>
         <ol className="cp-book__steps" aria-label="Booking progress">
-          <li aria-current={step === 1 ? "step" : undefined} data-state={step === 2 ? "complete" : undefined}>
+          <li
+            aria-current={step === 1 ? "step" : undefined}
+            data-state={step === 2 ? "complete" : undefined}
+          >
             <span className="cp-book__step-index">01</span>
             Time
           </li>
-          <li className="cp-book__step-rule" aria-hidden="true" data-state={step === 2 ? "complete" : undefined}>
+          <li
+            className="cp-book__step-rule"
+            aria-hidden="true"
+            data-state={step === 2 ? "complete" : undefined}
+          >
             —
           </li>
           <li aria-current={step === 2 ? "step" : undefined}>
@@ -231,13 +261,18 @@ export function BookingFlow({
         ) : null}
         {slots && !slots.verified ? (
           <p className="cp-book__note cp-book__dev-note">
-            Development: the host calendar is not connected, so these times only follow working hours.
+            Development: the host calendar is not connected, so these times only follow working
+            hours.
           </p>
         ) : null}
       </div>
 
       <noscript>
-        <style>{".cp-book__details[hidden]{display:grid !important}.cp-book__continue{display:none !important}"}</style>
+        <style>
+          {
+            ".cp-book__details[hidden]{display:grid !important}.cp-book__continue{display:none !important}"
+          }
+        </style>
       </noscript>
       <form
         ref={formRef}
@@ -280,7 +315,9 @@ export function BookingFlow({
               <p>
                 <strong>{chosenWhen || formatLongDate(selectedDate)}</strong>
                 <span>
-                  {chosenWhen ? `${durationMin} min · ${zoneLabel(timezone)} time` : `Select a time · ${durationMin} min`}
+                  {chosenWhen
+                    ? `${durationMin} min · ${zoneLabel(timezone)} time`
+                    : `Select a time · ${durationMin} min`}
                 </span>
               </p>
               <button
@@ -297,7 +334,12 @@ export function BookingFlow({
 
         <div className="cp-book__details" id="booking-details" hidden={step !== 2}>
           {start && chosenEnd ? (
-            <AppointmentFacts start={start} end={chosenEnd} durationMin={durationMin} timezone={timezone}>
+            <AppointmentFacts
+              start={start}
+              end={chosenEnd}
+              durationMin={durationMin}
+              timezone={timezone}
+            >
               <button type="button" className="cp-book__back" onClick={() => backToTimes()}>
                 Change time
               </button>
@@ -306,18 +348,49 @@ export function BookingFlow({
           <div className="cp-book__fields">
             <div className="cp-book__row">
               <Field id="booking-name" label="Full name" error={errors.name}>
-                <input id="booking-name" name="name" type="text" autoComplete="name" required maxLength={120} {...invalid(errors.name, "booking-name")} />
+                <input
+                  id="booking-name"
+                  name="name"
+                  type="text"
+                  autoComplete="name"
+                  required
+                  maxLength={120}
+                  {...invalid(errors.name, "booking-name")}
+                />
               </Field>
               <Field id="booking-email" label="Work email" error={errors.email}>
-                <input id="booking-email" name="email" type="email" autoComplete="email" inputMode="email" required maxLength={200} {...invalid(errors.email, "booking-email")} />
+                <input
+                  id="booking-email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  inputMode="email"
+                  required
+                  maxLength={200}
+                  {...invalid(errors.email, "booking-email")}
+                />
               </Field>
             </div>
             <div className="cp-book__row">
               <Field id="booking-company" label="Company" error={errors.company}>
-                <input id="booking-company" name="company" type="text" autoComplete="organization" required maxLength={160} {...invalid(errors.company, "booking-company")} />
+                <input
+                  id="booking-company"
+                  name="company"
+                  type="text"
+                  autoComplete="organization"
+                  required
+                  maxLength={160}
+                  {...invalid(errors.company, "booking-company")}
+                />
               </Field>
               <Field id="booking-role" label="Your role" optional>
-                <input id="booking-role" name="role" type="text" autoComplete="organization-title" maxLength={120} />
+                <input
+                  id="booking-role"
+                  name="role"
+                  type="text"
+                  autoComplete="organization-title"
+                  maxLength={120}
+                />
               </Field>
             </div>
             <div className="cp-book__row">
@@ -336,26 +409,16 @@ export function BookingFlow({
                 name="prompt"
                 required
                 maxLength={1000}
-                aria-describedby={errors.prompt ? "booking-prompt-hint booking-prompt-error" : "booking-prompt-hint"}
+                aria-describedby={
+                  errors.prompt ? "booking-prompt-hint booking-prompt-error" : "booking-prompt-hint"
+                }
                 {...(errors.prompt ? { "aria-invalid": true } : {})}
               />
             </Field>
-            <label className="cp-book__check">
-              <input
-                id="booking-privacy"
-                type="checkbox"
-                name="privacy"
-                value="yes"
-                required
-                {...invalid(errors.privacyAccepted, "booking-privacy")}
-              />
-              <span>We'll use this to prepare for the call.</span>
-            </label>
-            {errors.privacyAccepted ? (
-              <p id="booking-privacy-error" className="cp-book__field-error">
-                {errors.privacyAccepted}
-              </p>
-            ) : null}
+            {/* Draft 2 review: no consent checkbox. The details are used to arrange the call the
+                visitor asked for, so the privacy notice is shown instead (below the button). The
+                hidden field records that the notice was shown, for the no-JavaScript form too. */}
+            <input type="hidden" name="privacy" value="yes" />
             {step === 2 ? <Turnstile ref={turnstile} onToken={setTurnstileToken} /> : null}
             {errors.form ? (
               <p className="cp-book__error cp-book__form-error" role="alert">
@@ -372,6 +435,13 @@ export function BookingFlow({
             </button>
             <p className="cp-book__note cp-book__fineprint">
               You’ll receive a confirmation email and calendar invite immediately.
+            </p>
+            <p className="cp-book__note cp-book__fineprint">
+              By booking you agree to our{" "}
+              <a href={PRIVACY_HREF} target="_blank" rel="noopener">
+                privacy policy
+              </a>
+              .
             </p>
           </div>
         </div>

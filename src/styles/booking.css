@@ -541,18 +541,18 @@ html[data-cp-menu] body[data-scroll-locked] .cp-header {
   border-color: var(--cp-navy);
 }
 
-.cp-book__slot input:checked+span {
+.cp-book__slot input:checked + span {
   border-color: var(--cp-blue);
   background: var(--cp-blue);
   color: var(--cp-on-dark);
 }
 
-.cp-book__slot input:checked:hover+span {
+.cp-book__slot input:checked:hover + span {
   border-color: var(--cp-blue-hover);
   background: var(--cp-blue-hover);
 }
 
-.cp-book__slot input:focus-visible+span {
+.cp-book__slot input:focus-visible + span {
   outline: 2px solid var(--cp-blue);
   outline-offset: 2px;
 }
@@ -798,6 +798,16 @@ html[data-cp-menu] body[data-scroll-locked] .cp-header {
 .cp-book__fineprint {
   margin: 0;
   font-size: var(--cp-small);
+}
+.cp-book__fineprint a {
+  color: var(--cp-blue);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.cp-book__fineprint a:focus-visible {
+  outline: 2px solid var(--cp-blue);
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 .cp-book__submit[aria-busy="true"],
