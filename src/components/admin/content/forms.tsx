@@ -96,6 +96,13 @@ function HeroFields() {
         <TextField name="hero.eyebrow" label="Eyebrow" max={120} />
         <LinesField name="hero.title" label="Title" />
         <TextAreaField name="hero.intro" label="Intro" max={800} rows={6} />
+        <TextAreaField
+          name="hero.proof"
+          label="Proof line"
+          max={240}
+          rows={3}
+          description="Smaller line under the intro. Leave empty to hide it."
+        />
       </Cluster>
       <Separator />
       <Cluster label="Conversion content">
@@ -131,7 +138,11 @@ function ProblemFields() {
           {(index) => (
             <>
               <TextField name={`problem.statements.${index}.lead`} label="Lead" max={200} />
-              <TextField name={`problem.statements.${index}.detail`} label="Detail (optional)" max={240} />
+              <TextField
+                name={`problem.statements.${index}.detail`}
+                label="Detail (optional)"
+                max={240}
+              />
             </>
           )}
         </CollectionField>
@@ -156,7 +167,13 @@ function OutcomesFields() {
       <Cluster label="Opening">
         <TextField name="outcomes.kicker" label="Kicker" max={40} />
         <LinesField name="outcomes.heading" label="Heading" />
-        <TextAreaField name="outcomes.intro" label="Intro" max={400} rows={4} />
+        <TextAreaField
+          name="outcomes.intro"
+          label="Intro"
+          max={400}
+          rows={4}
+          description="Leave empty to hide it."
+        />
       </Cluster>
       <Separator />
       <CollectionField
@@ -202,14 +219,23 @@ function WaysFields() {
         {(index) => (
           <>
             <TextField name={`waysToWork.offers.${index}.title`} label="Title" max={60} />
-            <TextAreaField name={`waysToWork.offers.${index}.body`} label="Body" max={700} rows={5} />
+            <TextAreaField
+              name={`waysToWork.offers.${index}.body`}
+              label="Body"
+              max={700}
+              rows={5}
+            />
             <TextField
               name={`waysToWork.offers.${index}.bestFor`}
               label="Best for"
               max={240}
               description="Starts lower-case; the site capitalises it."
             />
-            <SwitchField name={`waysToWork.offers.${index}.recommended`} label="Recommended" tone="warning" />
+            <SwitchField
+              name={`waysToWork.offers.${index}.recommended`}
+              label="Recommended"
+              tone="warning"
+            />
           </>
         )}
       </CollectionField>
@@ -242,8 +268,18 @@ function ProofFields() {
           <>
             <TextField name={`proof.cases.${index}.title`} label="Title" max={90} />
             <TextField name={`proof.cases.${index}.engagement`} label="Engagement" max={140} />
-            <TextAreaField name={`proof.cases.${index}.narrative`} label="Narrative" max={1200} rows={6} />
-            <TextAreaField name={`proof.cases.${index}.outcome`} label="Outcome" max={400} rows={3} />
+            <TextAreaField
+              name={`proof.cases.${index}.narrative`}
+              label="Narrative"
+              max={1200}
+              rows={6}
+            />
+            <TextAreaField
+              name={`proof.cases.${index}.outcome`}
+              label="Outcome"
+              max={400}
+              rows={3}
+            />
           </>
         )}
       </CollectionField>
@@ -265,6 +301,7 @@ function ProofFields() {
             role: "",
             organisation: "",
             quote: "",
+            fullQuote: "",
             published: false,
           })}
         >
@@ -272,13 +309,24 @@ function ProofFields() {
             <>
               <TextField name={`testimonials.items.${index}.name`} label="Name" max={60} />
               <TextField name={`testimonials.items.${index}.role`} label="Role" max={80} />
-              <TextField name={`testimonials.items.${index}.organisation`} label="Organisation" max={120} />
+              <TextField
+                name={`testimonials.items.${index}.organisation`}
+                label="Organisation"
+                max={120}
+              />
               <TextAreaField
                 name={`testimonials.items.${index}.quote`}
                 label="Quote"
                 max={600}
                 rows={4}
                 description="Shows only when filled in and published."
+              />
+              <TextAreaField
+                name={`testimonials.items.${index}.fullQuote`}
+                label="Full quote"
+                max={1600}
+                rows={6}
+                description="Optional. Shown behind Read more."
               />
             </>
           )}
