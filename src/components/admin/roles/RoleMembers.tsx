@@ -31,7 +31,7 @@ export function RoleMembers({ members }: { members: RoleMember[] }) {
         description="Assign it from Team. A member can hold more than one role."
         action={
           <Button type="button" variant="outline" size="sm" asChild>
-            <Link to="/admin/team">Open Team</Link>
+            <Link to="/admin/team" search={{ tab: "members", page: 1 }}>Open Team</Link>
           </Button>
         }
       />
@@ -45,7 +45,7 @@ export function RoleMembers({ members }: { members: RoleMember[] }) {
           {members.length === 1 ? "1 member has this role." : `${members.length} members have this role.`} Other roles they hold stay as they are.
         </p>
         <Button type="button" variant="outline" size="sm" asChild>
-          <Link to="/admin/team">Open Team</Link>
+          <Link to="/admin/team" search={{ tab: "members", page: 1 }}>Open Team</Link>
         </Button>
       </div>
       <ul className="flex min-w-0 flex-col">
