@@ -329,7 +329,7 @@ export async function resendInvitation(actor: Actor, id: string): Promise<{ ok: 
 
 /** Sends the queued invitation immediately. The job tick is only a backstop. */
 async function deliverInvitation(jobId: string | null) {
-  if (!jobId || process.env.NODE_ENV === "test") return;
+  if (!jobId || process.env["NODE_ENV"] === "test") return;
   await runJobsNow([jobId]).catch((error: unknown) => {
     console.error("Invitation email failed", error);
   });
