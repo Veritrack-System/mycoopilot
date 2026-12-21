@@ -23,19 +23,7 @@ export function Testimonials({ content }: { content: HomeContent["testimonials"]
       <p className="cp-quotes__label">{content.label}</p>
       <ul id={listId} className="cp-quotes__grid">
         {visible.map((item) => (
-          <li key={item.id} className="cp-quote">
-            <figure>
-              <blockquote>
-                <p>{item.quote}</p>
-              </blockquote>
-              <figcaption>
-                <span className="cp-quote__name">{item.name}</span>
-                <span className="cp-quote__role">
-                  {item.role}, {item.organisation}
-                </span>
-              </figcaption>
-            </figure>
-          </li>
+          <Quote key={item.id} item={item} />
         ))}
       </ul>
       {hidden > 0 ? (
@@ -50,5 +38,42 @@ export function Testimonials({ content }: { content: HomeContent["testimonials"]
         </button>
       ) : null}
     </div>
+  );
+}
+
+type QuoteItem = HomeContent["testimonials"]["items"][number];
+
+/** One quote card. The short version shows first; a full version, if supplied, sits behind "Read more". */
+function Quote({ item }: { item: QuoteItem }) {
+  const [full, setFull] = useState(false);
+  const quoteId = useId();
+  const hasFull = item.fullQuote.trim().length > 0;
+  return (
+    <li className="cp-quote">
+      <figure>
+        <div className="cp-quote__body">
+          <blockquote id={quoteId}>
+            <p>{full && hasFull ? item.fullQuote : item.quote}</p>
+          </blockquote>
+          {hasFull ? (
+            <button
+              type="button"
+              className="cp-quote__more"
+              aria-expanded={full}
+              aria-controls={quoteId}
+              onClick={() => setFull((value) => !value)}
+            >
+              {full ? "Show less" : "Read more"}
+            </button>
+          ) : null}
+        </div>
+        <figcaption>
+          <span className="cp-quote__name">{item.name}</span>
+          <span className="cp-quote__role">
+            {item.role}, {item.organisation}
+          </span>
+        </figcaption>
+      </figure>
+    </li>
   );
 }
