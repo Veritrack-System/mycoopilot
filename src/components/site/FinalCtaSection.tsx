@@ -30,7 +30,7 @@ export function FinalCtaSection({ content }: { content: HomeContent["finalCta"] 
   );
 }
 
-function SiteFooter() {
+export function SiteFooter() {
   const legalLinks = [
     { label: "Privacy policy", href: CONTACT.privacyHref },
     { label: "Cookie notice", href: CONTACT.cookieHref },
@@ -40,7 +40,7 @@ function SiteFooter() {
     <footer className="cp-footer">
       <div className="cp-container">
         <div className="cp-footer__top">
-          <a className="cp-footer__logo" href="#hero" aria-label={`${LOGO.alt}, back to top`}>
+          <a className="cp-footer__logo" href="/#hero" aria-label={`${LOGO.alt}, back to top`}>
             <img src={LOGO.onDark} alt="" width={433} height={119} loading="lazy" />
           </a>
           <nav aria-label="Footer">
