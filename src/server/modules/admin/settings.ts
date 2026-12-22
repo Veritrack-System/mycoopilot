@@ -1,10 +1,13 @@
 import { and, eq } from "drizzle-orm";
 
+import { HOST_HINT, normalizeHost } from "@/lib/analytics/hosts";
+
 import type { Actor } from "../../authz/resolve";
 import { getDb } from "../../db/client";
 import { analyticsProperties, calendarConnections, organisations } from "../../db/schema";
 import { MEET_SCOPE, autoOutcomesFrom } from "../scheduling/attendance";
 import { writeAudit } from "../../lib/audit";
+import { getServerEnv } from "../../env";
 import { need, refuse, type Refusal } from "./access";
 
 type OrgSettings = {
@@ -55,6 +58,7 @@ export async function getSettings(actor: Actor) {
     meetAccess: await meetAccess(actor.orgId),
     trackingEnabled: analytics?.trackingEnabled ?? false,
     allowedHosts: analytics?.allowedHosts ?? [],
+    appHost: appHost(),
     rawRetentionDays: analytics?.rawRetentionDays ?? 90,
     canUpdate: actor.permissions.has("settings.update"),
     canAnalytics: actor.permissions.has("analytics.settings.manage"),
@@ -160,13 +164,20 @@ function cleanHosts(hosts: string[]): { ok: true; hosts: string[] } | Refusal {
   }
   const cleaned: string[] = [];
   for (const host of hosts) {
-    const value = host.trim().toLowerCase();
-    if (!value || value.includes("://") || value.includes("/") || value.includes(" ") || value.includes("?")) {
-      return refuse("validation", "Enter a host like example.com, with no scheme or path.");
-    }
+    const value = normalizeHost(host);
+    if (!value) return refuse("validation", `"${host.trim().slice(0, 60)}" isn't a host. ${HOST_HINT}`);
     if (!cleaned.includes(value)) cleaned.push(value);
   }
   return { ok: true, hosts: cleaned };
+}
+
+/** The site's own host (from APP_URL). Analytics always counts it, listed or not. */
+function appHost(): string | null {
+  try {
+    return new URL(getServerEnv().APP_URL).host.toLowerCase();
+  } catch {
+    return null;
+  }
 }
 
 export async function updateAnalyticsSettings(

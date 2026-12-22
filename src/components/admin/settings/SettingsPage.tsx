@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { HOST_HINT, normalizeHost } from "@/lib/analytics/hosts";
 import {
   updateAnalyticsSettings,
   updateMeetingSettings,
@@ -88,6 +89,7 @@ export function SettingsPage() {
       <AnalyticsSection
         trackingEnabled={data.trackingEnabled}
         hosts={data.allowedHosts}
+        appHost={data.appHost}
         readOnly={!data.canAnalytics}
         onSave={async (input) => saved(await updateAnalyticsSettings({ data: input }), "Analytics settings saved")}
       />
@@ -280,23 +282,29 @@ function MeetingOutcomesSection({
 function AnalyticsSection({
   trackingEnabled,
   hosts,
+  appHost,
   readOnly,
   onSave,
 }: {
   trackingEnabled: boolean;
   hosts: string[];
+  appHost: string | null;
   readOnly: boolean;
   onSave: (input: { trackingEnabled: boolean; allowedHosts: string[] }) => Promise<boolean>;
 }) {
   const [enabled, setEnabled] = useState(trackingEnabled);
   const [list, setList] = useState(hosts);
+  const [checked, setChecked] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
     setEnabled(trackingEnabled);
     setList(hosts);
+    setChecked(false);
   }, [trackingEnabled, hosts]);
   const dirty = enabled !== trackingEnabled || list.join("\n") !== hosts.join("\n");
+  const filled = list.filter((host) => host.trim());
+  const invalid = (host: string) => checked && host.trim() !== "" && !normalizeHost(host);
   return (
     <SettingsSection
       title="Analytics"
@@ -309,14 +317,24 @@ function AnalyticsSection({
       onReset={() => {
         setEnabled(trackingEnabled);
         setList(hosts);
+        setChecked(false);
         setError("");
       }}
       onSave={() => {
+        setChecked(true);
+        if (filled.length === 0) {
+          setError("Add at least 1 host.");
+          return;
+        }
+        if (filled.some((host) => !normalizeHost(host))) {
+          setError("");
+          return;
+        }
         setSaving(true);
         setError("");
-        void onSave({ trackingEnabled: enabled, allowedHosts: list.filter(Boolean) }).then((ok) => {
+        void onSave({ trackingEnabled: enabled, allowedHosts: filled }).then((ok) => {
           setSaving(false);
-          if (!ok) setError("Couldn't save. Use hosts like example.com, with no scheme or path.");
+          if (!ok) setError("Couldn't save the analytics settings. Try again.");
         });
       }}
     >
@@ -326,20 +344,34 @@ function AnalyticsSection({
       <div className="flex flex-col gap-2">
         <Label>Allowed hosts</Label>
         {list.map((host, index) => (
-          <div key={index} className="flex items-center gap-2">
-            <Input
-              aria-label={`Host ${index + 1}`}
-              value={host}
-              onChange={(event) => setList(list.map((item, itemIndex) => (itemIndex === index ? event.target.value : item)))}
-            />
-            <Button type="button" variant="ghost" size="sm" onClick={() => setList(list.filter((_, itemIndex) => itemIndex !== index))}>
-              Remove
-            </Button>
+          <div key={index} className="flex flex-col gap-1">
+            <div className="flex items-center gap-2">
+              <Input
+                aria-label={`Host ${index + 1}`}
+                aria-invalid={invalid(host)}
+                aria-describedby={invalid(host) ? `analytics-host-${index}-error` : undefined}
+                value={host}
+                onChange={(event) => setList(list.map((item, itemIndex) => (itemIndex === index ? event.target.value : item)))}
+              />
+              <Button type="button" variant="ghost" size="sm" onClick={() => setList(list.filter((_, itemIndex) => itemIndex !== index))}>
+                Remove
+              </Button>
+            </div>
+            {invalid(host) ? (
+              <p id={`analytics-host-${index}-error`} className="text-xs text-destructive">
+                {HOST_HINT}
+              </p>
+            ) : null}
           </div>
         ))}
         <Button type="button" variant="outline" size="sm" className="self-start" disabled={list.length >= 10} onClick={() => setList([...list, ""])}>
           Add host
         </Button>
+        {appHost ? (
+          <p className="text-xs text-muted-foreground">
+            Always included: <span className="font-medium text-foreground">{appHost}</span>, this site&apos;s own address (APP_URL).
+          </p>
+        ) : null}
         {error ? <p className="text-xs text-destructive">{error}</p> : null}
       </div>
     </SettingsSection>

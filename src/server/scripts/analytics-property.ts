@@ -10,6 +10,7 @@
  */
 import { eq, sql } from "drizzle-orm";
 
+import { HOST_HINT, normalizeHost } from "@/lib/analytics/hosts";
 import { isTimeZone } from "@/lib/booking";
 import { closeDb, getDb } from "../db/client";
 import { analyticsEvents, analyticsProperties } from "../db/schema";
@@ -49,9 +50,7 @@ if (has("disable")) changes.trackingEnabled = false;
 
 const add = values("host");
 const remove = values("remove-host");
-for (const host of add)
-  if (!/^[a-z0-9.-]+(:\d+)?$/.test(host))
-    fail(`"${host}" is not a host (use e.g. www.example.com, without https://).`);
+for (const host of add) if (!normalizeHost(host)) fail(`"${host}" is not a host. ${HOST_HINT}`);
 if (add.length > 0 || remove.length > 0) {
   changes.allowedHosts = [...new Set([...property.allowedHosts, ...add])].filter(
     (host) => !remove.includes(host),
