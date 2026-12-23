@@ -206,11 +206,52 @@ export async function reconcileUpcoming(now = new Date()): Promise<string[]> {
   return jobIds;
 }
 
-/** The guest's RSVP on the Google event, if Google reports one we know. */
+/**
+ * The guest's RSVP on the Google event, if Google reports one we know.
+ *
+ * The guest often answers from a different address than they booked with: they booked as
+ * `name+work@gmail.com`, Gmail delivered the invite to `name@gmail.com`, and clicking Yes
+ * there makes Google add `name@gmail.com` as a second guest who accepted, while the booked
+ * address stays "needsAction". So:
+ *  1. match the booked address, ignoring case, `+tags`, and (for Gmail) dots;
+ *  2. if that guest hasn't answered, and exactly one other non-host guest has, use that answer.
+ * Our events invite one guest and forbid guests inviting others, so any extra guest comes from
+ * this forwarding, not from a different person.
+ */
 export function guestResponse(event: { attendees?: GoogleEvent["attendees"] }, guestEmail: string): AttendeeResponse | null {
-  const guest = event.attendees?.find((person) => person.email?.toLowerCase() === guestEmail.toLowerCase());
-  const value = guest?.responseStatus;
+  const guests = (event.attendees ?? []).filter((person) => !person.self && !person.organizer);
+  const target = mailboxKey(guestEmail);
+  const matched = guests.filter((person) => person.email && mailboxKey(person.email) === target);
+
+  const answered = (people: typeof guests) =>
+    people.map((person) => knownResponse(person.responseStatus)).filter((value) => value && value !== "needsAction");
+
+  const matchedAnswers = answered(matched);
+  if (matchedAnswers.length > 0) return matchedAnswers[0]!;
+
+  const others = answered(guests.filter((person) => !matched.includes(person)));
+  if (others.length === 1) return others[0]!;
+
+  return matched.length > 0 ? knownResponse(matched[0]!.responseStatus) : null;
+}
+
+function knownResponse(value: string | undefined): AttendeeResponse | null {
   return value === "needsAction" || value === "accepted" || value === "tentative" || value === "declined" ? value : null;
+}
+
+/** One key per real inbox: lower case, no `+tag`, and no dots for Gmail. */
+export function mailboxKey(email: string): string {
+  const address = email.trim().toLowerCase();
+  const at = address.lastIndexOf("@");
+  if (at < 1) return address;
+  let local = address.slice(0, at);
+  let domain = address.slice(at + 1);
+  local = local.split("+")[0] ?? local;
+  if (domain === "gmail.com" || domain === "googlemail.com") {
+    domain = "gmail.com";
+    local = local.replaceAll(".", "");
+  }
+  return `${local}@${domain}`;
 }
 
 /* ── Internals ──────────────────────────────────────────────────────────── */
