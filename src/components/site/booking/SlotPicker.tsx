@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, useId, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { BookMenu } from "./BookMenu";
 import {
@@ -59,6 +59,7 @@ export function SlotPicker({
   const monthLabelId = useId();
   const zoneId = useId();
   const gridRef = useRef<HTMLDivElement>(null);
+  const refocus = useRef(false);
   const open = useMemo(() => new Map(days.map((day) => [day.date, day.slots])), [days]);
   const today = todayKey(timezone);
   const lastDate = days.at(-1)?.date ?? shiftDate(today, 30);
@@ -84,15 +85,24 @@ export function SlotPicker({
   }
 
   function onCalendarKey(event: KeyboardEvent<HTMLDivElement>) {
-    const current = (event.target as HTMLElement).dataset["date"];
+    const target = event.target as HTMLElement;
+    const current = target.dataset["date"];
     if (!current) return;
+    // Grid pattern: Space chooses the focused day, like Enter does on the link.
+    if (event.key === " ") {
+      event.preventDefault();
+      if (target instanceof HTMLAnchorElement) pick(current);
+      return;
+    }
     if (event.key === "PageUp" || event.key === "PageDown") {
       const nextMonth = shiftMonth(shownMonth, event.key === "PageUp" ? -1 : 1);
       if (nextMonth < firstMonth || nextMonth > lastMonth) return;
       event.preventDefault();
+      refocus.current = true;
       setMonth(nextMonth);
       return;
     }
+    const weekday = (new Date(`${current}T00:00:00Z`).getUTCDay() + 6) % 7;
     const delta =
       event.key === "ArrowLeft"
         ? -1
@@ -102,13 +112,32 @@ export function SlotPicker({
             ? -7
             : event.key === "ArrowDown"
               ? 7
-              : 0;
+              : event.key === "Home"
+                ? -weekday
+                : event.key === "End"
+                  ? 6 - weekday
+                  : 0;
     if (delta === 0) return;
     event.preventDefault();
-    const next = shiftDate(current, delta);
+    let next = shiftDate(current, delta);
+    // Home and End stop at the month's edge when the week runs into the next or previous month.
+    while ((event.key === "Home" || event.key === "End") && !next.startsWith(shownMonth)) {
+      next = shiftDate(next, delta < 0 ? 1 : -1);
+    }
     if (!next.startsWith(shownMonth)) return;
     gridRef.current?.querySelector<HTMLElement>(`[data-date="${next}"]`)?.focus();
   }
+
+  // After Page Up or Page Down, the focused day is gone; move focus to the new month's tab stop.
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    const grid = gridRef.current;
+    const stop =
+      grid?.querySelector<HTMLElement>('[data-date][tabindex="0"]') ??
+      grid?.querySelector<HTMLElement>("[data-date]");
+    stop?.focus();
+  }, [shownMonth]);
 
   return (
     <div className="cp-book__schedule" hidden={hidden}>
@@ -171,26 +200,27 @@ export function SlotPicker({
                     </span>
                   );
                 }
+                // The cell carries the grid semantics; the link inside is what takes focus and
+                // keeps the page working without JavaScript (it reloads with ?date=).
                 return (
-                  <a
-                    key={cell.date}
-                    role="gridcell"
-                    data-date={cell.date}
-                    className={isSelected ? "cp-book__cell is-open is-selected" : "cp-book__cell is-open"}
-                    href={`/book?date=${cell.date}&tz=${encodeURIComponent(timezone)}`}
-                    aria-selected={isSelected}
-                    aria-label={label}
-                    tabIndex={cell.date === tabDate ? 0 : -1}
-                    onClick={(event) => {
-                      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-                        return;
-                      }
-                      event.preventDefault();
-                      pick(cell.date);
-                    }}
-                  >
-                    {day}
-                  </a>
+                  <div key={cell.date} role="gridcell" aria-selected={isSelected}>
+                    <a
+                      data-date={cell.date}
+                      className={isSelected ? "cp-book__cell is-open is-selected" : "cp-book__cell is-open"}
+                      href={`/book?date=${cell.date}&tz=${encodeURIComponent(timezone)}`}
+                      aria-label={label}
+                      tabIndex={cell.date === tabDate ? 0 : -1}
+                      onClick={(event) => {
+                        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                          return;
+                        }
+                        event.preventDefault();
+                        pick(cell.date);
+                      }}
+                    >
+                      {day}
+                    </a>
+                  </div>
                 );
               })}
             </div>
