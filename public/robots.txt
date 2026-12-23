@@ -1,14 +1,10 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
+# COOPilot. Public pages are open to every crawler; private areas are not.
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /book/manage/
+Disallow: /connect
+Disallow: /preview/
+
+Sitemap: https://www.mycoopilot.com/sitemap.xml

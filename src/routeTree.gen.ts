@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AdminAppRouteRouteImport } from './routes/admin/_app/route'
 import { Route as AdminSignInRouteImport } from './routes/admin/sign-in'
 import { Route as ApiBookingRouteImport } from './routes/api/booking'
@@ -65,6 +66,11 @@ const ConnectRoute = ConnectRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminAppRouteRoute = AdminAppRouteRouteImport.update({
@@ -241,6 +247,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteRouteWithChildren
   '/connect': typeof ConnectRoute
   '/privacy': typeof PrivacyRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/sign-in': typeof AdminSignInRoute
   '/api/booking': typeof ApiBookingRouteWithChildren
   '/api/collect': typeof ApiCollectRoute
@@ -279,6 +286,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminAppIndexRoute
   '/connect': typeof ConnectRoute
   '/privacy': typeof PrivacyRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/sign-in': typeof AdminSignInRoute
   '/api/booking': typeof ApiBookingRouteWithChildren
   '/api/collect': typeof ApiCollectRoute
@@ -314,6 +322,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteRouteWithChildren
   '/connect': typeof ConnectRoute
   '/privacy': typeof PrivacyRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/_app': typeof AdminAppRouteRouteWithChildren
   '/admin/sign-in': typeof AdminSignInRoute
   '/api/booking': typeof ApiBookingRouteWithChildren
@@ -355,6 +364,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/connect'
     | '/privacy'
+    | '/sitemap.xml'
     | '/admin/sign-in'
     | '/api/booking'
     | '/api/collect'
@@ -393,6 +403,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/connect'
     | '/privacy'
+    | '/sitemap.xml'
     | '/admin/sign-in'
     | '/api/booking'
     | '/api/collect'
@@ -427,6 +438,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/connect'
     | '/privacy'
+    | '/sitemap.xml'
     | '/admin/_app'
     | '/admin/sign-in'
     | '/api/booking'
@@ -467,6 +479,7 @@ export interface RootRouteChildren {
   AdminRouteRoute: typeof AdminRouteRouteWithChildren
   ConnectRoute: typeof ConnectRoute
   PrivacyRoute: typeof PrivacyRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiBookingRoute: typeof ApiBookingRouteWithChildren
   ApiCollectRoute: typeof ApiCollectRoute
   BookIndexRoute: typeof BookIndexRoute
@@ -506,6 +519,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/_app': {
@@ -853,6 +873,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRouteRoute: AdminRouteRouteWithChildren,
   ConnectRoute: ConnectRoute,
   PrivacyRoute: PrivacyRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiBookingRoute: ApiBookingRouteWithChildren,
   ApiCollectRoute: ApiCollectRoute,
   BookIndexRoute: BookIndexRoute,
