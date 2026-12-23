@@ -4,7 +4,10 @@ import { BookingFlow } from "@/components/site/booking/BookingFlow";
 import { slotsQuery } from "@/components/site/booking/queries";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { isTimeZone } from "@/lib/booking";
-import { SITE_URL } from "@/lib/site";
+import { canonicalLink, shareMeta } from "@/lib/seo";
+import { BOOKING_HREF } from "@/lib/site";
+
+const BOOK_DESCRIPTION = "Choose a time for a 30-minute discovery call with COOPilot.";
 
 export const Route = createFileRoute("/book/")({
   validateSearch: (search: Record<string, unknown>) => {
@@ -34,13 +37,14 @@ export const Route = createFileRoute("/book/")({
   head: () => ({
     meta: [
       { title: "Book a discovery call | COOPilot" },
-      {
-        name: "description",
-        content: "Choose a time for a 30-minute discovery call with COOPilot.",
-      },
-      { property: "og:title", content: "Book a discovery call with COOPilot" },
-      { property: "og:url", content: `${SITE_URL}/book` },
+      { name: "description", content: BOOK_DESCRIPTION },
+      ...shareMeta({
+        path: BOOKING_HREF,
+        title: "Book a discovery call with COOPilot",
+        description: BOOK_DESCRIPTION,
+      }),
     ],
+    links: [canonicalLink(BOOKING_HREF)],
   }),
   component: BookPage,
 });

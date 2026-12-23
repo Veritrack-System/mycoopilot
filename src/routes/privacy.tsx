@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { SiteFooter } from "@/components/site/FinalCtaSection";
 import { SiteHeader } from "@/components/site/SiteHeader";
-import { CONTACT, PRIVACY_HREF, SITE_URL } from "@/lib/site";
+import { canonicalLink, shareMeta } from "@/lib/seo";
+import { CONTACT, PRIVACY_HREF } from "@/lib/site";
 
 /**
  * Privacy policy (Draft 2 review). Brief by design, and true to what the code does: the booking
@@ -11,16 +12,17 @@ import { CONTACT, PRIVACY_HREF, SITE_URL } from "@/lib/site";
  */
 const LAST_UPDATED = "21 December 2026";
 
+const PRIVACY_TITLE = "Privacy policy | COOPilot";
+const PRIVACY_DESCRIPTION = "How COOPILOT LTD uses the personal data it collects on this website.";
+
 export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
-      { title: "Privacy policy | COOPilot" },
-      {
-        name: "description",
-        content: "How COOPILOT LTD uses the personal data it collects on this website.",
-      },
-      { property: "og:url", content: `${SITE_URL}${PRIVACY_HREF}` },
+      { title: PRIVACY_TITLE },
+      { name: "description", content: PRIVACY_DESCRIPTION },
+      ...shareMeta({ path: PRIVACY_HREF, title: PRIVACY_TITLE, description: PRIVACY_DESCRIPTION }),
     ],
+    links: [canonicalLink(PRIVACY_HREF)],
   }),
   component: PrivacyPage,
 });
