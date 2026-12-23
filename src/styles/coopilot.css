@@ -1,6 +1,6 @@
 /*
  * COOPilot design system: tokens + section styles.
- * Colour follows the client handoff exactly: Ink, Paper, Mist, Navy and one Signal blue.
+ * Colour: Ink, Paper and Mist from the client handoff, with indigo and one violet accent from the logo.
  * Class names use a `cp-` prefix so they never collide with the inherited framer CSS.
  */
 
@@ -11,20 +11,21 @@
   --cp-ink-soft: rgb(17 19 24 / 0.74); /* secondary text on light (AA on paper) */
   --cp-paper: #f5f3ee; /* Paper: main light surface */
   --cp-mist: #dde3ec; /* Mist: rules, cards, supporting detail */
-  /* Handoff Navy + Signal blue, approved by the client in the Draft 1 review. */
-  --cp-navy: #14253d; /* dark surfaces: hero, proof, footer */
-  --cp-navy-2: #1c3252; /* raised surface on navy */
-  --cp-blue: #315eeb; /* Signal blue, the one accent: CTA on light, focus, logo */
-  --cp-blue-hover: #274ed0;
-  --cp-blue-line: #5b80f2; /* signal lines on dark */
-  --cp-blue-soft: #aebff5; /* emphasis text on dark */
-  --cp-glow: 49 94 235; /* accent glow (RGB channels) */
-  --cp-glow-2: 91 128 242;
+  /* Indigo + violet from the client's logo, chosen by the client on 23 Dec 2026
+     (replacing the handoff's navy + signal blue). */
+  --cp-indigo: #140149; /* dark surfaces: hero, proof, footer */
+  --cp-indigo-2: #1d0866; /* raised surface on indigo */
+  --cp-violet: #5a1be2; /* the one accent: CTA on light, focus, logo */
+  --cp-violet-hover: #4a12c4;
+  --cp-iris: #7a5bf7; /* signal lines on dark */
+  --cp-lavender: #c2b0f2; /* emphasis text on dark */
+  --cp-glow: 90 27 226; /* accent glow (RGB channels) */
+  --cp-glow-2: 122 91 247;
   --cp-white: #ffffff;
   --cp-on-dark: #ffffff;
   --cp-on-dark-soft: rgb(255 255 255 / 0.8);
   --cp-on-dark-muted: rgb(255 255 255 / 0.68);
-  --cp-rule-dark: rgb(174 191 245 / 0.22);
+  --cp-rule-dark: rgb(194 176 242 / 0.22);
   --cp-paper-glass: rgb(245 243 238 / 0.96);
 
   /* Type */
@@ -111,28 +112,28 @@
   transform: translateY(1px);
 }
 .cp-btn:focus-visible {
-  outline: 2px solid var(--cp-blue);
+  outline: 2px solid var(--cp-violet);
   outline-offset: 3px;
 }
 
 .cp-btn--on-light {
-  background: var(--cp-blue);
+  background: var(--cp-violet);
   color: var(--cp-white);
 }
 .cp-btn--on-light:hover {
-  background: var(--cp-blue-hover);
+  background: var(--cp-violet-hover);
 }
 
 .cp-btn--on-dark {
   background: var(--cp-paper);
-  color: var(--cp-navy);
+  color: var(--cp-indigo);
 }
 .cp-btn--on-dark:hover {
   background: var(--cp-white);
   box-shadow: 0 0 0 4px rgb(194 176 242 / 0.25);
 }
 .cp-btn--on-dark:focus-visible {
-  outline-color: var(--cp-blue-soft);
+  outline-color: var(--cp-lavender);
 }
 
 .cp-btn--lg {
@@ -153,7 +154,7 @@
   padding: 0.75rem 1rem;
   border-radius: 0.5rem;
   background: var(--cp-paper);
-  color: var(--cp-navy);
+  color: var(--cp-indigo);
   font-family: var(--cp-font);
   font-size: var(--cp-small);
   font-weight: 600;
@@ -162,7 +163,7 @@
 }
 .cp-skip:focus {
   transform: none;
-  outline: 2px solid var(--cp-blue);
+  outline: 2px solid var(--cp-violet);
   outline-offset: 2px;
 }
 
@@ -185,10 +186,10 @@
 body[data-scroll-locked] .cp-header {
   right: var(--removed-body-scroll-bar-size, 0px);
 }
-/* Solid navy once the page moves: same colour as the hero, so it reads as one surface
+/* Solid indigo once the page moves: same colour as the hero, so it reads as one surface
    and nothing scrolling underneath can show through behind the logo. */
 .cp-header[data-state="veil"] {
-  background: var(--cp-navy);
+  background: var(--cp-indigo);
   box-shadow: inset 0 -1px 0 var(--cp-rule-dark);
 }
 .cp-header[data-state="solid"] {
@@ -206,7 +207,7 @@ body[data-scroll-locked] .cp-header {
 }
 .cp-header[data-open] {
   color: var(--cp-on-dark);
-  background: var(--cp-navy);
+  background: var(--cp-indigo);
   box-shadow: inset 0 -1px 0 var(--cp-rule-dark);
 }
 
@@ -302,22 +303,22 @@ body[data-scroll-locked] .cp-header {
   border-radius: 2px;
 }
 
-/* Header CTA: paper on the navy hero, violet once the header is solid. */
+/* Header CTA: paper on the indigo hero, violet once the header is solid. */
 .cp-header__cta {
   min-height: 2.5rem;
   padding: 0 1.125rem;
   font-size: 0.875rem;
 }
 .cp-header[data-state="solid"]:not([data-open]) .cp-header__cta {
-  background: var(--cp-blue);
+  background: var(--cp-violet);
   color: var(--cp-white);
   box-shadow: none;
 }
 .cp-header[data-state="solid"]:not([data-open]) .cp-header__cta:hover {
-  background: var(--cp-blue-hover);
+  background: var(--cp-violet-hover);
 }
 .cp-header[data-state="solid"]:not([data-open]) .cp-header__cta:focus-visible {
-  outline-color: var(--cp-blue);
+  outline-color: var(--cp-violet);
 }
 
 .cp-header__toggle {
@@ -367,7 +368,7 @@ body[data-scroll-locked] .cp-header {
 .cp-menu {
   height: calc(100dvh - var(--cp-header-h));
   overflow-y: auto;
-  background: var(--cp-navy);
+  background: var(--cp-indigo);
   overscroll-behavior: contain;
 }
 .cp-menu[hidden] {
@@ -402,14 +403,14 @@ body[data-scroll-locked] .cp-header {
 }
 .cp-menu__link span {
   min-width: 1.5rem;
-  color: var(--cp-blue-soft);
+  color: var(--cp-lavender);
   font-size: var(--cp-small);
   font-weight: 600;
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
 .cp-menu__link:focus-visible {
-  outline: 2px solid var(--cp-blue-soft);
+  outline: 2px solid var(--cp-lavender);
   outline-offset: 4px;
   border-radius: 4px;
 }
@@ -474,7 +475,7 @@ body[data-scroll-locked] .cp-header {
   width: 100%;
   font-family: var(--cp-font);
   color: var(--cp-on-dark);
-  background-color: var(--cp-navy);
+  background-color: var(--cp-indigo);
 }
 .cp-hero__glow {
   position: absolute;
@@ -509,7 +510,7 @@ body[data-scroll-locked] .cp-header {
 
 .cp-hero__eyebrow {
   margin: 0;
-  color: var(--cp-blue-soft);
+  color: var(--cp-lavender);
   font-size: calc(var(--cp-eyebrow) - 2px);
   font-weight: 600;
   letter-spacing: 0;
@@ -527,7 +528,7 @@ body[data-scroll-locked] .cp-header {
 }
 .cp-hero__title span {
   display: block;
-  color: var(--cp-blue-soft);
+  color: var(--cp-lavender);
 }
 
 .cp-hero__intro {
@@ -661,7 +662,7 @@ body[data-scroll-locked] .cp-header {
   text-transform: uppercase;
 }
 .cp-shift__panel--after .cp-shift__kicker {
-  color: var(--cp-blue-soft);
+  color: var(--cp-lavender);
 }
 .cp-shift__svg {
   display: block;
@@ -726,7 +727,7 @@ body[data-scroll-locked] .cp-header {
   stroke-width: 1.25;
 }
 .cp-shift__panel--before .cp-shift__node circle {
-  fill: var(--cp-navy);
+  fill: var(--cp-indigo);
   stroke: rgb(255 255 255 / 0.5);
   stroke-width: 1.25;
 }
@@ -738,10 +739,10 @@ body[data-scroll-locked] .cp-header {
   font-weight: 600;
 }
 
-/* After: the same shape in Signal blue, each decision landing on an owner. */
+/* After: the same shape in violet, each decision landing on an owner. */
 .cp-shift__panel--after .cp-shift__arrow path,
 .cp-shift__panel--after .cp-shift__arrow polyline {
-  stroke: var(--cp-blue-line);
+  stroke: var(--cp-iris);
 }
 /* After: the founder steps back, a quiet dashed outline with no fill and a muted label. */
 .cp-shift__panel--after .cp-shift__hub circle {
@@ -755,8 +756,8 @@ body[data-scroll-locked] .cp-header {
   font-weight: 500;
 }
 .cp-shift__panel--after .cp-shift__node circle {
-  fill: var(--cp-blue);
-  stroke: var(--cp-blue-soft);
+  fill: var(--cp-violet);
+  stroke: var(--cp-lavender);
   stroke-width: 1.25;
 }
 .cp-shift__panel--after .cp-shift__node text {

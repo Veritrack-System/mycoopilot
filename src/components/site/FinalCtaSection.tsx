@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import type { HomeContent } from "@/content/schema";
 import { BOOKING_HREF, BOOKING_LABEL, CONTACT, LOGO, NAV_ITEMS } from "@/lib/site";
 
-/** Section 08: the closing booking call, then the footer, on one navy surface. */
+/** Section 08: the closing booking call, then the footer, on one indigo surface. */
 export function FinalCtaSection({ content }: { content: HomeContent["finalCta"] }) {
   return (
     <div className="cp-close">

@@ -1,7 +1,7 @@
 /*
  * COOPilot page sections (02-08). Builds on the tokens and primitives in coopilot.css.
- * Rhythm: hero navy -> trust paper -> problem white -> fixes paper -> ways white
- *         -> proof navy -> founder paper -> FAQ white -> close navy.
+ * Rhythm: hero indigo -> trust paper -> problem white -> fixes paper -> ways white
+ *         -> proof indigo -> founder paper -> FAQ white -> close indigo.
  */
 
 :root {
@@ -14,7 +14,7 @@
 }
 
 html {
-  background: var(--cp-navy);
+  background: var(--cp-indigo);
 }
 body {
   background: var(--cp-paper);
@@ -50,8 +50,8 @@ body {
 .cp-section--paper {
   background: var(--cp-paper);
 }
-.cp-section--navy {
-  background: var(--cp-navy);
+.cp-section--indigo {
+  background: var(--cp-indigo);
   color: var(--cp-on-dark);
 }
 
@@ -60,7 +60,7 @@ body {
 }
 .cp-kicker {
   margin: 0 0 1.25rem;
-  color: var(--cp-blue);
+  color: var(--cp-violet);
   font-size: var(--cp-eyebrow);
   font-weight: 600;
   line-height: 1.3;
@@ -75,16 +75,16 @@ body {
 }
 .cp-h2 span {
   display: block;
-  color: var(--cp-blue);
+  color: var(--cp-violet);
 }
 .cp-heading--dark .cp-kicker {
-  color: var(--cp-blue-soft);
+  color: var(--cp-lavender);
 }
 .cp-heading--dark .cp-h2 {
   color: var(--cp-on-dark);
 }
 .cp-heading--dark .cp-h2 span {
-  color: var(--cp-blue-soft);
+  color: var(--cp-lavender);
 }
 
 .cp-lead {
@@ -135,8 +135,8 @@ body {
 }
 .cp-btn--outline:hover {
   background: var(--cp-paper);
-  box-shadow: inset 0 0 0 1.5px var(--cp-blue);
-  color: var(--cp-blue);
+  box-shadow: inset 0 0 0 1.5px var(--cp-violet);
+  color: var(--cp-violet);
 }
 
 /* ---------- 02 Problem ---------- */
@@ -174,7 +174,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.75rem;
-  color: var(--cp-blue);
+  color: var(--cp-violet);
   font-size: var(--cp-small);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -210,7 +210,7 @@ body {
   text-wrap: balance;
 }
 .cp-statement span {
-  color: var(--cp-blue);
+  color: var(--cp-violet);
 }
 
 .cp-fit {
@@ -256,7 +256,7 @@ body {
   border-radius: 50%;
 }
 .cp-fit__card--yes .cp-fit__icon {
-  background: var(--cp-blue);
+  background: var(--cp-violet);
   color: var(--cp-white);
 }
 .cp-fit__card--no .cp-fit__icon {
@@ -291,7 +291,7 @@ body {
   bottom: 1.25rem;
   left: 1.25rem;
   width: 1.5px;
-  background: linear-gradient(var(--cp-blue-line), var(--cp-mist));
+  background: linear-gradient(var(--cp-iris), var(--cp-mist));
 }
 .cp-outcome {
   position: relative;
@@ -313,8 +313,8 @@ body {
   height: 2.5rem;
   border-radius: 50%;
   background: var(--cp-white);
-  box-shadow: inset 0 0 0 1.5px var(--cp-blue-line);
-  color: var(--cp-blue);
+  box-shadow: inset 0 0 0 1.5px var(--cp-iris);
+  color: var(--cp-violet);
   font-size: 0.8125rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -349,7 +349,7 @@ body {
 }
 .cp-test span {
   display: block;
-  color: var(--cp-blue);
+  color: var(--cp-violet);
 }
 
 /* ---------- 04 Ways to work ---------- */
@@ -381,7 +381,7 @@ body {
 .cp-offer--recommended .cp-offer__inner {
   background: var(--cp-white);
   box-shadow:
-    inset 0 0 0 1.5px var(--cp-blue),
+    inset 0 0 0 1.5px var(--cp-violet),
     0 18px 40px -24px rgb(var(--cp-glow) / 0.45);
 }
 .cp-offer__top {
@@ -391,7 +391,7 @@ body {
   min-height: 1.75rem;
 }
 .cp-offer__num {
-  color: var(--cp-blue);
+  color: var(--cp-violet);
   font-size: var(--cp-small);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -402,7 +402,7 @@ body {
   height: 1.75rem;
   padding: 0 0.75rem;
   border-radius: var(--cp-radius-pill);
-  background: var(--cp-blue);
+  background: var(--cp-violet);
   color: var(--cp-white);
   font-size: 0.75rem;
   font-weight: 600;
@@ -432,7 +432,7 @@ body {
 .cp-offer__best strong {
   display: block;
   margin-bottom: 0.25rem;
-  color: var(--cp-blue);
+  color: var(--cp-violet);
   font-size: var(--cp-small);
   font-weight: 600;
 }
@@ -461,7 +461,7 @@ body {
 }
 .cp-case__num {
   display: block;
-  color: var(--cp-blue-soft);
+  color: var(--cp-lavender);
   font-size: var(--cp-small);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -497,7 +497,7 @@ body {
   border-top: 1px solid var(--cp-rule-dark);
 }
 .cp-case__outcome-label {
-  color: var(--cp-blue-soft);
+  color: var(--cp-lavender);
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -532,7 +532,7 @@ body {
   }
 }
 .cp-names dt {
-  color: var(--cp-blue-soft);
+  color: var(--cp-lavender);
   font-size: var(--cp-small);
   font-weight: 600;
 }
@@ -554,7 +554,7 @@ body {
   margin-top: clamp(2.5rem, 1.5rem + 3vw, 4rem);
 }
 .cp-quotes__label {
-  color: var(--cp-blue-soft);
+  color: var(--cp-lavender);
   font-size: var(--cp-small);
   font-weight: 600;
 }
@@ -583,7 +583,7 @@ body {
   margin: 0;
   padding: 1.5rem;
   border-radius: 0.875rem;
-  background: var(--cp-navy-2);
+  background: var(--cp-indigo-2);
   box-shadow: inset 0 0 0 1px var(--cp-rule-dark);
 }
 .cp-quote blockquote {
@@ -602,7 +602,7 @@ body {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--cp-blue-soft);
+  color: var(--cp-lavender);
   font: inherit;
   font-size: var(--cp-small);
   font-weight: 600;
@@ -615,7 +615,7 @@ body {
   color: var(--cp-on-dark);
 }
 .cp-quote__more:focus-visible {
-  outline: 2px solid var(--cp-blue-soft);
+  outline: 2px solid var(--cp-lavender);
   outline-offset: 3px;
   border-radius: 2px;
 }
@@ -641,10 +641,10 @@ body {
   box-shadow: inset 0 0 0 1.5px var(--cp-rule-dark);
 }
 .cp-btn--ghost-dark:hover {
-  box-shadow: inset 0 0 0 1.5px var(--cp-blue-soft);
+  box-shadow: inset 0 0 0 1.5px var(--cp-lavender);
 }
 .cp-btn--ghost-dark:focus-visible {
-  outline-color: var(--cp-blue-soft);
+  outline-color: var(--cp-lavender);
 }
 
 /* ---------- 06 Founder ---------- */
@@ -667,7 +667,7 @@ body {
   place-items: center;
 }
 .cp-founder__portrait--pending span {
-  color: var(--cp-blue);
+  color: var(--cp-violet);
   font-size: 3rem;
   font-weight: 600;
   letter-spacing: var(--cp-track-heading);
@@ -710,11 +710,11 @@ body {
   box-shadow: inset 0 0 0 1px rgb(17 19 24 / 0.32);
 }
 .cp-path__step--now {
-  color: var(--cp-blue);
+  color: var(--cp-violet);
   font-weight: 600;
 }
 .cp-path__step--now::before {
-  background: var(--cp-blue);
+  background: var(--cp-violet);
   box-shadow: none;
 }
 
@@ -742,7 +742,7 @@ body {
   left: 0;
   width: 2.5rem;
   height: 1px;
-  background: var(--cp-blue);
+  background: var(--cp-violet);
 }
 .cp-founder__teaching p {
   max-width: 52ch;
@@ -793,10 +793,10 @@ body {
   cursor: pointer;
 }
 .cp-faq__q button:hover {
-  color: var(--cp-blue);
+  color: var(--cp-violet);
 }
 .cp-faq__q button:focus-visible {
-  outline: 2px solid var(--cp-blue);
+  outline: 2px solid var(--cp-violet);
   outline-offset: 4px;
   border-radius: 4px;
 }
@@ -827,7 +827,7 @@ body {
   transform: rotate(90deg);
 }
 .cp-faq__item[data-open] .cp-faq__icon {
-  background: var(--cp-blue);
+  background: var(--cp-violet);
   box-shadow: none;
   color: var(--cp-white);
 }
@@ -854,7 +854,7 @@ body {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: var(--cp-navy);
+  background: var(--cp-indigo);
   color: var(--cp-on-dark);
 }
 /* Footer-only band, for pages without the closing call to action (privacy policy). */
@@ -924,7 +924,7 @@ body {
 }
 .cp-footer__logo:focus-visible,
 .cp-footer a:focus-visible {
-  outline: 2px solid var(--cp-blue-soft);
+  outline: 2px solid var(--cp-lavender);
   outline-offset: 4px;
   border-radius: 2px;
 }
@@ -1044,7 +1044,7 @@ body {
   max-width: 68ch;
 }
 .cp-legal__kicker {
-  color: var(--cp-blue);
+  color: var(--cp-violet);
   font-size: var(--cp-small);
   font-weight: 600;
 }
@@ -1091,12 +1091,12 @@ body {
   list-style: disc;
 }
 .cp-legal__body a {
-  color: var(--cp-blue);
+  color: var(--cp-violet);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
 .cp-legal__body a:focus-visible {
-  outline: 2px solid var(--cp-blue);
+  outline: 2px solid var(--cp-violet);
   outline-offset: 2px;
   border-radius: 2px;
 }

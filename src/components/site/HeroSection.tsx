@@ -8,7 +8,7 @@ import { HeroDiagram } from "./HeroDiagram";
 
 const step = (i: number) => ({ "--i": i }) as CSSProperties;
 
-/** Section 01: typography-first hero on the brand navy, with the before -> after ownership diagram. */
+/** Section 01: typography-first hero on the brand indigo, with the before -> after ownership diagram. */
 export function HeroSection({ content }: { content: HomeContent["hero"] }) {
   return (
     <section id="hero" className="cp-hero" aria-labelledby="hero-title">

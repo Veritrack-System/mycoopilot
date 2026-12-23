@@ -39,7 +39,7 @@ export function ArrivalCurtain() {
           display: flex;
           align-items: center;
           justify-content: center;
-          background-color: var(--cp-navy);
+          background-color: var(--cp-indigo);
           background-image: radial-gradient(
             60% 70% at 85% 30%,
             rgb(var(--cp-glow) / 0.45) 0%,
