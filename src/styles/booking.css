@@ -31,7 +31,8 @@
   margin: 1.35rem 0 0;
   padding: 0;
   list-style: none;
-  color: rgb(17 19 24 / 0.38);
+  /* Upcoming steps stay quieter than the current one but keep AA contrast on paper (7.6:1). */
+  color: var(--cp-ink-soft);
   font-size: var(--cp-small);
   font-weight: 600;
   letter-spacing: 0.01em;
