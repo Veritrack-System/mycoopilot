@@ -19,7 +19,7 @@ export const NAV_ITEMS = [
 // Vector logos rebuilt from the designer's source file (COO Pilot Logo Opt .pdf) with the
 // wordmark set as one word, "COOPilot", in Eudoxus Sans. PNG versions sit alongside for decks.
 export const LOGO = {
-  onLight: "/brand/coopilot-logo-blue.svg", // Signal blue #315EEB
+  onLight: "/brand/coopilot-logo-blue.svg", // Violet #5A1BE2
   onDark: "/brand/coopilot-logo-white.svg",
   alt: "COOPilot",
 } as const;
