@@ -5,7 +5,7 @@ import { ArrivalCurtain } from "@/components/site/ArrivalCurtain";
 import { HomePage } from "@/components/site/HomePage";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { publishedHomeQuery } from "@/content/queries";
-import { SITE_URL } from "@/lib/site";
+import { SHARE_IMAGE_URL, SITE_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(publishedHomeQuery),
@@ -24,12 +24,12 @@ export const Route = createFileRoute("/")({
         { property: "og:type", content: "website" },
         { property: "og:url", content: `${SITE_URL}/` },
         { property: "og:site_name", content: "COOPilot" },
-        { property: "og:image", content: `${SITE_URL}/brand/coopilot-og.png` },
+        { property: "og:image", content: SHARE_IMAGE_URL },
         { property: "og:image:width", content: "1200" },
         { property: "og:image:height", content: "630" },
         { property: "og:image:alt", content: seo.ogImageAlt },
         { name: "twitter:card", content: "summary_large_image" },
-        { name: "twitter:image", content: `${SITE_URL}/brand/coopilot-og.png` },
+        { name: "twitter:image", content: SHARE_IMAGE_URL },
       ],
     };
   },

@@ -1,7 +1,11 @@
 // Single source of truth for site-wide COOPilot values.
 
-// Public origin, used for absolute share-image URLs. Change to the custom domain at launch.
-export const SITE_URL = "https://mycoopilot.vercel.app";
+// Public origin, used for absolute share URLs and email images.
+export const SITE_URL = "https://www.mycoopilot.com";
+
+// Link-preview image. Bump `v` whenever the image changes: WhatsApp, LinkedIn and others
+// cache previews by URL, so a new URL is the only way to make them fetch the new picture.
+export const SHARE_IMAGE_URL = `${SITE_URL}/brand/coopilot-og.png?v=2026-12-23`;
 
 export const BOOKING_LABEL = "Book a discovery call";
 
