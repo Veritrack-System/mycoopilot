@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatAppointmentWhen,
+  formatSlotLabel,
   googleEventId,
+  groupStarts,
   isTimeZone,
   monthGrid,
   rangeLiteral,
@@ -43,5 +45,20 @@ describe("booking calendar", () => {
     expect(
       formatAppointmentWhen("2026-12-17T15:30:00.000Z", "2026-12-17T16:00:00.000Z", "Europe/London"),
     ).toBe("15:30 – 16:00, Thursday, 17 December 2026");
+  });
+});
+
+describe("booking formatters", () => {
+  it("keeps each time zone's formatting separate when formatters are reused", () => {
+    const start = "2026-12-17T23:30:00.000Z";
+    expect(formatSlotLabel(start, "Europe/London")).toBe("23:30");
+    expect(formatSlotLabel(start, "Asia/Dubai")).toBe("03:30");
+    expect(formatSlotLabel(start, "Europe/London")).toBe("23:30");
+    expect(groupStarts([start], "Europe/London")).toEqual([
+      { date: "2026-12-17", slots: [{ start, label: "23:30" }] },
+    ]);
+    expect(groupStarts([start], "Asia/Dubai")).toEqual([
+      { date: "2026-12-18", slots: [{ start, label: "03:30" }] },
+    ]);
   });
 });

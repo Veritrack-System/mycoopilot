@@ -15,9 +15,17 @@ export const BOOKING_TIMEZONES = [
 
 export const TEAM_SIZES = ["1–9", "10–24", "25–49", "50–99", "100+"] as const;
 
+// Only valid zones are remembered, and the cache is capped (CACHE_LIMIT) because zone names
+// can arrive from request input in many spellings.
+const CACHE_LIMIT = 500;
+const knownZones = new Set<string>();
+
 export function isTimeZone(value: string): boolean {
+  if (knownZones.has(value)) return true;
   try {
     Intl.DateTimeFormat(undefined, { timeZone: value });
+    if (knownZones.size >= CACHE_LIMIT) knownZones.clear();
+    knownZones.add(value);
     return true;
   } catch {
     return false;
@@ -33,8 +41,26 @@ export function rangeLiteral(start: Date, end: Date): string {
   return `[${start.toISOString()},${end.toISOString()})`;
 }
 
+/**
+ * Building an Intl.DateTimeFormat is slow (it loads locale and zone data), and the booking
+ * page formats hundreds of slot times on load. Formatters are immutable, so keep one per
+ * locale, zone and option set. A zone that throws is never cached.
+ */
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function dateFormat(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `${locale}|${JSON.stringify(options)}`;
+  let format = formatters.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, options);
+    if (formatters.size >= CACHE_LIMIT) formatters.clear();
+    formatters.set(key, format);
+  }
+  return format;
+}
+
 export function formatSlotLabel(iso: string, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
+  return dateFormat("en-GB", {
     timeZone,
     hour: "2-digit",
     minute: "2-digit",
@@ -62,7 +88,7 @@ export function zoneLabel(zone: string): string {
 /** Calendar day in a time zone, as YYYY-MM-DD. */
 export function todayKey(timeZone: string, now = new Date()): string {
   const bag: Record<string, string> = {};
-  for (const part of new Intl.DateTimeFormat("en-US", {
+  for (const part of dateFormat("en-US", {
     timeZone,
     year: "numeric",
     month: "2-digit",
@@ -105,7 +131,7 @@ export function monthGrid(month: string): { date: string; inMonth: boolean }[] {
 
 export function formatLongDate(date: string): string {
   const [year, month, day] = date.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-GB", {
+  return dateFormat("en-GB", {
     timeZone: "UTC",
     weekday: "long",
     day: "numeric",
@@ -121,7 +147,7 @@ export function formatAppointmentParts(
 ): { time: string; date: string } {
   return {
     time: `${formatSlotLabel(startIso, timeZone)} – ${formatSlotLabel(endIso, timeZone)}`,
-    date: new Intl.DateTimeFormat("en-GB", {
+    date: dateFormat("en-GB", {
       timeZone,
       weekday: "long",
       day: "numeric",
@@ -139,7 +165,7 @@ export function formatAppointmentWhen(startIso: string, endIso: string, timeZone
 
 export function formatMonth(month: string): string {
   const [year, monthNum] = month.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-GB", {
+  return dateFormat("en-GB", {
     timeZone: "UTC",
     month: "long",
     year: "numeric",
@@ -148,7 +174,7 @@ export function formatMonth(month: string): string {
 
 export function formatDay(date: string): string {
   const [year, month, day] = date.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-GB", {
+  return dateFormat("en-GB", {
     timeZone: "UTC",
     weekday: "short",
     day: "numeric",
@@ -202,7 +228,7 @@ export function formatNotice(minutes: number): string {
 }
 
 export function formatWhen(iso: string, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
+  return dateFormat("en-GB", {
     timeZone,
     weekday: "long",
     day: "numeric",
