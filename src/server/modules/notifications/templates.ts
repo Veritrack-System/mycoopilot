@@ -19,8 +19,8 @@ const COLOR = {
   muted: "#6b7180",
   paper: "#f5f3ee",
   mist: "#dde3ec",
-  blue: "#315eeb",
-  navy: "#14253d",
+  blue: "#5a1be2",
+  navy: "#140149",
   white: "#ffffff",
 };
 const FONT = `'Eudoxus Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif`;

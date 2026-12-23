@@ -47,7 +47,7 @@ describe("email templates", () => {
     expect(email.html).toContain("https://meet.google.com/abc-defg-hij");
     expect(email.html).toContain("token123?action=reschedule");
     expect(email.text).toContain("Join with Google Meet: https://meet.google.com/abc-defg-hij");
-    expect(email.html).toContain('bgcolor="#315eeb"');
+    expect(email.html).toContain('bgcolor="#5a1be2"');
     expect(email.html).toContain('class="cp-btn"');
     expect(email.html).toContain("color:#ffffff !important");
     expect(email.html).toContain("font-family:'Eudoxus Sans'");
