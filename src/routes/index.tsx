@@ -5,7 +5,8 @@ import { ArrivalCurtain } from "@/components/site/ArrivalCurtain";
 import { HomePage } from "@/components/site/HomePage";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { publishedHomeQuery } from "@/content/queries";
-import { SHARE_IMAGE_URL, SITE_URL } from "@/lib/site";
+import { canonicalLink, homeStructuredData } from "@/lib/seo";
+import { SHARE_IMAGE_URL, absoluteUrl } from "@/lib/site";
 
 export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(publishedHomeQuery),
@@ -13,16 +14,18 @@ export const Route = createFileRoute("/")({
     "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=600",
   }),
   head: ({ loaderData }) => {
-    if (!loaderData) return {};
+    const links = [canonicalLink("/")];
+    if (!loaderData) return { links };
     const { seo } = loaderData.content;
     return {
+      links,
       meta: [
         { title: seo.title },
         { name: "description", content: seo.description },
         { property: "og:title", content: seo.ogTitle },
         { property: "og:description", content: seo.ogDescription },
         { property: "og:type", content: "website" },
-        { property: "og:url", content: `${SITE_URL}/` },
+        { property: "og:url", content: absoluteUrl("/") },
         { property: "og:site_name", content: "COOPilot" },
         { property: "og:image", content: SHARE_IMAGE_URL },
         { property: "og:image:width", content: "1200" },
@@ -30,6 +33,7 @@ export const Route = createFileRoute("/")({
         { property: "og:image:alt", content: seo.ogImageAlt },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:image", content: SHARE_IMAGE_URL },
+        { "script:ld+json": homeStructuredData(loaderData.content) },
       ],
     };
   },
