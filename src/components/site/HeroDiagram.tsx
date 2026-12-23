@@ -33,10 +33,10 @@ function round(value: number): number {
 // Presentation attributes below are a fallback only: the stylesheet overrides them, but they
 // keep the diagram legible (never black shapes) if the CSS is late or missing from a deploy.
 const WHITE = "#ffffff";
-const BLUE = "#315eeb";
-const BLUE_LINE = "#5b80f2";
-const BLUE_SOFT = "#aebff5";
-const NAVY = "#14253d";
+const VIOLET = "#5a1be2";
+const IRIS = "#7a5bf7";
+const LAVENDER = "#c2b0f2";
+const INDIGO = "#140149";
 
 function Arrow({ from, to, index, stroke }: { from: Pt; to: Pt; index: number; stroke: string }) {
   const angle = Math.atan2(to.y - from.y, to.x - from.x);
@@ -84,7 +84,7 @@ function Panel({ state }: { state: "before" | "after" }) {
             from={from}
             to={to}
             index={i}
-            stroke={before ? "rgb(255 255 255 / 0.42)" : BLUE_LINE}
+            stroke={before ? "rgb(255 255 255 / 0.42)" : IRIS}
           />
         );
       })}
@@ -108,8 +108,8 @@ function Panel({ state }: { state: "before" | "after" }) {
             cx={d.x}
             cy={d.y}
             r={nodeR}
-            fill={before ? NAVY : BLUE}
-            stroke={before ? "rgb(255 255 255 / 0.5)" : BLUE_SOFT}
+            fill={before ? INDIGO : VIOLET}
+            stroke={before ? "rgb(255 255 255 / 0.5)" : LAVENDER}
             strokeWidth={1.25}
           />
           <text x={d.x} y={d.labelY} textAnchor="middle">
