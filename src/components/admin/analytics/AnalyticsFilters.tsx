@@ -5,22 +5,11 @@ import { createFilterQuery, flattenFilterConditions } from "@/components/reui/fi
 import type { FilterField, FilterQuery } from "@/components/reui/filters/filters-types";
 import type { AnalyticsReport } from "@/functions/analytics";
 import { DIMENSIONS, type Dimension } from "@/lib/analytics/report-input";
-import { DEVICE_LABELS } from "./copy";
+import { DEVICE_LABELS, DIMENSION_LABELS } from "./copy";
 import { countryName } from "./format";
 import type { AnalyticsSearch } from "./search";
 
-const LABELS: Record<Dimension, string> = {
-  source: "Source",
-  channel: "Channel",
-  campaign: "Campaign",
-  landing_page: "Landing page",
-  country: "Country",
-  region: "Region",
-  city: "City",
-  device: "Device",
-  browser: "Browser",
-  os: "System",
-};
+const LABELS = DIMENSION_LABELS;
 const FILTERABLE = DIMENSIONS.filter((dimension) => dimension !== "landing_page");
 
 /** URL filters → a flat AND query of `is` rules. */

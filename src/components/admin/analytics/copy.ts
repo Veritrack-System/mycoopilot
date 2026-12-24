@@ -1,4 +1,5 @@
 import type { Section } from "@/lib/analytics/events";
+import type { Dimension } from "@/lib/analytics/report-input";
 
 export const METRIC_HELP = {
   visitors:
@@ -35,4 +36,17 @@ export const DEVICE_LABELS: Record<string, string> = {
   mobile: "Mobile",
   tablet: "Tablet",
   unknown: "Unknown",
+};
+
+export const DIMENSION_LABELS: Record<Dimension, string> = {
+  source: "Source",
+  channel: "Channel",
+  campaign: "Campaign",
+  landing_page: "Landing page",
+  country: "Country",
+  region: "Region",
+  city: "City",
+  device: "Device",
+  browser: "Browser",
+  os: "System",
 };
