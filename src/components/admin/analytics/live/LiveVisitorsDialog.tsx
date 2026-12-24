@@ -3,7 +3,6 @@ import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
 import { LoadError } from "@/components/admin/kit/states";
-import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,6 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { LiveView } from "@/functions/analytics";
 import { cn } from "@/lib/utils";
 import { countryName, formatCount, trend } from "../format";
+import { CountryFlag, SourceIcon } from "../icons";
 import { TrendBadge } from "../KpiStrip";
 import { liveViewQuery } from "./queries";
 import { placeLabel } from "./labels";
@@ -220,7 +220,8 @@ function ShareList({ tab, rows }: { tab: Tab; rows: LiveView["pages"] }) {
             style={{ width: `${Math.max(12, (row.visitors / most) * 100)}%` }}
           />
           <span className="flex min-w-0 items-center gap-2">
-            {tab === "countries" && row.key ? <CountryCode code={row.key} /> : null}
+            {tab === "countries" ? <CountryFlag code={row.key} /> : null}
+            {tab === "referrers" ? <SourceIcon source={row.key} /> : null}
             <span className={cn("truncate", tab === "pages" && "font-mono")}>
               {rowLabel(tab, row.key)}
             </span>
@@ -252,7 +253,7 @@ function Arrivals({ view }: { view: LiveView }) {
                   fresh ? "bg-success" : "bg-muted-foreground/40",
                 )}
               />
-              {arrival.country ? <CountryCode code={arrival.country} /> : null}
+              <CountryFlag code={arrival.country ?? ""} />
               <span className="shrink-0 font-medium">
                 {arrival.city ?? (arrival.country ? countryName(arrival.country) : "Unknown")}
               </span>
@@ -268,14 +269,6 @@ function Arrivals({ view }: { view: LiveView }) {
         })}
       </ul>
     </div>
-  );
-}
-
-function CountryCode({ code }: { code: string }) {
-  return (
-    <Badge variant="outline" className="shrink-0 font-mono" title={countryName(code)}>
-      {code}
-    </Badge>
   );
 }
 
