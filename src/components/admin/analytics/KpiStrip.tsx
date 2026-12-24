@@ -102,14 +102,14 @@ function KpiItem({ kpi, report, loading }: { kpi: Kpi; report: AnalyticsReport |
   );
 }
 
-function TrendBadge({ trend: change }: { trend: Trend }) {
+export function TrendBadge({ trend: change, versus = "vs previous period" }: { trend: Trend; versus?: string }) {
   const variant = change.tone === "good" ? "success-light" : change.tone === "bad" ? "destructive-light" : "outline";
   const Icon = change.direction === "down" ? TrendingDownIcon : TrendingUpIcon;
   return (
     <Badge variant={variant}>
       {change.direction === "flat" ? null : <Icon aria-hidden="true" />}
       <span className="tabular-nums">{change.label}</span>
-      <span className="sr-only">vs previous period</span>
+      <span className="sr-only">{versus}</span>
     </Badge>
   );
 }
