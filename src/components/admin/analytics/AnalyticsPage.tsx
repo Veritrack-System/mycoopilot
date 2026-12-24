@@ -14,6 +14,7 @@ import { BreakdownPanel } from "./BreakdownPanel";
 import { DEVICE_LABELS } from "./copy";
 import { countryName, formatTime } from "./format";
 import { FunnelPanel } from "./FunnelPanel";
+import { BrowserIcon, ChannelIcon, CountryFlag, DeviceIcon, SourceIcon, SystemIcon } from "./icons";
 import { KpiStrip } from "./KpiStrip";
 import { analyticsReportQuery } from "./queries";
 import { RangePicker } from "./RangePicker";
@@ -23,6 +24,14 @@ import type { AnalyticsSearch } from "./search";
 import { TrafficPanel } from "./TrafficPanel";
 
 const LiveVisitorsDialog = lazy(() => import("./live/LiveVisitorsDialog"));
+
+/* Stable, so the grids' columns are not rebuilt on every render. */
+const sourceIcon = (value: string) => <SourceIcon source={value} />;
+const channelIcon = (value: string) => <ChannelIcon channel={value} />;
+const countryIcon = (value: string) => <CountryFlag code={value} />;
+const deviceIcon = (value: string) => <DeviceIcon device={value} />;
+const browserIcon = (value: string) => <BrowserIcon browser={value} />;
+const systemIcon = (value: string) => <SystemIcon system={value} />;
 
 type Props = { search: AnalyticsSearch; input: AnalyticsReportInput; canExport?: boolean };
 
@@ -112,8 +121,8 @@ export function AnalyticsPage({ search, input, canExport = false }: Props) {
           report={report}
           loading={loading}
           tabs={[
-            { dimension: "source", label: "Source" },
-            { dimension: "channel", label: "Channel" },
+            { dimension: "source", label: "Source", icon: sourceIcon },
+            { dimension: "channel", label: "Channel", icon: channelIcon },
             { dimension: "campaign", label: "Campaign" },
           ]}
           active={input.filters}
@@ -136,7 +145,7 @@ export function AnalyticsPage({ search, input, canExport = false }: Props) {
             </Button>
           }
           tabs={[
-            { dimension: "country", label: "Country", format: countryName },
+            { dimension: "country", label: "Country", format: countryName, icon: countryIcon },
             { dimension: "region", label: "Region" },
             { dimension: "city", label: "City" },
           ]}
@@ -156,9 +165,9 @@ export function AnalyticsPage({ search, input, canExport = false }: Props) {
         report={report}
         loading={loading}
         tabs={[
-          { dimension: "device", label: "Device", format: (value) => DEVICE_LABELS[value] ?? value },
-          { dimension: "browser", label: "Browser" },
-          { dimension: "os", label: "System" },
+          { dimension: "device", label: "Device", format: (value) => DEVICE_LABELS[value] ?? value, icon: deviceIcon },
+          { dimension: "browser", label: "Browser", icon: browserIcon },
+          { dimension: "os", label: "System", icon: systemIcon },
         ]}
         active={input.filters}
         onFilter={setFilter}
