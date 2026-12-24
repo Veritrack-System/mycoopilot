@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { CalendarDaysIcon, ListIcon, MoreHorizontalIcon } from "lucide-react";
-import { lazy, Suspense, useMemo } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { AdminTable, type AdminColumn } from "@/components/admin/kit/AdminTable";
@@ -22,7 +22,8 @@ import { exportBookings } from "@/functions/bookings";
 import { dayKey } from "@/lib/date-format";
 import { bookingsListQuery } from "./queries";
 import { hasBookingFilters, type BookingsSearch } from "./search";
-import { StatusBadge } from "./status";
+import { ReportPreview } from "./report/ReportPreview";
+import { STATUS_OPTIONS, StatusBadge } from "./status";
 
 type Row = {
   id: string;
@@ -44,6 +45,11 @@ const BookingsCalendar = lazy(() => import("./BookingsCalendar"));
 export function BookingsPage({ search, canExport = false }: { search: BookingsSearch; canExport?: boolean }) {
   const navigate = useNavigate({ from: "/admin/bookings/" });
   const calendarView = search.view === "calendar";
+  const [period, setPeriod] = useState<{ from: string; to: string } | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  // In the calendar the export covers what's on screen; in the list, the date filter.
+  const exportFrom = calendarView ? period?.from : search.from;
+  const exportTo = calendarView ? period?.to : search.to;
   const list = useQuery({ ...bookingsListQuery(search), enabled: !calendarView });
   const filtered = hasBookingFilters(search);
 
@@ -69,8 +75,8 @@ export function BookingsPage({ search, canExport = false }: { search: BookingsSe
       data: {
         ...(search.q ? { q: search.q } : {}),
         ...(search.status ? { status: [search.status] } : {}),
-        ...(search.from && !calendarView ? { from: search.from } : {}),
-        ...(search.to && !calendarView ? { to: search.to } : {}),
+        ...(exportFrom ? { from: exportFrom } : {}),
+        ...(exportTo ? { to: exportTo } : {}),
         ...(search.sort ? { sort: search.sort } : {}),
       },
     })
@@ -182,6 +188,7 @@ export function BookingsPage({ search, canExport = false }: { search: BookingsSe
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => setReportOpen(true)}>Export PDF</DropdownMenuItem>
                   <DropdownMenuItem onSelect={exportCsv}>Export CSV</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -198,7 +205,7 @@ export function BookingsPage({ search, canExport = false }: { search: BookingsSe
       />
       {calendarView ? (
         <Suspense fallback={<Skeleton className="h-[calc(100svh-15rem)] min-h-[560px]" />}>
-          <BookingsCalendar search={search} onClearFilters={clearFilters} />
+          <BookingsCalendar search={search} onClearFilters={clearFilters} onPeriodChange={setPeriod} />
         </Suspense>
       ) : list.isError && !list.data ? (
         <LoadError onRetry={() => void list.refetch()} retrying={list.isFetching} />
@@ -271,6 +278,38 @@ export function BookingsPage({ search, canExport = false }: { search: BookingsSe
           }
         />
       )}
+      {canExport ? (
+        <ReportPreview
+          open={reportOpen}
+          onOpenChange={setReportOpen}
+          input={{
+            ...(search.q ? { q: search.q } : {}),
+            ...(search.status ? { status: [search.status] } : {}),
+            ...(exportFrom ? { from: exportFrom } : {}),
+            ...(exportTo ? { to: exportTo } : {}),
+          }}
+          scope={{
+            range: rangeWords(exportFrom, exportTo),
+            filters: [
+              ...(search.status ? [`Status: ${STATUS_OPTIONS.find((option) => option.value === search.status)?.label ?? search.status}`] : []),
+              ...(search.q ? [`Search: “${search.q}”`] : []),
+            ],
+          }}
+          fileName={`coopilot-bookings-${dayKey(new Date(), "Europe/London")}.pdf`}
+        />
+      ) : null}
     </div>
   );
+}
+
+/** "1 Dec 2026 – 31 Dec 2026", "From 1 Dec 2026", or "All dates", for the report header. */
+function rangeWords(from: string | undefined, to: string | undefined) {
+  const words = (key: string) =>
+    new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(
+      new Date(`${key}T12:00:00Z`),
+    );
+  if (from && to) return from === to ? words(from) : `${words(from)} – ${words(to)}`;
+  if (from) return `From ${words(from)}`;
+  if (to) return `Up to ${words(to)}`;
+  return "All dates";
 }

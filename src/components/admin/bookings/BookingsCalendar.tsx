@@ -94,9 +94,12 @@ const FALLBACK_ZONE = "Europe/London";
 export default function BookingsCalendar({
   search,
   onClearFilters,
+  onPeriodChange,
 }: {
   search: BookingsSearch;
   onClearFilters: () => void;
+  /** The month, week or day on screen (host-zone days), so exports can match it. */
+  onPeriodChange?: (period: { from: string; to: string }) => void;
 }) {
   const mounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
   const [range, setRange] = useState<{ from: string; to: string } | null>(null);
@@ -161,13 +164,17 @@ export default function BookingsCalendar({
             renderEvent={renderCancelled}
             renderEventTooltip={renderTooltip}
             onEventClick={(occurrence: EventCalendarOccurrence<CallData>) => setOpenId(occurrence.event.id)}
-            onRangeChange={(info) =>
+            onRangeChange={(info) => {
+              // Range ends are exclusive: step back a millisecond to land on the last day.
               setRange({
                 from: dayKey(info.range.start, zone),
-                // The range end is exclusive: step back a millisecond to land on the last day.
                 to: dayKey(new Date(info.range.end.getTime() - 1), zone),
-              })
-            }
+              });
+              onPeriodChange?.({
+                from: dayKey(info.activeRange.start, zone),
+                to: dayKey(new Date(info.activeRange.end.getTime() - 1), zone),
+              });
+            }}
             className="h-[calc(100svh-15rem)] min-h-[560px]"
           >
             <div className="flex flex-wrap items-center gap-2 pe-3">
