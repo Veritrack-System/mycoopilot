@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { RefreshCwIcon } from "lucide-react";
-import { useCallback } from "react";
+import { RadioIcon, RefreshCwIcon } from "lucide-react";
+import { lazy, Suspense, useCallback, useState } from "react";
 
 import { LoadError } from "@/components/admin/kit/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
@@ -21,6 +21,8 @@ import { SectionReachPanel } from "./SectionReachPanel";
 import type { AnalyticsSearch } from "./search";
 import { TrafficPanel } from "./TrafficPanel";
 
+const LiveVisitorsDialog = lazy(() => import("./live/LiveVisitorsDialog"));
+
 type Props = { search: AnalyticsSearch; input: AnalyticsReportInput };
 
 export function AnalyticsPage({ search, input }: Props) {
@@ -28,6 +30,14 @@ export function AnalyticsPage({ search, input }: Props) {
   const query = useQuery(analyticsReportQuery(input));
   const report = query.data;
   const loading = query.isPending;
+  // Mounted on first open and kept, so closing still animates; polling stops while closed.
+  const [liveOpen, setLiveOpen] = useState(false);
+  const [liveMounted, setLiveMounted] = useState(false);
+  const openLive = useCallback(() => {
+    setLiveMounted(true);
+    setLiveOpen(true);
+  }, []);
+  const online = report?.live ?? 0;
 
   const setFilter = useCallback(
     (dimension: Dimension, value: string | undefined) => void navigate({ search: (prev) => ({ ...prev, [dimension]: value }) }),
@@ -41,7 +51,15 @@ export function AnalyticsPage({ search, input }: Props) {
         description="How people find the site and book a call."
         actions={
           <>
-            {report && report.live > 0 ? <Badge variant="success-light">{report.live} on the site now</Badge> : null}
+            {online > 0 ? (
+              <button
+                type="button"
+                className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={openLive}
+              >
+                <Badge variant="success-light">{online} on the site now</Badge>
+              </button>
+            ) : null}
             <RangePicker search={search} range={input} />
             <Button
               type="button"
@@ -104,6 +122,17 @@ export function AnalyticsPage({ search, input }: Props) {
           description="Approximate, from the network."
           report={report}
           loading={loading}
+          action={
+            <Button type="button" variant="outline" size="sm" onClick={openLive}>
+              {online > 0 ? (
+                <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-success motion-reduce:animate-none" />
+              ) : (
+                <RadioIcon aria-hidden="true" />
+              )}
+              Live view
+              {online > 0 ? <span className="sr-only">, {online} on the site now</span> : null}
+            </Button>
+          }
           tabs={[
             { dimension: "country", label: "Country", format: countryName },
             { dimension: "region", label: "Region" },
@@ -132,6 +161,11 @@ export function AnalyticsPage({ search, input }: Props) {
         active={input.filters}
         onFilter={setFilter}
       />
+      {liveMounted ? (
+        <Suspense fallback={null}>
+          <LiveVisitorsDialog open={liveOpen} onOpenChange={setLiveOpen} />
+        </Suspense>
+      ) : null}
     </div>
   );
 }
