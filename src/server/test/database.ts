@@ -50,7 +50,13 @@ export async function createAnalyticsFixture(
         trackingEnabled: true,
       })
       .returning({ id: analyticsProperties.id, publicKey: analyticsProperties.publicKey });
-    return { orgId: org!.id, userId, propertyId: property!.id, propertyKey: property!.publicKey };
+    return {
+      orgId: org!.id,
+      userId,
+      membershipId,
+      propertyId: property!.id,
+      propertyKey: property!.publicKey,
+    };
   });
 }
 
@@ -120,10 +126,12 @@ export async function createContentFixture() {
         description: "Reads drafts.",
       })
       .returning({ id: roles.id });
-    await tx.insert(rolePermissions).values([
-      ...editorPerms.map((permissionKey) => ({ roleId: editorRole!.id, permissionKey })),
-      { roleId: viewerRole!.id, permissionKey: "content.read" },
-    ]);
+    await tx
+      .insert(rolePermissions)
+      .values([
+        ...editorPerms.map((permissionKey) => ({ roleId: editorRole!.id, permissionKey })),
+        { roleId: viewerRole!.id, permissionKey: "content.read" },
+      ]);
     await tx.insert(membershipRoles).values([
       { orgId: org!.id, membershipId: editorAMembershipId, roleId: editorRole!.id },
       { orgId: org!.id, membershipId: editorBMembershipId, roleId: editorRole!.id },
@@ -195,7 +203,11 @@ export async function createBookingFixture() {
       .returning({ id: organisations.id });
     const [otherOrg] = await tx
       .insert(organisations)
-      .values({ name: `Other ${suffix}`, slug: `bookings-other-${suffix}`, ownerMembershipId: otherMembershipId })
+      .values({
+        name: `Other ${suffix}`,
+        slug: `bookings-other-${suffix}`,
+        ownerMembershipId: otherMembershipId,
+      })
       .returning({ id: organisations.id });
     await tx.insert(memberships).values([
       { id: ownerMembershipId, orgId: org!.id, userId: ownerUserId },
@@ -212,21 +224,38 @@ export async function createBookingFixture() {
     ]);
     const [operatorRole] = await tx
       .insert(roles)
-      .values({ orgId: org!.id, name: "Operator", normalizedName: "operator", description: "Runs bookings." })
+      .values({
+        orgId: org!.id,
+        name: "Operator",
+        normalizedName: "operator",
+        description: "Runs bookings.",
+      })
       .returning({ id: roles.id });
     const [readerRole] = await tx
       .insert(roles)
-      .values({ orgId: org!.id, name: "Reader", normalizedName: "reader", description: "Reads bookings." })
+      .values({
+        orgId: org!.id,
+        name: "Reader",
+        normalizedName: "reader",
+        description: "Reads bookings.",
+      })
       .returning({ id: roles.id });
     const [blockedRole] = await tx
       .insert(roles)
-      .values({ orgId: org!.id, name: "Blocked", normalizedName: "blocked", description: "No booking access." })
+      .values({
+        orgId: org!.id,
+        name: "Blocked",
+        normalizedName: "blocked",
+        description: "No booking access.",
+      })
       .returning({ id: roles.id });
-    await tx.insert(rolePermissions).values([
-      ...operatorPerms.map((permissionKey) => ({ roleId: operatorRole!.id, permissionKey })),
-      { roleId: readerRole!.id, permissionKey: "bookings.read" },
-      { roleId: blockedRole!.id, permissionKey: "overview.read" },
-    ]);
+    await tx
+      .insert(rolePermissions)
+      .values([
+        ...operatorPerms.map((permissionKey) => ({ roleId: operatorRole!.id, permissionKey })),
+        { roleId: readerRole!.id, permissionKey: "bookings.read" },
+        { roleId: blockedRole!.id, permissionKey: "overview.read" },
+      ]);
     await tx.insert(membershipRoles).values([
       { orgId: org!.id, membershipId: operatorMembershipId, roleId: operatorRole!.id },
       { orgId: org!.id, membershipId: readerMembershipId, roleId: readerRole!.id },
@@ -263,7 +292,9 @@ export async function createBookingFixture() {
         cancelCutoffMin: 60,
         rescheduleCutoffMin: 60,
         reminderOffsetsMin: [60],
-        intakeQuestions: [{ id: "role", label: "Role", type: "text", required: false, maxLength: 120 }],
+        intakeQuestions: [
+          { id: "role", label: "Role", type: "text", required: false, maxLength: 120 },
+        ],
         hostMembershipId: ownerMembershipId,
         scheduleId,
       })
@@ -324,7 +355,11 @@ export async function dropBookingFixture(fixture: {
   });
 }
 
-export async function dropContentFixture(fixture: { orgId: string; otherOrgId: string; userIds: string[] }) {
+export async function dropContentFixture(fixture: {
+  orgId: string;
+  otherOrgId: string;
+  userIds: string[];
+}) {
   const { getSql } = await import("../db/client");
   const sql = getSql();
   await sql.begin(async (tx) => {
@@ -350,6 +385,7 @@ export async function dropAnalyticsFixture(fixture: { orgId: string; userId: str
   const { getSql } = await import("../db/client");
   const sql = getSql();
   await sql.begin(async (tx) => {
+    await tx`DELETE FROM audit_logs WHERE org_id = ${fixture.orgId}`;
     await tx`DELETE FROM analytics_properties WHERE org_id = ${fixture.orgId}`;
     await tx`DELETE FROM memberships WHERE org_id = ${fixture.orgId}`;
     await tx`DELETE FROM organisations WHERE id = ${fixture.orgId}`;

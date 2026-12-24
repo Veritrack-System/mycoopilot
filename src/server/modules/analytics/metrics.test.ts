@@ -264,4 +264,51 @@ describe.skipIf(!enabled)("analytics metrics", () => {
       to: "2026-11-30",
     });
   });
+
+  it("places each visit's start on the weekday and three-hour band it began in", async () => {
+    const grid = await metrics.getVisitTimes(input());
+    // 30 Nov 2026 is a Monday; London is on UTC in winter.
+    expect(grid[0]![3]).toBe(2); // A at 09:00 and 10:00
+    expect(grid[0]![4]).toBe(1); // B at 14:00
+    expect(grid[1]![2]).toBe(1); // C on Tuesday at 08:00
+    expect(grid[1]![4]).toBe(1); // A' on Tuesday at 12:00
+    expect(grid.flat().reduce((sum, count) => sum + count, 0)).toBe(5);
+  });
+
+  it("exports the report and daily CSV only with analytics.export, and audits each", async () => {
+    const report = await import("./report");
+    const { getSql } = await import("@/server/db/client");
+    const actor = (permissions: string[]) =>
+      ({
+        orgId: fixture.orgId,
+        membershipId: fixture.membershipId,
+        permissions: new Set(permissions),
+      }) as unknown as Parameters<typeof report.exportAnalyticsReport>[0];
+    const scope = { from: range.from, to: range.to, filters: {} };
+
+    await expect(report.exportAnalyticsReport(actor(["analytics.read"]), scope)).rejects.toThrow(
+      /permission/,
+    );
+    await expect(report.exportAnalyticsCsv(actor(["analytics.read"]), scope)).rejects.toThrow(
+      /permission/,
+    );
+
+    const exporter = actor(["analytics.read", "analytics.export"]);
+    const pdf = await report.exportAnalyticsReport(exporter, scope);
+    expect(pdf.summary.visits).toBe(5);
+    expect(pdf.landingPages.map((row) => row.value)).toContain("/book");
+    expect(pdf.visitTimes.flat().reduce((sum, count) => sum + count, 0)).toBe(5);
+
+    const csv = await report.exportAnalyticsCsv(exporter, scope);
+    expect(csv.csv.split("\n")).toEqual([
+      "date,visitors,visits,pageviews,calls booked",
+      "2026-11-30,2,3,4,1",
+      "2026-12-01,2,2,2,0",
+    ]);
+
+    const audits = await getSql()<{ action: string; summary: string }[]>`
+      SELECT action, summary FROM audit_logs WHERE org_id = ${fixture.orgId} ORDER BY created_at`;
+    expect(audits.map((row) => row.action)).toEqual(["analytics.export", "analytics.export"]);
+    expect(audits[0]!.summary).toMatch(/as a PDF/);
+  });
 });
