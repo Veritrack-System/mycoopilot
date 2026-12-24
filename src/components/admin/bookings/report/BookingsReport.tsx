@@ -1,23 +1,13 @@
-import { Document, Image, Link, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
 import { formatDateTime, zoneCity } from "@/lib/date-format";
-import { SITE_URL } from "@/lib/site";
 import { STATUS_OPTIONS } from "../status";
 import type { ReportData, ReportScope } from "./types";
+import { INK, INK_SOFT, MIST, PAPER, VIOLET } from "../../pdf/brand";
+import { frame } from "../../pdf/frame";
+import { ReportFooter, ReportHero } from "../../pdf/parts";
 
-/*
- * The branded bookings report. Brand colours come from src/styles/coopilot.css: indigo for
- * the header band, violet for the one accent, Ink on Paper and Mist for the table. The font
- * is the site's Eudoxus Sans; static weights live in /fonts/pdf because the PDF engine can't
- * pick weights out of the variable file.
- */
-const INDIGO = "#140149";
-const VIOLET = "#5a1be2";
-const LAVENDER = "#c2b0f2";
-const INK = "#111318";
-const INK_SOFT = "#4a4c52";
-const PAPER = "#f5f3ee";
-const MIST = "#dde3ec";
+/* The branded bookings report: brand colours and fonts are shared with the website report. */
 
 const STATUS_LABEL = new Map<string, string>(STATUS_OPTIONS.map((option) => [option.value, option.label]));
 const INVITE_LABEL: Record<string, string> = {
@@ -49,31 +39,6 @@ const COLUMNS = [
 ] as const;
 
 const styles = StyleSheet.create({
-  page: {
-    fontFamily: "Eudoxus",
-    fontSize: 9,
-    color: INK,
-    backgroundColor: "#ffffff",
-    // Later pages need a top margin; the first page's hero pulls itself back up over it.
-    paddingTop: 32,
-    paddingBottom: 56,
-    paddingHorizontal: 0,
-  },
-  hero: {
-    backgroundColor: INDIGO,
-    paddingHorizontal: 36,
-    marginTop: -32,
-    paddingTop: 28,
-    paddingBottom: 24,
-    marginBottom: 20,
-  },
-  heroTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  logo: { width: 112, height: 33 },
-  heroMeta: { color: LAVENDER, fontSize: 8 },
-  eyebrow: { color: LAVENDER, fontSize: 8, fontWeight: 500, letterSpacing: 1, marginTop: 22, textTransform: "uppercase" },
-  title: { color: "#ffffff", fontSize: 22, fontWeight: 700, marginTop: 6 },
-  scope: { color: PAPER, fontSize: 10, marginTop: 6 },
-  body: { paddingHorizontal: 36 },
   stats: { flexDirection: "row", gap: 8, marginBottom: 18 },
   stat: { flexGrow: 1, flexBasis: 0, backgroundColor: PAPER, borderRadius: 4, paddingVertical: 10, paddingHorizontal: 12 },
   statValue: { fontSize: 16, fontWeight: 700, color: INK },
@@ -95,20 +60,6 @@ const styles = StyleSheet.create({
   cancelled: { color: INK_SOFT, textDecoration: "line-through" },
   empty: { paddingVertical: 24, color: INK_SOFT, textAlign: "center" },
   note: { marginTop: 10, fontSize: 8, color: INK_SOFT },
-  footer: {
-    position: "absolute",
-    bottom: 20,
-    left: 36,
-    right: 36,
-    borderTopWidth: 0.5,
-    borderTopColor: MIST,
-    paddingTop: 8,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    fontSize: 7.5,
-    color: INK_SOFT,
-  },
-  cta: { color: VIOLET, fontWeight: 500, textDecoration: "none" },
 });
 
 export function BookingsReport({ data, scope, origin }: { data: ReportData; scope: ReportScope; origin: string }) {
@@ -122,25 +73,19 @@ export function BookingsReport({ data, scope, origin }: { data: ReportData; scop
     { label: "No-shows", value: data.summary.noShow },
     { label: "Cancelled", value: data.summary.cancelled },
   ];
-  const bookUrl = `${SITE_URL}/book`;
 
   return (
     <Document title={`COOPilot discovery calls · ${scope.range}`} author="COOPilot" creator="COOPilot" producer="COOPilot">
-      <Page size="A4" orientation="landscape" style={styles.page}>
-        <View style={styles.hero}>
-          <View style={styles.heroTop}>
-            <Image src={`${origin}/brand/coopilot-logo-white.png`} style={styles.logo} />
-            <Text style={styles.heroMeta}>Generated {generated} ({city})</Text>
-          </View>
-          <Text style={styles.eyebrow}>Bookings report</Text>
-          <Text style={styles.title}>Discovery calls</Text>
-          <Text style={styles.scope}>
-            {scope.range}
-            {scope.filters.length > 0 ? `  ·  ${scope.filters.join("  ·  ")}` : ""}
-          </Text>
-        </View>
+      <Page size="A4" orientation="landscape" style={frame.page}>
+        <ReportHero
+          origin={origin}
+          eyebrow="Bookings report"
+          title="Discovery calls"
+          scope={scope}
+          generated={`${generated} (${city})`}
+        />
 
-        <View style={styles.body}>
+        <View style={frame.body}>
           <View style={styles.stats}>
             {stats.map((stat) => (
               <View key={stat.label} style={styles.stat}>
@@ -195,13 +140,7 @@ export function BookingsReport({ data, scope, origin }: { data: ReportData; scop
           ) : null}
         </View>
 
-        <View style={styles.footer} fixed>
-          <Text>COOPILOT LTD · Times in {city} · Contains personal data, keep inside COOPilot</Text>
-          <Link src={bookUrl} style={styles.cta}>
-            Book a discovery call: {bookUrl.replace(/^https:\/\//, "")}
-          </Link>
-          <Text render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
-        </View>
+        <ReportFooter note={`Times in ${city} · Contains personal data, keep inside COOPilot`} />
       </Page>
     </Document>
   );
