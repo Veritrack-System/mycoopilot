@@ -15,6 +15,8 @@ export const bookingsSearchSchema = z.object({
   to: day.optional().catch(undefined),
   sort: z.enum(["start_asc", "start_desc"]).catch("start_asc"),
   page: z.coerce.number().int().min(1).catch(1),
+  /** List is the default and keeps the address clean; only the calendar is written. */
+  view: z.enum(["calendar"]).optional().catch(undefined),
 });
 
 export type BookingsSearch = z.infer<typeof bookingsSearchSchema>;
