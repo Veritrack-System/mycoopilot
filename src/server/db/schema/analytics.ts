@@ -5,6 +5,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  real,
   text,
   timestamp,
   uniqueIndex,
@@ -59,6 +60,9 @@ export const analyticsEvents = pgTable(
     country: text("country"),
     region: text("region"),
     city: text("city"),
+    /** Vercel's approximate city point, rounded to 0.1° (about 10 km). Null before Dec 2026. */
+    latitude: real("latitude"),
+    longitude: real("longitude"),
     device: text("device"),
     browser: text("browser"),
     os: text("os"),
