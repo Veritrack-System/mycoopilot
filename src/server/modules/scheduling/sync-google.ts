@@ -166,6 +166,9 @@ export async function reconcileUpcoming(now = new Date()): Promise<string[]> {
     if (!context) continue;
     const access = await calendarAccess(context.booking.hostMembershipId).catch(() => null);
     if (!access) continue; // disconnected: nothing reliable to compare against
+    // After the host reconnects with a different Google account, older events live on a
+    // calendar this account can't see. "Not found" there proves nothing, so leave them be.
+    if (!canSeeCalendar(access, context.booking.googleCalendarId)) continue;
     const calendar = encodeURIComponent(context.booking.googleCalendarId ?? access.writeCalendarId);
     let event: GoogleEvent | null;
     try {
@@ -252,6 +255,15 @@ export function mailboxKey(email: string): string {
     local = local.replaceAll(".", "");
   }
   return `${local}@${domain}`;
+}
+
+/** Whether the connected account can see the calendar a booking's event was written to. */
+export function canSeeCalendar(
+  access: Pick<CalendarAccess, "writeCalendarId" | "conflictCalendarIds">,
+  bookingCalendarId: string | null,
+): boolean {
+  if (!bookingCalendarId || bookingCalendarId === "primary") return true;
+  return bookingCalendarId === access.writeCalendarId || access.conflictCalendarIds.includes(bookingCalendarId);
 }
 
 /* ── Internals ──────────────────────────────────────────────────────────── */

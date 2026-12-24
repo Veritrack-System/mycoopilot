@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { guestResponse, mailboxKey } from "./sync-google";
+import { canSeeCalendar, guestResponse, mailboxKey } from "./sync-google";
 
 const host = { email: "host@mycoopilot.com", responseStatus: "accepted", self: true, organizer: true };
 
@@ -68,5 +68,23 @@ describe("guestResponse", () => {
   it("returns null when the guest isn't on the event", () => {
     expect(guestResponse({ attendees: [host] }, "jane@acme.com")).toBeNull();
     expect(guestResponse({}, "jane@acme.com")).toBeNull();
+  });
+});
+
+describe("canSeeCalendar", () => {
+  const access = { writeCalendarId: "yourcoopilot@gmail.com", conflictCalendarIds: ["yourcoopilot@gmail.com", "work@group.calendar.google.com"] };
+
+  it("sees the write calendar and any checked calendar", () => {
+    expect(canSeeCalendar(access, "yourcoopilot@gmail.com")).toBe(true);
+    expect(canSeeCalendar(access, "work@group.calendar.google.com")).toBe(true);
+  });
+
+  it("doesn't see a calendar from the previously connected account", () => {
+    expect(canSeeCalendar(access, "old-test-account@gmail.com")).toBe(false);
+  });
+
+  it("treats a missing or primary id as the current calendar", () => {
+    expect(canSeeCalendar(access, null)).toBe(true);
+    expect(canSeeCalendar(access, "primary")).toBe(true);
   });
 });
