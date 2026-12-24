@@ -58,7 +58,7 @@ function PrivacyPage() {
               </li>
               <li>
                 <strong>When you visit the site:</strong> anonymous usage figures, such as pages
-                viewed and the approximate country of the visit.
+                viewed and the approximate town or city of the visit.
               </li>
             </ul>
 
