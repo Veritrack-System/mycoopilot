@@ -9,6 +9,8 @@ export const Route = createFileRoute("/admin/_app/bookings/")({
   validateSearch: (search) => bookingsSearchSchema.parse(search),
   loaderDeps: ({ search }) => search,
   loader: async ({ context, deps }) => {
+    // The calendar fetches its own visible range once it knows it.
+    if (deps.view === "calendar") return;
     await context.queryClient.ensureQueryData(bookingsListQuery(deps)).catch(() => undefined);
   },
   staticData: { adminTitle: "Bookings" },

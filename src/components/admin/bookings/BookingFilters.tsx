@@ -22,8 +22,11 @@ export function BookingFilters({
   onSearch,
   onStatus,
   onRange,
+  showRange = true,
 }: {
   search: BookingsSearch;
+  /** The calendar picks its own dates, so it hides the range filter. */
+  showRange?: boolean;
   onSearch: (q: string) => void;
   onStatus: (status: BookingStatus | undefined) => void;
   onRange: (range: { from?: string | undefined; to?: string | undefined }) => void;
@@ -65,7 +68,7 @@ export function BookingFilters({
             onStatus(typeof value === "string" ? (value as BookingStatus) : undefined);
           }}
         />
-        <BookingRange from={search.from} to={search.to} onRange={onRange} />
+        {showRange ? <BookingRange from={search.from} to={search.to} onRange={onRange} /> : null}
       </div>
     </div>
   );

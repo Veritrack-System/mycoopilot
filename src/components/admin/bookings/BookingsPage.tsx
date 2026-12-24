@@ -1,12 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { CalendarDaysIcon, ListIcon, MoreHorizontalIcon } from "lucide-react";
+import { lazy, Suspense, useMemo } from "react";
 import { toast } from "sonner";
 
 import { AdminTable, type AdminColumn } from "@/components/admin/kit/AdminTable";
 import { EmptyState, LoadError } from "@/components/admin/kit/states";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { BookingFilters } from "./BookingFilters";
 import { formatHostClock, formatHostDay, formatHostTime } from "./format";
 import { exportBookings } from "@/functions/bookings";
@@ -29,9 +38,13 @@ type Row = {
 
 const PAGE_SIZE = 25;
 
+// The calendar is large and only some visits open it, so it loads on demand.
+const BookingsCalendar = lazy(() => import("./BookingsCalendar"));
+
 export function BookingsPage({ search, canExport = false }: { search: BookingsSearch; canExport?: boolean }) {
   const navigate = useNavigate({ from: "/admin/bookings/" });
-  const list = useQuery(bookingsListQuery(search));
+  const calendarView = search.view === "calendar";
+  const list = useQuery({ ...bookingsListQuery(search), enabled: !calendarView });
   const filtered = hasBookingFilters(search);
 
   function update(next: Partial<BookingsSearch>) {
@@ -45,10 +58,37 @@ export function BookingsPage({ search, canExport = false }: { search: BookingsSe
           ...(merged.status ? { status: merged.status } : {}),
           ...(merged.from ? { from: merged.from } : {}),
           ...(merged.to ? { to: merged.to } : {}),
+          ...(merged.view ? { view: merged.view } : {}),
         };
       },
     });
   }
+
+  function exportCsv() {
+    void exportBookings({
+      data: {
+        ...(search.q ? { q: search.q } : {}),
+        ...(search.status ? { status: [search.status] } : {}),
+        ...(search.from && !calendarView ? { from: search.from } : {}),
+        ...(search.to && !calendarView ? { to: search.to } : {}),
+        ...(search.sort ? { sort: search.sort } : {}),
+      },
+    })
+      .then((result) => {
+        const file = new Blob([result.csv], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(file);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `bookings-${dayKey(new Date(), result.hostTimezone)}.csv`;
+        link.click();
+        URL.revokeObjectURL(url);
+        toast.success(result.truncated ? `Exported the first ${result.count} bookings` : `Exported ${result.count} bookings`);
+      })
+      .catch(() => toast.error("The export didn't work. Try again."));
+  }
+
+  const clearFilters = () =>
+    void navigate({ search: { sort: "start_asc", page: 1, ...(calendarView ? { view: "calendar" as const } : {}) } });
 
   const openBooking = (row: Row) =>
     void navigate({ to: "/admin/bookings/$bookingId", params: { bookingId: row.id } });
@@ -114,35 +154,39 @@ export function BookingsPage({ search, canExport = false }: { search: BookingsSe
         title="Bookings"
         description="Every discovery call, upcoming first."
         actions={
-          canExport ? (
-            <Button
-              type="button"
+          <>
+            <ToggleGroup
+              type="single"
               size="sm"
               variant="outline"
-              onClick={() => {
-                void exportBookings({
-                  data: {
-                    ...(search.q ? { q: search.q } : {}),
-                    ...(search.status ? { status: [search.status] } : {}),
-                    ...(search.from ? { from: search.from } : {}),
-                    ...(search.to ? { to: search.to } : {}),
-                    ...(search.sort ? { sort: search.sort } : {}),
-                  },
-                }).then((result) => {
-                  const file = new Blob([result.csv], { type: "text/csv;charset=utf-8" });
-                  const url = URL.createObjectURL(file);
-                  const link = document.createElement("a");
-                  link.href = url;
-                  link.download = `bookings-${dayKey(new Date(), result.hostTimezone)}.csv`;
-                  link.click();
-                  URL.revokeObjectURL(url);
-                  toast.success(result.truncated ? `Exported the first ${result.count} bookings` : `Exported ${result.count} bookings`);
-                });
+              value={calendarView ? "calendar" : "list"}
+              onValueChange={(value) => {
+                if (value) update({ view: value === "calendar" ? "calendar" : undefined });
               }}
+              aria-label="Bookings view"
             >
-              Export CSV
-            </Button>
-          ) : null
+              <ToggleGroupItem value="list" aria-label="List view">
+                <ListIcon aria-hidden="true" />
+                List
+              </ToggleGroupItem>
+              <ToggleGroupItem value="calendar" aria-label="Calendar view">
+                <CalendarDaysIcon aria-hidden="true" />
+                Calendar
+              </ToggleGroupItem>
+            </ToggleGroup>
+            {canExport ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" variant="outline" size="icon-sm" aria-label="More actions">
+                    <MoreHorizontalIcon aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={exportCsv}>Export CSV</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
+          </>
         }
       />
       <BookingFilters
@@ -150,8 +194,13 @@ export function BookingsPage({ search, canExport = false }: { search: BookingsSe
         onSearch={(q) => update({ q: q || undefined })}
         onStatus={(status) => update({ status })}
         onRange={(range) => update(range)}
+        showRange={!calendarView}
       />
-      {list.isError && !list.data ? (
+      {calendarView ? (
+        <Suspense fallback={<Skeleton className="h-[calc(100svh-15rem)] min-h-[560px]" />}>
+          <BookingsCalendar search={search} onClearFilters={clearFilters} />
+        </Suspense>
+      ) : list.isError && !list.data ? (
         <LoadError onRetry={() => void list.refetch()} retrying={list.isFetching} />
       ) : (
         <AdminTable
@@ -193,7 +242,7 @@ export function BookingsPage({ search, canExport = false }: { search: BookingsSe
                   <Button
                     type="button"
                     size="sm"
-                    onClick={() => void navigate({ search: { sort: "start_asc", page: 1 } })}
+                    onClick={clearFilters}
                   >
                     Clear filters
                   </Button>
