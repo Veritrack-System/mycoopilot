@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 
 import { Frame, FrameDescription, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -17,6 +17,7 @@ export function BreakdownPanel({
   loading,
   active,
   onFilter,
+  action,
 }: {
   title: string;
   description: string;
@@ -25,6 +26,8 @@ export function BreakdownPanel({
   loading: boolean;
   active: ReportFilters;
   onFilter: (dimension: Dimension, value: string | undefined) => void;
+  /** An extra control beside the tabs, such as Location's Live view. */
+  action?: ReactNode;
 }) {
   const [tab, setTab] = useState<ReportDimension>(tabs[0]!.dimension);
   const current = tabs.find((item) => item.dimension === tab) ?? tabs[0]!;
@@ -40,15 +43,18 @@ export function BreakdownPanel({
           <FrameTitle>{title}</FrameTitle>
           <FrameDescription>{description}</FrameDescription>
         </div>
-        <Tabs value={tab} onValueChange={(value) => setTab(value as ReportDimension)}>
-          <TabsList>
-            {tabs.map((item) => (
-              <TabsTrigger key={item.dimension} value={item.dimension}>
-                {item.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+        <div className="flex flex-wrap items-center gap-2">
+          {action}
+          <Tabs value={tab} onValueChange={(value) => setTab(value as ReportDimension)}>
+            <TabsList>
+              {tabs.map((item) => (
+                <TabsTrigger key={item.dimension} value={item.dimension}>
+                  {item.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        </div>
       </FrameHeader>
       <FramePanel className="p-0">
         <BreakdownGrid
