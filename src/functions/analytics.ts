@@ -14,3 +14,13 @@ export const getAnalyticsReport = createServerFn({ method: "GET" })
 
 export type AnalyticsReport = Awaited<ReturnType<typeof getAnalyticsReport>>;
 export type BreakdownRow = AnalyticsReport["breakdowns"]["source"][number];
+
+/** The Live view dialog's data, polled while it is open. `analytics.read` only. */
+export const getLiveView = createServerFn({ method: "GET" })
+  .middleware([requireActor])
+  .handler(async ({ context }) => {
+    const { loadLiveView } = await import("@/server/modules/analytics/report");
+    return loadLiveView(context.actor);
+  });
+
+export type LiveView = Awaited<ReturnType<typeof getLiveView>>;

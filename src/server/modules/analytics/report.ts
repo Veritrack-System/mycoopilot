@@ -15,6 +15,7 @@ import {
   previousRange,
   type ReportInput,
 } from "./metrics";
+import { getLiveView } from "./live";
 
 /** Breakdowns shown on the Analytics screen. */
 const BREAKDOWNS = [
@@ -29,14 +30,8 @@ const BREAKDOWNS = [
   "os",
 ] as const;
 
-/**
- * Everything the Analytics screen needs in one round trip: queries run in parallel against raw
- * events. Requires `analytics.read`; the property is always the actor's own organisation's.
- */
-export async function loadAnalyticsReport(
-  actor: Pick<Actor, "orgId" | "permissions">,
-  input: AnalyticsReportInput,
-) {
+/** The actor's own organisation's property. Requires `analytics.read`. */
+async function readableProperty(actor: Pick<Actor, "orgId" | "permissions">) {
   if (!actor.permissions.has("analytics.read"))
     throw new AppError("forbidden", "You don't have access to analytics.");
   const [property] = await getDb()
@@ -51,6 +46,24 @@ export async function loadAnalyticsReport(
     .where(eq(analyticsProperties.orgId, actor.orgId))
     .limit(1);
   if (!property) throw new AppError("not_found", "Analytics isn't set up for this workspace yet.");
+  return property;
+}
+
+/** The Live view dialog: who is on the site now, and where they came from. */
+export async function loadLiveView(actor: Pick<Actor, "orgId" | "permissions">, now = new Date()) {
+  const property = await readableProperty(actor);
+  return getLiveView(property.id, now);
+}
+
+/**
+ * Everything the Analytics screen needs in one round trip: queries run in parallel against raw
+ * events. Requires `analytics.read`; the property is always the actor's own organisation's.
+ */
+export async function loadAnalyticsReport(
+  actor: Pick<Actor, "orgId" | "permissions">,
+  input: AnalyticsReportInput,
+) {
+  const property = await readableProperty(actor);
 
   const range = { from: input.from, to: input.to };
   const report: ReportInput = {
