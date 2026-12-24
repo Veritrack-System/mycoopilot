@@ -7,7 +7,13 @@ import type { Dimension, ReportFilters } from "@/lib/analytics/report-input";
 import { BreakdownGrid } from "./BreakdownGrid";
 
 type ReportDimension = keyof AnalyticsReport["breakdowns"];
-export type BreakdownTab = { dimension: ReportDimension; label: string; format?: (value: string) => string };
+export type BreakdownTab = {
+  dimension: ReportDimension;
+  label: string;
+  format?: (value: string) => string;
+  /** A small mark before each label, such as a flag or a logo. */
+  icon?: (value: string) => ReactNode;
+};
 
 export function BreakdownPanel({
   title,
@@ -63,6 +69,7 @@ export function BreakdownPanel({
           label={current.label}
           loading={loading}
           format={current.format}
+          icon={current.icon}
           activeValue={active[current.dimension]}
           onFilter={onRowFilter}
         />

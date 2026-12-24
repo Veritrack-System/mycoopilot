@@ -1,6 +1,6 @@
 import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { XIcon } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 
 import { DataGrid, DataGridContainer, dataGridFeatures, type DataGridFeatures } from "@/components/reui/data-grid/data-grid";
 import { DataGridScrollArea } from "@/components/reui/data-grid/data-grid-scroll-area";
@@ -13,6 +13,7 @@ export function BreakdownGrid({
   label,
   loading,
   format,
+  icon,
   activeValue,
   onFilter,
 }: {
@@ -20,6 +21,7 @@ export function BreakdownGrid({
   label: string;
   loading: boolean;
   format?: ((value: string) => string) | undefined;
+  icon?: ((value: string) => ReactNode) | undefined;
   activeValue: string | undefined;
   onFilter: (value: string | undefined) => void;
 }) {
@@ -36,6 +38,7 @@ export function BreakdownGrid({
           const active = activeValue === value;
           return (
             <div className="flex min-w-0 items-center gap-2">
+              {icon?.(value)}
               <button
                 type="button"
                 className="truncate text-left font-medium transition-colors hover:text-primary hover:underline"
@@ -80,7 +83,7 @@ export function BreakdownGrid({
         cell: ({ row }) => <span className="tabular-nums">{formatCount(row.original.conversions)}</span>,
       },
     ],
-    [label, format, activeValue, onFilter, total],
+    [label, format, icon, activeValue, onFilter, total],
   );
 
   const table = useTable({
