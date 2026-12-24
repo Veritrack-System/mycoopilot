@@ -224,5 +224,22 @@ describe.skipIf(!enabled)("contacts and export", () => {
       .from(auditLogs)
       .where(and(eq(auditLogs.orgId, fixture.orgId), eq(auditLogs.action, "booking.export")));
     expect(rows).toHaveLength(1);
+
+    const { exportBookingsReport } = await import("../admin-ops/bookings");
+    await expect(exportBookingsReport(fixture.reader, {})).rejects.toMatchObject({ code: "forbidden" });
+    const report = await exportBookingsReport(fixture.owner, {});
+    expect(report.rows.map((row) => row.name)).toContain("=Ada");
+    expect(report.summary.total).toBe(report.rows.length);
+    expect(report.summary.completed).toBe(report.rows.filter((row) => row.status === "completed").length);
+    expect(report.summary.cancelled).toBe(report.rows.filter((row) => row.status === "cancelled").length);
+    const starts = report.rows.map((row) => row.startAt);
+    expect([...starts].sort()).toEqual(starts);
+    expect(report.truncated).toBe(false);
+    const audits = await db
+      .select()
+      .from(auditLogs)
+      .where(and(eq(auditLogs.orgId, fixture.orgId), eq(auditLogs.action, "booking.export")));
+    expect(audits).toHaveLength(2);
+    expect(audits.map((audit) => audit.summary)).toContain(`Exported ${report.rows.length} bookings as a PDF.`);
   });
 });

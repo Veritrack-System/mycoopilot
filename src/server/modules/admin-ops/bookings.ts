@@ -466,25 +466,18 @@ export async function resolveNeedsReview(actor: Actor, input: { id: string; reso
   });
 }
 
-export async function exportBookings(actor: Actor, input: Omit<BookingListInput, "page" | "pageSize">) {
+type ExportInput = Omit<BookingListInput, "page" | "pageSize">;
+
+/** The rows both exports share, newest first for the CSV and in date order for the PDF. */
+async function exportRows(actor: Actor, input: ExportInput, order: "asc" | "desc", limit: number) {
   need(actor, "bookings.export");
   const zone = await hostZone(actor.orgId);
-  const filters = [eq(bookings.orgId, actor.orgId)];
-  if (input.status && input.status.length > 0) filters.push(inArray(bookings.status, input.status));
-  if (input.from) filters.push(gte(bookings.startAt, dayBound(input.from, zone)));
-  if (input.to) filters.push(lt(bookings.startAt, dayBound(addDays(input.to, 1), zone)));
-  const q = input.q?.trim().slice(0, 100);
-  if (q) {
-    const pattern = likePattern(q);
-    filters.push(
-      sql`(${bookings.reference} ILIKE ${pattern} ESCAPE '\\' OR ${contacts.name} ILIKE ${pattern} ESCAPE '\\' OR ${contacts.emailNormalized} ILIKE ${pattern} ESCAPE '\\' OR ${contacts.company} ILIKE ${pattern} ESCAPE '\\')`,
-    );
-  }
   const rows = await getDb()
     .select({
       reference: bookings.reference,
       startAt: bookings.startAt,
       status: bookings.status,
+      attendeeResponse: bookings.attendeeResponse,
       name: contacts.name,
       email: contacts.emailNormalized,
       company: contacts.company,
@@ -494,9 +487,25 @@ export async function exportBookings(actor: Actor, input: Omit<BookingListInput,
     })
     .from(bookings)
     .innerJoin(contacts, eq(contacts.id, bookings.contactId))
-    .where(and(...filters))
-    .orderBy(desc(bookings.startAt))
-    .limit(EXPORT_LIMIT + 1);
+    .where(bookingFilters(actor, input, zone))
+    .orderBy(order === "asc" ? asc(bookings.startAt) : desc(bookings.startAt))
+    .limit(limit + 1);
+  return { rows, zone };
+}
+
+async function auditExport(actor: Actor, format: "csv" | "pdf", count: number, truncated: boolean) {
+  await getDb().transaction(async (tx) => {
+    await writeAudit(tx, actor, {
+      action: "booking.export",
+      targetType: "booking",
+      summary: format === "pdf" ? `Exported ${count} bookings as a PDF.` : `Exported ${count} bookings.`,
+      diff: { after: { rows: count, truncated, format } },
+    });
+  });
+}
+
+export async function exportBookings(actor: Actor, input: ExportInput) {
+  const { rows, zone } = await exportRows(actor, input, "desc", EXPORT_LIMIT);
   const built = buildCsv(
     ["reference", "start", "status", "name", "email", "company", "role", "team size", "created"],
     rows.map((row) => [
@@ -511,15 +520,44 @@ export async function exportBookings(actor: Actor, input: Omit<BookingListInput,
       formatDateTime(row.createdAt, zone),
     ]),
   );
-  await getDb().transaction(async (tx) => {
-    await writeAudit(tx, actor, {
-      action: "booking.export",
-      targetType: "booking",
-      summary: `Exported ${built.count} bookings.`,
-      diff: { after: { rows: built.count, truncated: built.truncated } },
-    });
-  });
+  await auditExport(actor, "csv", built.count, built.truncated);
   return { ...built, hostTimezone: zone };
+}
+
+/** Most rows a PDF report holds; it is laid out in the browser, so it stays modest. */
+export const REPORT_LIMIT = 1000;
+
+/** Rows and totals for the branded PDF report, in date order. */
+export async function exportBookingsReport(actor: Actor, input: ExportInput, now = new Date()) {
+  const { rows, zone } = await exportRows(actor, input, "asc", REPORT_LIMIT);
+  const truncated = rows.length > REPORT_LIMIT;
+  const kept = truncated ? rows.slice(0, REPORT_LIMIT) : rows;
+  const count = (statuses: string[]) => kept.filter((row) => statuses.includes(row.status)).length;
+  const summary = {
+    total: kept.length,
+    upcoming: kept.filter((row) => ACTIVE.includes(row.status as (typeof ACTIVE)[number]) && row.startAt > now).length,
+    completed: count(["completed"]),
+    noShow: count(["no_show"]),
+    cancelled: count(["cancelled"]),
+  };
+  await auditExport(actor, "pdf", kept.length, truncated);
+  return {
+    rows: kept.map((row) => ({
+      reference: row.reference,
+      startAt: row.startAt.toISOString(),
+      status: row.status as BookingStatus,
+      attendeeResponse: row.attendeeResponse,
+      name: row.name,
+      email: row.email,
+      company: row.company,
+      role: row.role,
+      teamSize: row.teamSize,
+    })),
+    summary,
+    truncated,
+    hostTimezone: zone,
+    generatedAt: now.toISOString(),
+  };
 }
 
 function plainData(
