@@ -1,0 +1,3 @@
+Brand logos from the "logos" set by Gil Barbara (https://github.com/gilbarbara/logos),
+published under CC0-1.0. Each logo is a trademark of its owner and is shown only to
+name the browser, system or site a visit came from.
