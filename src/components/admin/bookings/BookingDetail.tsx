@@ -54,7 +54,8 @@ import {
 import { dayKey, formatDay, zoneCity } from "@/lib/date-format";
 import { formatHostClock, formatHostTime, hostDayKey } from "./format";
 import { bookingDetailQuery, rescheduleSlotsQuery } from "./queries";
-import { StatusBadge } from "./status";
+import { InviteBadge, StatusBadge } from "./status";
+import { eventLabel, type BookingEventView } from "./timeline";
 
 type Outcome = "completed" | "no_show";
 
@@ -615,33 +616,6 @@ function outcomeLabel(outcome: Outcome, status: string) {
   return correcting ? "Change to No-show" : "No-show";
 }
 
-const INVITE = {
-  accepted: { label: "Accepted", variant: "success-light" },
-  tentative: { label: "Maybe", variant: "info-light" },
-  declined: { label: "Declined", variant: "destructive-light" },
-  needsAction: { label: "Not answered yet", variant: "outline" },
-} as const;
-
-function InviteBadge({ response }: { response: string | null }) {
-  const known = response ? INVITE[response as keyof typeof INVITE] : undefined;
-  if (!known) return <span className="text-muted-foreground">Not read yet</span>;
-  return <Badge variant={known.variant}>{known.label}</Badge>;
-}
-
-const EVENT_LABELS: Record<string, string> = {
-  created: "Created",
-  confirmed: "Confirmed",
-  failed: "Could not be confirmed",
-  needs_review: "Needs review",
-  cancelled: "Cancelled",
-  rescheduled: "Moved",
-  review_kept: "Kept after review",
-  note: "Note",
-  rsvp: "Invite answered",
-};
-
-type BookingEventView = { type: string; toStatus: string | null; data: Record<string, unknown> | null };
-
 const EVENT_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   confirmed: CircleCheckIcon,
   failed: XIcon,
@@ -658,24 +632,6 @@ function eventIcon(event: BookingEventView) {
     return event.toStatus === "no_show" ? UserXIcon : CircleCheckIcon;
   }
   return EVENT_ICONS[event.type] ?? CalendarIcon;
-}
-
-function eventLabel(event: BookingEventView) {
-  if (event.type === "outcome") {
-    const fromMeet = event.data?.["source"] === "meet";
-    const corrected = typeof event.data?.["correctedFrom"] === "string";
-    const outcome = event.toStatus === "no_show" ? "No-show" : "Completed";
-    return fromMeet ? `${outcome} from the Meet record` : corrected ? `Changed to ${outcome}` : `Marked ${outcome}`;
-  }
-  if (event.type === "rsvp") {
-    const response = event.data?.["response"];
-    return response === "accepted"
-      ? "Guest accepted the invite"
-      : response === "declined"
-        ? "Guest declined the invite"
-        : "Guest said maybe";
-  }
-  return EVENT_LABELS[event.type] ?? event.type;
 }
 
 type AttendanceView = {

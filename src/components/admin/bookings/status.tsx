@@ -23,3 +23,16 @@ export const STATUS_OPTIONS = (Object.keys(STATUS) as BookingStatus[]).map((stat
   value: status,
   label: STATUS[status].label,
 }));
+
+const INVITE = {
+  accepted: { label: "Accepted", variant: "success-light" },
+  tentative: { label: "Maybe", variant: "info-light" },
+  declined: { label: "Declined", variant: "destructive-light" },
+  needsAction: { label: "Not answered yet", variant: "outline" },
+} as const;
+
+export function InviteBadge({ response }: { response: string | null }) {
+  const known = response ? INVITE[response as keyof typeof INVITE] : undefined;
+  if (!known) return <span className="text-muted-foreground">Not read yet</span>;
+  return <Badge variant={known.variant}>{known.label}</Badge>;
+}
