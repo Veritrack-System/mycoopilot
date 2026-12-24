@@ -145,8 +145,25 @@ describe("normalising", () => {
       "x-vercel-ip-country-region": "ENG",
       "x-vercel-ip-city": "S%C3%A3o%20Paulo",
     });
-    expect(geoFromHeaders(headers)).toEqual({ country: "GB", region: "ENG", city: "São Paulo" });
-    expect(geoFromHeaders(new Headers())).toEqual({ country: null, region: null, city: null });
+    expect(geoFromHeaders(headers)).toMatchObject({ country: "GB", region: "ENG", city: "São Paulo" });
+    expect(geoFromHeaders(new Headers())).toEqual({
+      country: null,
+      region: null,
+      city: null,
+      latitude: null,
+      longitude: null,
+    });
+  });
+
+  it("rounds the visit's coordinates to about 10 km and drops nonsense", () => {
+    const geo = (latitude: string, longitude: string) =>
+      geoFromHeaders(
+        new Headers({ "x-vercel-ip-latitude": latitude, "x-vercel-ip-longitude": longitude }),
+      );
+    expect(geo("5.6037", "-0.1870")).toMatchObject({ latitude: 5.6, longitude: -0.2 });
+    expect(geo("51.5072", "-0.0412")).toMatchObject({ latitude: 51.5, longitude: 0 });
+    expect(geo("91", "181")).toMatchObject({ latitude: null, longitude: null });
+    expect(geo("1e3", "abc")).toMatchObject({ latitude: null, longitude: null });
   });
 
   it("gives each booking one stable conversion id", () => {

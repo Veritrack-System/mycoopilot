@@ -236,7 +236,21 @@ export function parseUserAgent(ua: string): Agent {
   return { device, browser, os };
 }
 
-export type Geo = { country: string | null; region: string | null; city: string | null };
+export type Geo = {
+  country: string | null;
+  region: string | null;
+  city: string | null;
+  latitude: number | null;
+  longitude: number | null;
+};
+
+/** A coordinate header rounded to 0.1° (about 10 km): enough for a map dot, never a street. */
+function coordinate(value: string | null, limit: number): number | null {
+  if (!value || !/^-?\d{1,3}(\.\d+)?$/.test(value.trim())) return null;
+  const parsed = Number(value);
+  if (Math.abs(parsed) > limit) return null;
+  return Math.round(parsed * 10) / 10 || 0;
+}
 
 /** Vercel's edge geolocation headers. Absent locally, which reports as "Unknown". */
 export function geoFromHeaders(headers: Headers): Geo {
@@ -254,5 +268,7 @@ export function geoFromHeaders(headers: Headers): Geo {
     country: country && /^[A-Z]{2}$/.test(country) ? country : null,
     region: read("x-vercel-ip-country-region", 10),
     city: read("x-vercel-ip-city", 80),
+    latitude: coordinate(headers.get("x-vercel-ip-latitude"), 90),
+    longitude: coordinate(headers.get("x-vercel-ip-longitude"), 180),
   };
 }
