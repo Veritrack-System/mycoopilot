@@ -108,6 +108,8 @@ export async function ingest(request: Request, now = new Date()): Promise<Ingest
         country: geo.country,
         region: geo.region,
         city: geo.city,
+        latitude: geo.latitude,
+        longitude: geo.longitude,
         device: agent.device,
         browser: agent.browser,
         os: agent.os,
