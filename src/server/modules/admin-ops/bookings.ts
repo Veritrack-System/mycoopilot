@@ -77,9 +77,8 @@ async function inOrg(actor: Actor, id: string) {
   return row;
 }
 
-export async function listBookings(actor: Actor, input: BookingListInput) {
-  need(actor, "bookings.read");
-  const zone = await hostZone(actor.orgId);
+/** The WHERE clause shared by the list, the calendar and the export. */
+function bookingFilters(actor: Actor, input: Omit<BookingListInput, "page" | "pageSize" | "sort">, zone: string) {
   const filters = [eq(bookings.orgId, actor.orgId)];
   if (input.status && input.status.length > 0) filters.push(inArray(bookings.status, input.status));
   if (input.from) filters.push(gte(bookings.startAt, dayBound(input.from, zone)));
@@ -91,7 +90,13 @@ export async function listBookings(actor: Actor, input: BookingListInput) {
       sql`(${bookings.reference} ILIKE ${pattern} ESCAPE '\\' OR ${contacts.name} ILIKE ${pattern} ESCAPE '\\' OR ${contacts.emailNormalized} ILIKE ${pattern} ESCAPE '\\' OR ${contacts.company} ILIKE ${pattern} ESCAPE '\\')`,
     );
   }
-  const where = and(...filters);
+  return and(...filters);
+}
+
+export async function listBookings(actor: Actor, input: BookingListInput) {
+  need(actor, "bookings.read");
+  const zone = await hostZone(actor.orgId);
+  const where = bookingFilters(actor, input, zone);
   const db = getDb();
   const [counted] = await db
     .select({ total: sql<number>`count(*)::int` })
@@ -127,6 +132,51 @@ export async function listBookings(actor: Actor, input: BookingListInput) {
       hostTimezone: zone,
     })),
     total: counted?.total ?? 0,
+    hostTimezone: zone,
+  };
+}
+
+/** Most calls one calendar range returns; a month view holds far fewer. */
+export const CALENDAR_LIMIT = 500;
+
+export type BookingCalendarInput = {
+  from: string;
+  to: string;
+  status?: BookingStatus[] | undefined;
+  q?: string | undefined;
+};
+
+/** Every booking starting in a host-zone day range (inclusive), for the calendar view. */
+export async function listBookingCalendar(actor: Actor, input: BookingCalendarInput) {
+  need(actor, "bookings.read");
+  if (input.to < input.from) throw new AppError("validation", "The range ends before it starts.");
+  const zone = await hostZone(actor.orgId);
+  const where = bookingFilters(actor, input, zone);
+  const rows = await getDb()
+    .select({
+      id: bookings.id,
+      reference: bookings.reference,
+      status: bookings.status,
+      startAt: bookings.startAt,
+      endAt: bookings.endAt,
+      attendeeName: contacts.name,
+      company: contacts.company,
+      role: contacts.role,
+      teamSize: contacts.teamSize,
+    })
+    .from(bookings)
+    .innerJoin(contacts, eq(contacts.id, bookings.contactId))
+    .where(where)
+    .orderBy(asc(bookings.startAt))
+    .limit(CALENDAR_LIMIT + 1);
+  return {
+    rows: rows.slice(0, CALENDAR_LIMIT).map((row) => ({
+      ...row,
+      status: row.status as BookingStatus,
+      startAt: row.startAt.toISOString(),
+      endAt: row.endAt.toISOString(),
+    })),
+    truncated: rows.length > CALENDAR_LIMIT,
     hostTimezone: zone,
   };
 }

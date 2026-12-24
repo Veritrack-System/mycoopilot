@@ -37,6 +37,23 @@ export const listBookings = createServerFn({ method: "GET" })
     return list(context.actor, data);
   });
 
+export const listBookingCalendar = createServerFn({ method: "GET" })
+  .middleware([requireActor])
+  .validator((input: unknown) =>
+    z
+      .object({
+        from: day,
+        to: day,
+        status: z.array(z.enum(BOOKING_STATUSES)).optional(),
+        q: z.string().max(100).optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ context, data }) => {
+    const { listBookingCalendar: list } = await import("@/server/modules/admin-ops/bookings");
+    return list(context.actor, data);
+  });
+
 export const getBooking = createServerFn({ method: "GET" })
   .middleware([requireActor])
   .validator((input: unknown) => idInput.parse(input))

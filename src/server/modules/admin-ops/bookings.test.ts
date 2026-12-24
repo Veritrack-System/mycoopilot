@@ -172,6 +172,32 @@ describe.skipIf(!enabled)("admin bookings", () => {
     expect(page.rows).toHaveLength(1);
   });
 
+  it("lists a calendar range in start order, with the same filters and permission", async () => {
+    await addBooking({ start: london("2026-10-12", "15:00"), reference: "CP-CAL2", company: "Later Co" });
+    await addBooking({ start: london("2026-10-05", "10:30"), reference: "CP-CAL1" });
+    await addBooking({ start: london("2026-11-02", "10:30"), reference: "CP-NOV" });
+    await addBooking({ start: london("2026-10-07", "11:00"), status: "cancelled", active: false, reference: "CP-CALX" });
+
+    const october = await ops.listBookingCalendar(fixture.reader, { from: "2026-10-01", to: "2026-10-31" });
+    expect(october.rows.map((row) => row.reference)).toEqual(["CP-CAL1", "CP-CALX", "CP-CAL2"]);
+    expect(october.truncated).toBe(false);
+    expect(october.rows[2]?.company).toBe("Later Co");
+
+    const confirmedOnly = await ops.listBookingCalendar(fixture.reader, {
+      from: "2026-10-01",
+      to: "2026-10-31",
+      status: ["confirmed"],
+    });
+    expect(confirmedOnly.rows.map((row) => row.reference)).toEqual(["CP-CAL1", "CP-CAL2"]);
+
+    await expect(
+      ops.listBookingCalendar(fixture.blocked, { from: "2026-10-01", to: "2026-10-31" }),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    await expect(
+      ops.listBookingCalendar(fixture.reader, { from: "2026-10-31", to: "2026-10-01" }),
+    ).rejects.toMatchObject({ code: "validation" });
+  });
+
   it("cancels inside the attendee cutoff, ignores a repeat, and skips the attendee email", async () => {
     const soon = new Date(Date.now() + 30 * 60_000);
     const booking = await addBooking({ start: soon, reference: "CP-SOON" });
