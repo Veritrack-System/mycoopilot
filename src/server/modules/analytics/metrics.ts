@@ -390,6 +390,28 @@ export async function getFunnel(input: ReportInput): Promise<Funnel> {
   };
 }
 
+/** Three-hour bands across a day: 00:00–03:00 … 21:00–24:00. */
+export const TIME_BANDS = 8;
+
+/**
+ * When visits start, in the property's time zone: `grid[weekday][band]`, Monday first.
+ * Same scope and filters as every other report figure.
+ */
+export async function getVisitTimes(input: ReportInput): Promise<number[][]> {
+  const sql = getSql();
+  const rows = await sql<{ day: number; band: number; visits: number }[]>`
+    WITH ${visitsCte(input)}
+    SELECT extract(isodow FROM started_at AT TIME ZONE ${input.timezone})::int - 1 AS day,
+           (extract(hour FROM started_at AT TIME ZONE ${input.timezone})::int / 3) AS band,
+           count(*)::int AS visits
+    FROM scoped
+    GROUP BY 1, 2
+  `;
+  const grid = Array.from({ length: 7 }, () => Array.from({ length: TIME_BANDS }, () => 0));
+  for (const row of rows) grid[row.day]![row.band] = row.visits;
+  return grid;
+}
+
 /** Distinct visitors with any event in the last five minutes. */
 export async function getLiveVisitors(propertyId: string, now = new Date()): Promise<number> {
   const since = new Date(now.getTime() - 5 * 60_000).toISOString();
