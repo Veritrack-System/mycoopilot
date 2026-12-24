@@ -2,6 +2,7 @@ import type { PendingQuery, Row } from "postgres";
 
 import { FUNNEL_STEPS, INTERACTION_EVENTS, SECTIONS, type Section } from "@/lib/analytics/events";
 import { DIMENSIONS, type Dimension, type ReportFilters } from "@/lib/analytics/report-input";
+import { SOURCE_RULES } from "@/lib/analytics/sources";
 import { getSql } from "../../db/client";
 
 /**
@@ -28,29 +29,9 @@ export type ReportInput = {
 
 /* ── Source and channel ─────────────────────────────────────────────────── */
 
-type SourceRule = { pattern: string; label: string; channel: "Search" | "Social" | "AI" };
-
-/** Matched against the UTM source, or else the referrer host. Order matters. */
-const SOURCE_RULES: SourceRule[] = [
-  { pattern: "(^|\\.)google(\\.|$)", label: "Google", channel: "Search" },
-  { pattern: "(^|\\.)bing(\\.|$)", label: "Bing", channel: "Search" },
-  { pattern: "duckduckgo", label: "DuckDuckGo", channel: "Search" },
-  { pattern: "(^|\\.)yahoo(\\.|$)", label: "Yahoo", channel: "Search" },
-  { pattern: "ecosia", label: "Ecosia", channel: "Search" },
-  { pattern: "(chatgpt|openai)", label: "ChatGPT", channel: "AI" },
-  { pattern: "perplexity", label: "Perplexity", channel: "AI" },
-  { pattern: "(linkedin|lnkd\\.in)", label: "LinkedIn", channel: "Social" },
-  { pattern: "(^|\\.)(facebook|fb)(\\.|$)", label: "Facebook", channel: "Social" },
-  { pattern: "instagram", label: "Instagram", channel: "Social" },
-  { pattern: "(^t\\.co$|twitter|^x\\.com$|^x$)", label: "X (Twitter)", channel: "Social" },
-  { pattern: "youtube", label: "YouTube", channel: "Social" },
-  { pattern: "reddit", label: "Reddit", channel: "Social" },
-  { pattern: "(whatsapp|^wa\\.me$)", label: "WhatsApp", channel: "Social" },
-];
-
 const literal = (value: string) => `'${value.replaceAll("'", "''")}'`;
 const SOURCE_KEY = "coalesce(utm_source, referrer_host)";
-/** Built from the constant rules above (no user input), once. */
+/** Built from the constant rules in lib/analytics/sources (no user input), once. */
 const SOURCE_SQL = `CASE WHEN ${SOURCE_KEY} IS NULL THEN 'Direct / none' ${SOURCE_RULES.map(
   (rule) => `WHEN ${SOURCE_KEY} ~ ${literal(rule.pattern)} THEN ${literal(rule.label)}`,
 ).join(" ")} ELSE ${SOURCE_KEY} END`;
