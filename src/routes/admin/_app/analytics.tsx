@@ -20,7 +20,13 @@ function AnalyticsRoute() {
   const search = Route.useSearch();
   return (
     <RequirePermission session={session} permission="analytics.read" area="analytics">
-      {() => <AnalyticsPage search={search} input={reportInputFromSearch(search)} />}
+      {(admin) => (
+        <AnalyticsPage
+          search={search}
+          input={reportInputFromSearch(search)}
+          canExport={admin.permissions.includes("analytics.export")}
+        />
+      )}
     </RequirePermission>
   );
 }

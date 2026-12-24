@@ -17,15 +17,16 @@ import { FunnelPanel } from "./FunnelPanel";
 import { KpiStrip } from "./KpiStrip";
 import { analyticsReportQuery } from "./queries";
 import { RangePicker } from "./RangePicker";
+import { ExportMenu } from "./report/ExportMenu";
 import { SectionReachPanel } from "./SectionReachPanel";
 import type { AnalyticsSearch } from "./search";
 import { TrafficPanel } from "./TrafficPanel";
 
 const LiveVisitorsDialog = lazy(() => import("./live/LiveVisitorsDialog"));
 
-type Props = { search: AnalyticsSearch; input: AnalyticsReportInput };
+type Props = { search: AnalyticsSearch; input: AnalyticsReportInput; canExport?: boolean };
 
-export function AnalyticsPage({ search, input }: Props) {
+export function AnalyticsPage({ search, input, canExport = false }: Props) {
   const navigate = useNavigate({ from: "/admin/analytics" });
   const query = useQuery(analyticsReportQuery(input));
   const report = query.data;
@@ -72,6 +73,7 @@ export function AnalyticsPage({ search, input }: Props) {
             >
               <RefreshCwIcon aria-hidden="true" />
             </Button>
+            {canExport ? <ExportMenu input={input} previous={report?.previousRange} /> : null}
           </>
         }
       />
