@@ -24,3 +24,23 @@ export const getLiveView = createServerFn({ method: "GET" })
   });
 
 export type LiveView = Awaited<ReturnType<typeof getLiveView>>;
+
+/** The branded PDF report's data for the screen's range and filters. `analytics.export` only. */
+export const exportAnalyticsReport = createServerFn({ method: "GET" })
+  .middleware([requireActor])
+  .validator((input: unknown) => analyticsReportInput.parse(input))
+  .handler(async ({ context, data }) => {
+    const { exportAnalyticsReport: load } = await import("@/server/modules/analytics/report");
+    return load(context.actor, data);
+  });
+
+export type AnalyticsExport = Awaited<ReturnType<typeof exportAnalyticsReport>>;
+
+/** Daily figures as CSV for the screen's range and filters. `analytics.export` only. */
+export const exportAnalyticsCsv = createServerFn({ method: "GET" })
+  .middleware([requireActor])
+  .validator((input: unknown) => analyticsReportInput.parse(input))
+  .handler(async ({ context, data }) => {
+    const { exportAnalyticsCsv: build } = await import("@/server/modules/analytics/report");
+    return build(context.actor, data);
+  });
